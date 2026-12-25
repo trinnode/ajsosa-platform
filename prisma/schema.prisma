@@ -365,3 +365,43 @@ model PositionPermission {
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
   @@id([positionId, permissionId])
 }
+
+model LedgerAccount {
+  id          String @id @default(cuid())
+  code        String @unique
+  name        String
+  accountType String
+  currency    String @default("NGN")
+  isActive    Boolean @default(true)
+  createdAt   DateTime @default(now())
+  entries     LedgerEntry[]
+}
+
+model FinancialTransaction {
+  id          String @id @default(cuid())
+  reference   String @unique
+  description String
+  sourceType  String
+  sourceId    String
+  currency    String @default("NGN")
+  postedAt    DateTime @default(now())
+  createdById String
+  createdAt   DateTime @default(now())
+  entries     LedgerEntry[]
+  @@index([sourceType, sourceId])
+  @@index([postedAt])
+}
+
+model LedgerEntry {
+  id            String @id @default(cuid())
+  transactionId String
+  transaction   FinancialTransaction @relation(fields: [transactionId], references: [id])
+  accountId     String
+  account       LedgerAccount @relation(fields: [accountId], references: [id])
+  direction     String
+  amountMinor   BigInt
+  currency      String @default("NGN")
+  memo          String?
+  createdAt     DateTime @default(now())
+  @@index([accountId, createdAt])
+}
