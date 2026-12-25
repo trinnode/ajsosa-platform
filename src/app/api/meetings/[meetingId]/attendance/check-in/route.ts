@@ -36,6 +36,7 @@ export async function POST(
       memberUserId: session.user.id,
       meetingId,
       code: parsed.data.code,
+      verificationMethod: parsed.data.verificationMethod,
     });
     return NextResponse.json({ success: true, attendance: result }, { status: 201 });
   } catch (error) {
