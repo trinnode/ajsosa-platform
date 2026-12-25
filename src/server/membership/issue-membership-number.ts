@@ -3,7 +3,7 @@ import { signCredential } from "@/server/credentials/signing";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
-export async function issueMembershipNumber(memberId: string): Promise<string> {
+export async function issueMembershipNumber(memberId: string, issuerUserId: string): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
       return await prisma.$transaction(
@@ -65,6 +65,7 @@ export async function issueMembershipNumber(memberId: string): Promise<string> {
 
           await tx.auditLog.create({
             data: {
+              actorId: issuerUserId,
               action: "MEMBERSHIP_NUMBER_AND_CREDENTIAL_ISSUED",
               entityType: "MemberProfile",
               entityId: member.id,
