@@ -15,7 +15,7 @@ A secure digital home for the AJSOSA community. Membership identity, association
 
 The `build/foundation` branch contains the public website, custom design system, member and administration workspaces, Better Auth email verification, member application flow, server generated membership numbers, signed membership and attendance credentials, public verification, QR and Code 128 rendering, meeting creation, expiring attendance codes, attendance check in, member register, application approval, dues generation, bank transfer receipt submission, Paystack initialization and signed webhook settlement, finance review and double entry ledger posting.
 
-The administration dashboard, member portal, member register, meeting management, finance review, executive appointment and withdrawal approval areas use database backed APIs where connected. Some sections remain planned or display clearly identified empty states. No real member records, bank destinations or production secrets are seeded.
+The administration dashboard, member portal, member register, meeting management, finance review, executive appointment, withdrawal approval and analytics areas use database backed APIs where connected. Member, attendance and payment workbooks can be generated on request. Some sections remain planned or display clearly identified empty states. No real member records, bank destinations or production secrets are seeded.
 
 ## Main product areas
 
