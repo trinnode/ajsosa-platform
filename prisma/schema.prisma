@@ -51,6 +51,17 @@ enum ApprovalStatus {
   REJECTED
   CANCELLED
   EXECUTED
+  EXPIRED
+}
+
+enum WithdrawalStatus {
+  PENDING_APPROVAL
+  APPROVED
+  PROCESSING
+  PAID
+  REJECTED
+  FAILED
+  EXPIRED
 }
 
 model User {
