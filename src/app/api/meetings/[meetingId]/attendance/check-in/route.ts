@@ -8,6 +8,7 @@ import { checkInMember } from "@/server/attendance/check-in";
 
 const checkInSchema = z.object({
   code: z.string().trim().min(6).max(16),
+  verificationMethod: z.enum(["MANUAL_CODE", "DYNAMIC_QR"]).default("MANUAL_CODE"),
 });
 
 export async function POST(
