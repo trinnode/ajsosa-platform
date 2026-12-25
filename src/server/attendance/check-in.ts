@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 function hashAttendanceCode(code: string): string {
   const pepper = process.env.ATTENDANCE_CODE_PEPPER;
   if (!pepper) throw new Error("ATTENDANCE_CODE_PEPPER is not configured");
-  return createHash("sha256").update(`${pepper}:${code.trim().toUpperCase()}`).digest("hex");
+  return createHash("sha256").update(`${pepper}:${code.replace(/[^a-zA-Z0-9]/g, "").toUpperCase()}`).digest("hex");
 }
 
 export async function checkInMember(input: {
