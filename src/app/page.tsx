@@ -10,7 +10,7 @@ import {
   CircleArrowUpRight, Fingerprint, HeartHandshake, Landmark, Menu, MoveUpRight,
   ShieldCheck, Sparkles, Users, Wallet, X, BookOpen, ScanLine,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 
 const navItems = [
   { label: "Our story", href: "#story" },
