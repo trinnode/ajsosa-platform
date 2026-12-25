@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -31,7 +32,7 @@ export async function POST(
     });
     return NextResponse.json({ success: true, attendance: result }, { status: 201 });
   } catch (error) {
-    const code = error instanceof Error ? error.message : "ATTENDANCE_FAILED";
+    const code = error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" ? "P2002" : error instanceof Error ? error.message : "ATTENDANCE_FAILED";
     const knownErrors: Record<string, string> = {
       ACTIVE_MEMBERSHIP_REQUIRED: "An active membership is required to check in.",
       ATTENDANCE_CODE_INVALID_OR_EXPIRED: "This meeting code is invalid or has expired.",
