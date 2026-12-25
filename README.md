@@ -13,7 +13,7 @@ A secure digital home for the AJSOSA community. Membership identity, association
 
 ## Current implementation
 
-The `build/foundation` branch contains the public website, custom design system, member and administration workspaces, Better Auth email verification, member application flow, server generated membership numbers, signed membership and attendance credentials, public verification, QR and Code 128 rendering, meeting creation, expiring attendance codes, attendance check in, member register, application approval, dues generation, bank transfer receipt submission, finance review and double entry ledger posting.
+The `build/foundation` branch contains the public website, custom design system, member and administration workspaces, Better Auth email verification, member application flow, server generated membership numbers, signed membership and attendance credentials, public verification, QR and Code 128 rendering, meeting creation, expiring attendance codes, attendance check in, member register, application approval, dues generation, bank transfer receipt submission, Paystack initialization and signed webhook settlement, finance review and double entry ledger posting.
 
 The administration dashboard, member portal, member register, meeting management and finance review areas use database backed APIs where connected. Some sections remain planned or display clearly identified empty states. No real member records, bank destinations or production secrets are seeded.
 
@@ -82,7 +82,7 @@ A GitHub Actions pull request workflow validates the Prisma schema, generates th
 
 ## Security
 
-Never commit credentials, payment keys, private signing keys or real member information. Payment screenshots are not proof of settlement. Attendance codes are server generated, short lived, rate limited and validated against server time. Sensitive governance and financial actions require scoped server side authorization and an audit record.
+Never commit credentials, payment keys, private signing keys or real member information. Payment screenshots are not proof of settlement. Paystack settlement is accepted only after the signed webhook matches the stored amount and currency. Attendance codes are server generated, short lived, rate limited and validated against server time. Sensitive governance and financial actions require scoped server side authorization and an audit record.
 
 ## Licence
 
