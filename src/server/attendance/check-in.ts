@@ -13,6 +13,7 @@ export async function checkInMember(input: {
   memberUserId: string;
   meetingId: string;
   code: string;
+  verificationMethod: "MANUAL_CODE" | "DYNAMIC_QR";
 }) {
   const now = new Date();
   const codeHash = hashAttendanceCode(input.code);
@@ -59,7 +60,7 @@ export async function checkInMember(input: {
           memberId: member.id,
           sessionId: session.id,
           status: "PRESENT",
-          verificationMethod: "TEMPORARY_MEETING_CODE",
+          verificationMethod: input.verificationMethod,
         },
       });
 
@@ -83,7 +84,7 @@ export async function checkInMember(input: {
             credentialTheme: meeting.attendanceCredentialTheme,
             meetingDate: meeting.startsAt.toISOString(),
             scope: meeting.scope,
-            verificationMethod: "TEMPORARY_MEETING_CODE",
+            verificationMethod: input.verificationMethod,
             checkedInAt: record.checkedInAt.toISOString(),
           },
           issuedAt: new Date().toISOString(),
