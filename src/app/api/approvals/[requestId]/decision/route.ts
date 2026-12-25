@@ -24,7 +24,7 @@ export async function POST(request:Request,context:{params:Promise<{requestId:st
    if(approval.expiresAt&&approval.expiresAt<=now){
     await tx.approvalRequest.update({where:{id:approval.id},data:{status:"EXPIRED"}});
     if(approval.withdrawal)await tx.withdrawalRequest.update({where:{id:approval.withdrawal.id},data:{status:"EXPIRED",failureReason:"Approval window expired."}});
-    throw new Error("APPROVAL_EXPIRED");
+    return {expired:true,status:"EXPIRED",approvalCount:approval.decisions.filter(decision=>decision.decision==="APPROVE").length,requiredApprovals:approval.policy.requiredApprovals,withdrawalId:approval.withdrawal?.id};
    }
    if(approval.initiatedById===session.user.id&&!approval.policy.initiatorMayApprove)throw new Error("INITIATOR_CANNOT_APPROVE");
    if(approval.decisions.some(decision=>decision.approverId===session.user.id))throw new Error("ALREADY_DECIDED");
@@ -33,7 +33,7 @@ export async function POST(request:Request,context:{params:Promise<{requestId:st
     where:{
      userId:session.user.id,scopeType:"ASSOCIATION",scopeId:null,revokedAt:null,
      startsAt:{lte:now},AND:[{OR:[{endsAt:null},{endsAt:{gt:now}}]}],
-     position:{isActive:true,code:{in:approval.policy.allowedPositionCodes}},
+     position:{isActive:true,code:{in:approval.policy.allowedPositionCodes},permissions:{some:{permission:{key:"finance.withdrawals.approve"}}}},
     },
     select:{id:true,position:{select:{code:true}}},
    });
@@ -63,6 +63,7 @@ export async function POST(request:Request,context:{params:Promise<{requestId:st
    });
    return {status:nextStatus,approvalCount:approvals,requiredApprovals:approval.policy.requiredApprovals,withdrawalId:approval.withdrawal?.id};
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  if ("expired" in result && result.expired) return NextResponse.json({error:"The approval window has expired."},{status:409});
   return NextResponse.json({success:true,...result});
  }catch(error){
   const code=error instanceof Error?error.message:"APPROVAL_DECISION_FAILED";
