@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/redis";
 import { prisma } from "@/lib/prisma";
 import { inspectPrivateObject } from "@/lib/storage";
 
@@ -15,6 +16,13 @@ const schema = z.object({
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  try {
+    const allowed = await enforceRateLimit({ key: "payment:manual:" + session.user.id, limit: 8, windowSeconds: 3600 });
+    if (!allowed) return NextResponse.json({ error: "You have submitted several receipts recently. Try again later." }, { status: 429 });
+  } catch {
+    return NextResponse.json({ error: "Payment protection is temporarily unavailable." }, { status: 503 });
+  }
+
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Check the payment amount and receipt details." }, { status: 400 });
 
