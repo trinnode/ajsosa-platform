@@ -18,6 +18,8 @@ async function main() {
     "meetings.attendance.manage",
     "credentials.manage",
     "finance.read",
+    "finance.manage",
+    "dues.manage",
     "finance.payments.verify",
     "finance.withdrawals.manage",
     "governance.manage",
