@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, Banknote, CheckCircle2, Clock3, LockKeyhole, Plus, ShieldCheck, XCircle } from "lucide-react";
+import { Banknote, CheckCircle2, Clock3, LockKeyhole, Plus, ShieldCheck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 type Withdrawal={id:string;amountMinor:string;currency:string;bankName:string;accountName:string;accountNumber:string;purpose:string;status:string;createdAt:string;requiredApprovals:number;approvals:number;decisions:{name:string;decision:string;note:string|null;decidedAt:string}[]};
