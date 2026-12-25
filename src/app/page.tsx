@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 const AmbientSculpture = dynamic(() => import("@/components/ambient-sculpture"), { ssr: false, loading: () => <div className="ambient-sculpture ambient-fallback" /> });
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Award, CalendarDays, ChevronDown,
-  CircleArrowUpRight, Fingerprint, HeartHandshake, Landmark, Menu, MoveUpRight,
+  ArrowUpRight, Fingerprint, HeartHandshake, Landmark, Menu, MoveUpRight,
   ShieldCheck, Sparkles, Users, Wallet, X, BookOpen, ScanLine,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "motion/react";
