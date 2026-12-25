@@ -14,7 +14,6 @@
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "framer-motion": "^12.23.26",
     "lucide-react": "^0.562.0",
     "next": "^16.1.1",
     "react": "^19.2.3",
@@ -29,7 +28,8 @@
     "sonner": "^2.0.7",
     "@radix-ui/react-dialog": "^1.1.15",
     "qrcode.react": "^4.2.0",
-    "bwip-js": "^4.7.0"
+    "bwip-js": "^4.7.0",
+    "motion": "^12.23.26"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.18",
