@@ -16,6 +16,10 @@ const createSchema = z.object({
   attendanceClosesAt: z.string().datetime().optional(),
   venue: z.string().trim().max(180).optional(),
   countsForElection: z.boolean().default(false),
+  attendanceCredentialEnabled: z.boolean().default(true),
+  attendanceCredentialTitle: z.string().trim().max(100).optional(),
+  attendanceCredentialSubtitle: z.string().trim().max(160).optional(),
+  attendanceCredentialTheme: z.enum(["AUBERGINE","NAVY","FOREST","VIOLET"]).default("AUBERGINE"),
 }).superRefine((value,ctx)=>{
   if(value.scope==="SET"&&!value.graduatingSetId)ctx.addIssue({code:"custom",path:["graduatingSetId"],message:"Choose the graduating set for a set meeting."});
   if(value.endsAt&&new Date(value.endsAt)<=new Date(value.startsAt))ctx.addIssue({code:"custom",path:["endsAt"],message:"Meeting end time must be after its start time."});
@@ -78,6 +82,10 @@ export async function POST(request:Request) {
           attendanceClosesAt:data.attendanceClosesAt?new Date(data.attendanceClosesAt):null,
           venue:data.venue,
           countsForElection:data.countsForElection,
+          attendanceCredentialEnabled:data.attendanceCredentialEnabled,
+          attendanceCredentialTitle:data.attendanceCredentialTitle,
+          attendanceCredentialSubtitle:data.attendanceCredentialSubtitle,
+          attendanceCredentialTheme:data.attendanceCredentialTheme,
           status:"SCHEDULED",
           createdById:session.user.id,
         },
