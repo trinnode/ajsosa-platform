@@ -47,7 +47,7 @@ export default function Portal() {
       <div className="workspace-side-bottom"><div className="workspace-help"><span>NEED A HAND?</span><p>Your association is here to help.</p><Link href="/contact">Contact support ↗</Link></div><Link href="/" className="workspace-logout"><LogOut size={15}/> Return to website</Link></div>
     </aside>
     <section className="workspace-main">
-      <header className="workspace-top"><div><span className="workspace-overline">AJSOSA / MEMBER SPACE</span><h1>{tab}</h1></div><div className="profile-chip"><span>{member?.name?.split(" ").map(part=>part[0]).slice(0,2).join("")||"A"}</span><div><b>{member?.name||"Member"}</b><small>SET {member?.graduationYear||"—"}</small></div></div></header>
+      <header className="workspace-top"><div><span className="workspace-overline">AJSOSA / MEMBER SPACE</span><h1>{tab}</h1></div><div className="profile-chip"><span>{member?.name?.split(" ").map(part=>part[0]).slice(0,2).join("")||"A"}</span><div><b>{member?.name||"Member"}</b><small>SET {member?.graduationYear||"Not set"}</small></div></div></header>
       <div className="workspace-content">
         {loading?<div className="workspace-loading"><span/><span/><span/></div>:loadError?<div className="workspace-panel"><h3>Member information unavailable</h3><p>{loadError}</p></div>:member&&tab==="Overview"?<>
           <div className="welcome-row"><div><p className="workspace-kicker">YOUR AJSOSA MEMBER SPACE</p><h2>Good to have you here, <em>{member.name.split(" ")[0]}.</em></h2><p>Your membership and participation records, in one place.</p></div><span className="member-status"><i/> {statusLabel}</span></div>
