@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, Building2, CheckCircle2, Clock3, Copy, CreditCard, FileImage, LoaderCircle, Receipt, Wallet } from "lucide-react";
+import { ArrowUpRight, Building2, Clock3, Copy, CreditCard, FileImage, LoaderCircle, Receipt, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 type Obligation={id:string;category:string;periodLabel:string;amountMinor:string;allocatedMinor:string;remainingMinor:string;currency:string;dueAt:string|null};
