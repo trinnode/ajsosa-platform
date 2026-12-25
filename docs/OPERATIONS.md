@@ -44,3 +44,7 @@ Example CORS policy to adapt to the actual production domain:
 ```
 
 The application currently limits receipt submissions to JPEG, PNG and PDF files up to five megabytes. Verify the configured bucket CORS and upload signature with a real staging file before enabling member submissions.
+
+## Redis
+
+Redis is required for production request rate limits. The Compose stack starts Redis and passes `REDIS_URL=redis://redis:6379` to the web service. For local development, run the Compose Redis service or provide a compatible Redis URL. Protected attendance and payment operations fail closed in production if Redis is unavailable.
