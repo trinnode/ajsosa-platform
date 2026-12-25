@@ -18,6 +18,10 @@ This file distinguishes implemented foundations from work that must not be treat
 - Officer permission checks and a protected organiser attendance session endpoint.
 - Member dashboard API backed by member records.
 - Searchable administration member register with application approval and membership issuance actions.
+- Private S3 compatible receipt upload links with file type and size restrictions.
+- Member bank transfer submission and receipt review workflow.
+- Finance officer payment verification and rejection with balanced double entry ledger posting.
+- Configurable bank transfer destinations and dues obligation generation by association or graduating set.
 - Association and graduating set meeting creation, meeting listing and organiser attendance controls.
 - Live administration overview metrics and audit activity.
 - Docker image, Compose services and quality workflow.
@@ -25,7 +29,7 @@ This file distinguishes implemented foundations from work that must not be treat
 
 ## Not yet production complete
 
-- Payment provider initiation, webhook verification, manual receipt storage and reconciliation.
+- Paystack initiation and webhook settlement, provider reconciliation and finance export workflows.
 - Initial database migration files and deployment migration process.
 - Email delivery provider configuration and live delivery test.
 - Credential key generation, secure storage, key rotation rehearsal and independent signature test.
