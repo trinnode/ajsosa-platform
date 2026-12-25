@@ -23,6 +23,7 @@ export async function GET() {
           credential: { select: { publicId: true } },
         },
       },
+      credentials: { where: { type: "MEMBERSHIP" }, take: 1, orderBy: { issuedAt: "desc" }, select: { publicId: true } },
       obligations: {
         include: {
           allocations: {
@@ -32,6 +33,7 @@ export async function GET() {
         },
       },
     },
+    upcomingMeeting,
   });
 
   if (!member) {
@@ -45,6 +47,12 @@ export async function GET() {
   );
   const duesStatus = dueTotal === 0n ? "Not configured" : paidTotal >= dueTotal ? "Up to date" : "Outstanding";
 
+  const upcomingMeeting = await prisma.meeting.findFirst({
+    where: { status: { in: ["SCHEDULED", "OPEN"] }, startsAt: { gte: new Date() } },
+    orderBy: { startsAt: "asc" },
+    select: { title: true, startsAt: true, venue: true },
+  });
+
   return NextResponse.json({
     member: {
       name: member.user.name,
@@ -54,6 +62,7 @@ export async function GET() {
       joinedAt: member.joinedAt,
       meetingsAttended: member._count.attendance,
       credentialsEarned: member._count.credentials,
+      membershipCredentialReference: member.credentials[0]?.publicId ?? null,
       duesStatus,
       dueTotalMinor: dueTotal.toString(),
       paidTotalMinor: paidTotal.toString(),
