@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { hasPermission } from "@/server/governance/permissions";
 
 export default async function AdministrationLayout({
   children,
@@ -9,21 +9,12 @@ export default async function AdministrationLayout({
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/login");
 
-  const now = new Date();
-  const assignment = await prisma.positionAssignment.findFirst({
-    where: {
-      userId: session.user.id,
-      revokedAt: null,
-      startsAt: { lte: now },
-      AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
-      position: {
-        isActive: true,
-        permissions: { some: { permission: { key: "admin.access" } } },
-      },
-    },
-    select: { id: true },
+  const allowed = await hasPermission({
+    userId: session.user.id,
+    permission: "admin.access",
+    scopeType: "ASSOCIATION",
   });
 
-  if (!assignment) redirect("/portal");
+  if (!allowed) redirect("/portal");
   return children;
 }
