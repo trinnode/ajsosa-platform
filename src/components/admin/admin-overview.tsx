@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, Award, Banknote, CalendarDays, Fingerprint, ShieldCheck, Users, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, CalendarDays, Fingerprint, ShieldCheck, Users, Wallet } from "lucide-react";
 
 type Overview = {
   metrics: { registeredMembers: number; awaitingReview: number; attendanceRecords: number; verifiedPaymentsMinor: string; pendingApprovals: number };
