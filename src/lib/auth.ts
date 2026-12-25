@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "@/lib/prisma";
+import { sendTransactionalEmail } from "@/lib/mailer";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -9,6 +10,17 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendTransactionalEmail({
+        to: user.email,
+        subject: "Verify your AJSOSA account",
+        html: `<main style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#261a32"><p style="letter-spacing:3px;font-size:11px">AJSOSA MEMBERSHIP</p><h1 style="font-family:Georgia,serif;font-weight:normal">One community.<br/>A place for you.</h1><p>Confirm your email address to continue creating your AJSOSA account.</p><p><a href="${url}" style="display:inline-block;padding:14px 20px;background:#2c1d3b;color:#fff;text-decoration:none">Verify email address</a></p><p style="font-size:12px;color:#777">If you did not create this account, you can ignore this message.</p></main>`,
+      });
+    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 14,
