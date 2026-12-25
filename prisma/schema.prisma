@@ -66,6 +66,7 @@ model User {
   member        MemberProfile?
   auditEvents   AuditLog[] @relation("AuditActor")
   decisions     ApprovalDecision[]
+  positionAssignments PositionAssignment[]
 }
 
 model Session {
@@ -321,4 +322,46 @@ model AuditLog {
   createdAt   DateTime @default(now())
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
+}
+
+model AssociationPosition {
+  id          String @id @default(cuid())
+  code        String @unique
+  name        String
+  scope       String @default("ASSOCIATION")
+  isActive    Boolean @default(true)
+  createdAt   DateTime @default(now())
+  assignments PositionAssignment[]
+  permissions PositionPermission[]
+}
+
+model PositionAssignment {
+  id         String @id @default(cuid())
+  userId     String
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  positionId String
+  position   AssociationPosition @relation(fields: [positionId], references: [id])
+  scopeType  String @default("ASSOCIATION")
+  scopeId    String?
+  startsAt   DateTime @default(now())
+  endsAt     DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+  @@index([userId, startsAt, endsAt])
+  @@index([positionId, scopeType, scopeId])
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  key         String @unique
+  description String?
+  positions   PositionPermission[]
+}
+
+model PositionPermission {
+  positionId   String
+  permissionId String
+  position     AssociationPosition @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  @@id([positionId, permissionId])
 }
