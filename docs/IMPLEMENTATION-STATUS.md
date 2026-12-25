@@ -1,0 +1,41 @@
+# Implementation status
+
+This file distinguishes implemented foundations from work that must not be treated as production complete.
+
+## Implemented in the foundation branch
+
+- Private repository and Next.js TypeScript application.
+- Editorial public website with responsive navigation, parallax storytelling, scroll reveals, an interactive set carousel and a lazy loaded Three.js sculpture.
+- Member and administration workspace shells.
+- Email and password account flow using Better Auth with SMTP email verification.
+- PostgreSQL Prisma schema for accounts, members, graduating sets, meetings, attendance, credentials, dues, payments, approval requests, officer positions, scoped assignments, permissions and audit records.
+- Authenticated membership application endpoint.
+- Server generated membership ID service with six digit random serial, database uniqueness and payment plus approval prerequisites.
+- Ed25519 signed membership credential issuance and public verification.
+- QR rendering component and authenticated Code 128 membership barcode endpoint.
+- Meeting attendance session creation with short lived server generated codes.
+- Authenticated attendance check in with membership, scope, expiry and duplicate checks.
+- Officer permission checks and a protected organiser attendance session endpoint.
+- Member dashboard API backed by member records.
+- Docker image, Compose services and quality workflow.
+- Product, architecture, design, security, reference and operations documentation.
+
+## Not yet production complete
+
+- Payment provider initiation, webhook verification, manual receipt storage and reconciliation.
+- Initial database migration files and deployment migration process.
+- Email delivery provider configuration and live delivery test.
+- Credential key generation, secure storage, key rotation rehearsal and independent signature test.
+- Attendance NFT or optional chain anchoring. Signed credentials are the default.
+- Dynamic QR attendance check in end to end browser test.
+- Full administration CRUD for members, sets, meetings, templates, officers and permissions.
+- Approval engine execution, withdrawal provider payout and double entry ledger.
+- Election eligibility policy editor, candidate review, secret ballot and results.
+- Notifications, welfare, mentorship, volunteer and project modules.
+- Excel and PDF export jobs.
+- End to end accessibility, mobile performance and security testing.
+- Production hosting, domain, backups, monitoring and recovery test.
+
+## Release rule
+
+No demonstration values, placeholder routes or unconfigured integrations may be presented as live association records. Production activation requires successful automated checks, a staging database, synthetic member records, verified provider configuration and approval from the authorised AJSOSA leadership.
