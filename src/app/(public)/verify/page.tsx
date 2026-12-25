@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function VerifyPage(){return <main className="simple-page auth-page"><span className="eyebrow">CREDENTIAL VERIFICATION</span><h1>Trust, made<br/><em>verifiable.</em></h1><p>The public verification service will validate AJSOSA membership cards, membership certificates and attendance credentials without revealing private member information.</p><Link className="button button-dark" href="/">Back to AJSOSA ↗</Link></main>}
