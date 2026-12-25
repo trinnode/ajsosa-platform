@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function PrivacyPage(){return <main className="simple-page"><span className="eyebrow">MEMBER PRIVACY</span><h1>Your information<br/><em>deserves care.</em></h1><p>AJSOSA will use personal information for membership, association administration and services members choose to access. Directory visibility, credential verification and document access will be governed by clear privacy controls.</p><Link className="button button-dark" href="/">Return to AJSOSA ↗</Link></main>}

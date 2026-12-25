@@ -1,0 +1,104 @@
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+async function main() {
+  const email = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
+  if (!email) throw new Error("Set INITIAL_ADMIN_EMAIL to the verified account that should receive initial administrator access.");
+
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw new Error("The initial administrator account does not exist. Create and verify the account first.");
+
+  const permissionKeys = [
+    "admin.access",
+    "members.read",
+    "members.manage",
+    "sets.manage",
+    "meetings.manage",
+    "meetings.attendance.manage",
+    "credentials.manage",
+    "finance.read",
+    "finance.manage",
+    "dues.manage",
+    "finance.payments.verify",
+    "finance.withdrawals.manage",
+    "governance.manage",
+    "elections.manage",
+    "reports.export",
+    "announcements.manage",
+  ];
+
+  const permissions = await Promise.all(
+    permissionKeys.map((key) =>
+      prisma.permission.upsert({
+        where: { key },
+        update: {},
+        create: { key, description: `AJSOSA permission: ${key}` },
+      }),
+    ),
+  );
+
+  const position = await prisma.associationPosition.upsert({
+    where: { code: "SYSTEM_ADMIN" },
+    update: { isActive: true },
+    create: {
+      code: "SYSTEM_ADMIN",
+      name: "System Administrator",
+      scope: "ASSOCIATION",
+    },
+  });
+
+  await Promise.all(
+    permissions.map((permission) =>
+      prisma.positionPermission.upsert({
+        where: {
+          positionId_permissionId: {
+            positionId: position.id,
+            permissionId: permission.id,
+          },
+        },
+        update: {},
+        create: { positionId: position.id, permissionId: permission.id },
+      }),
+    ),
+  );
+
+  const existing = await prisma.positionAssignment.findFirst({
+    where: {
+      userId: user.id,
+      positionId: position.id,
+      revokedAt: null,
+    },
+  });
+
+  if (!existing) {
+    await prisma.positionAssignment.create({
+      data: {
+        userId: user.id,
+        positionId: position.id,
+        scopeType: "ASSOCIATION",
+      },
+    });
+  }
+
+  await prisma.auditLog.create({
+    data: {
+      actorId: user.id,
+      action: "INITIAL_ADMIN_ACCESS_BOOTSTRAPPED",
+      entityType: "AssociationPosition",
+      entityId: position.id,
+      metadata: { email, positionCode: position.code },
+    },
+  });
+
+  process.stdout.write(`Administrator access assigned to ${email}. Remove INITIAL_ADMIN_EMAIL from the environment after bootstrap.\n`);
+}
+
+main()
+  .catch((error: unknown) => {
+    process.stderr.write(`${error instanceof Error ? error.message : "Bootstrap failed"}\n`);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function GovernancePage(){return <main className="simple-page"><span className="eyebrow">LEADERSHIP AND GOVERNANCE</span><h1>Clear stewardship.<br/><em>Shared responsibility.</em></h1><p>Meet the association leadership, understand the offices and committees, and explore the governance records approved for members.</p><Link className="button button-dark" href="/">Return to AJSOSA ↗</Link></main>}

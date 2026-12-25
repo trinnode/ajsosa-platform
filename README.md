@@ -1,43 +1,89 @@
 # AJSOSA Digital Alumni Platform
 
-A secure digital home for the AJSOSA community. The platform brings membership identity, verifiable credentials, association governance, meetings, attendance, finance, elections and alumni engagement into one coherent system.
+A secure digital home for the AJSOSA community. Membership identity, association governance, meetings, attendance, finance and alumni engagement are brought together in one institutionally managed platform.
 
 ## Product principles
 
-- **Institutional trust:** every important record has provenance, an owner and an audit history.
-- **Member first:** the public website, member experience and administrative tools share one considered design language.
-- **Verifiable by design:** membership and attendance credentials can be checked independently without exposing private member data.
-- **Configurable governance:** association rules, approval thresholds, offices and election requirements are data, not hard coded assumptions.
+- **Institutional trust:** important records have provenance, an accountable officer and an audit history.
+- **Member first:** the public website, member experience and administration tools share one design language.
+- **Verifiable by design:** membership and attendance credentials are signed and can be checked without exposing private member data.
+- **Configurable governance:** offices, permissions, approval thresholds and dues policies are data, not hard coded assumptions.
 - **Accessible and resilient:** responsive layouts, keyboard support, reduced motion and graceful behaviour on slower connections.
 - **Portable deployment:** Docker first, PostgreSQL as the system of record and no mandatory hosting provider.
 
-## Repository status
+## Current implementation
 
-The repository is being built in deliberate stages. The first delivery establishes the public experience and the design system. Authentication, member records, credentials, attendance, finance, governance and elections will be introduced in subsequent implementation stages with tests and documentation.
+The `build/foundation` branch contains the public website, custom design system, member and administration workspaces, Better Auth email verification, member application flow, server generated membership numbers, signed membership and attendance credentials, public verification, QR and Code 128 rendering, meeting creation, expiring attendance codes, attendance check in, member register, application approval, dues generation, bank transfer receipt submission, finance review and double entry ledger posting.
 
-## Planned architecture
+The administration dashboard, member portal, member register, meeting management and finance review areas use database backed APIs where connected. Some sections remain planned or display clearly identified empty states. No real member records, bank destinations or production secrets are seeded.
+
+## Main product areas
 
 | Area | Responsibility |
 | --- | --- |
-| Public experience | Association story, news, events, membership information and verification |
-| Member portal | Profile, membership card, dues, attendance, credentials and community |
-| Administration | Members, sets, meetings, attendance, finance, approvals and reports |
-| Governance | Offices, permissions, committees, elections and audit trails |
-| Credential service | Signed membership and attendance credentials with revocation checks |
+| Public website | Association story, news, events, membership information and credential verification |
+| Member portal | Profile, membership identity, dues, attendance, credentials and community |
+| Administration | Member applications, graduating sets, meetings, attendance, finance and reports |
+| Governance | Officer positions, scoped permissions, approvals, committees and elections |
+| Credential service | Signed membership and attendance credentials, QR verification and revocation status |
+| Finance | Dues obligations, private receipts, payment review, bank destinations and ledger entries |
 | Reporting | Filtered reports, analytics and controlled exports |
 
-## Design direction
+## Local development
 
-The visual identity uses an editorial display voice, warm paper surfaces, aubergine and purple depth, midnight navy interaction states and restrained metallic details. Motion is intentional and progressive: it should clarify hierarchy, add depth and never block access to information.
+Requirements: Node.js 22 or later, npm and PostgreSQL.
 
-## Development
+```sh
+npm install
+cp .env.example .env.local
+npm run db:generate
+npm run db:push
+npm run dev
+```
 
-The application workspace and exact setup instructions will be added with the initial application scaffold. See [docs/PRODUCT.md](docs/PRODUCT.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) as they are introduced.
+Set a real local `DATABASE_URL`, `BETTER_AUTH_SECRET`, `ATTENDANCE_CODE_PEPPER` and SMTP configuration in `.env.local`. Email verification requires a working SMTP provider. Membership and attendance credential issuance requires an Ed25519 key pair configured through the credential key environment variables. Receipt submission requires a private S3 compatible bucket.
+
+`npm run db:push` is for local development only. It synchronises the Prisma schema without a migration history. Production migrations must be generated, reviewed and deployed before a live release.
+
+## Docker
+
+Copy the environment template to the Compose environment file:
+
+```sh
+cp .env.example .env
+docker compose up -d postgres redis
+npm install
+npm run db:generate
+npm run db:push
+docker compose up --build
+```
+
+The PostgreSQL port is bound to loopback for local schema initialisation. Remove or override that port mapping in production. The web container, PostgreSQL and Redis run as separate services. Configure SMTP, credential keys and private object storage before enabling their respective workflows.
+
+## Quality checks
+
+```sh
+npm run typecheck
+npm run lint
+npm run build
+```
+
+A GitHub Actions pull request workflow validates the Prisma schema, generates the Prisma client, type checks, lints and builds the application.
+
+## Documentation
+
+- [Product specification](docs/PRODUCT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Design system](docs/DESIGN-SYSTEM.md)
+- [Security baseline](docs/SECURITY.md)
+- [Operations guide](docs/OPERATIONS.md)
+- [Implementation status](docs/IMPLEMENTATION-STATUS.md)
+- [Design and engineering references](docs/REFERENCES.md)
 
 ## Security
 
-Never commit credentials, production secrets, payment keys, private signing keys or real member information. Use environment variables and the documented secret management approach. Production financial actions and governance decisions must be protected by server side authorization and append only audit records.
+Never commit credentials, payment keys, private signing keys or real member information. Payment screenshots are not proof of settlement. Attendance codes are server generated, short lived, rate limited and validated against server time. Sensitive governance and financial actions require scoped server side authorization and an audit record.
 
 ## Licence
 
-Licence selection is pending confirmation from the association. Do not assume this repository is open source.
+Licence selection is pending confirmation from the association. This repository is private.

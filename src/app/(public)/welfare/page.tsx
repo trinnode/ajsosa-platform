@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function WelfarePage(){return <main className="simple-page"><span className="eyebrow">MEMBER WELFARE</span><h1>Community means<br/><em>looking after each other.</em></h1><p>Information about welfare support, eligibility, confidential requests and approved association programmes will be available to members here.</p><Link className="button button-dark" href="/">Return to AJSOSA ↗</Link></main>}

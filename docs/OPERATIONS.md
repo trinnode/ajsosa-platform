@@ -22,3 +22,25 @@ Review migrations and backup status. Run type, lint and build checks. Verify sec
 
 ## Incident response
 Preserve relevant logs and audit events. Disable affected credentials, attendance sessions or payment routes when required. Rotate compromised keys. Communicate member impact through an approved channel.
+
+## Private receipt storage
+
+Configure an S3 compatible bucket with private access. Set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` in the deployment secret store.
+
+For Cloudflare R2, configure bucket CORS for the exact AJSOSA web origins. Allow `PUT` and `GET` only where required, allow the `Content-Type` request header, expose `ETag` if upload verification needs it, and set an appropriate preflight cache lifetime. Do not make the receipts bucket public. Presigned URLs are bearer credentials and should remain short lived.
+
+Example CORS policy to adapt to the actual production domain:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://ajsosa.example.org"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+The application currently limits receipt submissions to JPEG, PNG and PDF files up to five megabytes. Verify the configured bucket CORS and upload signature with a real staging file before enabling member submissions.

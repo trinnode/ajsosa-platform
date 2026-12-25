@@ -1,0 +1,67 @@
+"use client";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { ArrowUpRight, CheckCircle2, Fingerprint, LoaderCircle, Search, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+
+type MemberRow = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  status: string;
+  membershipNumber: string | null;
+  graduationYear: number;
+  createdAt: string;
+  approvedAt: string | null;
+  registrationPaymentVerified: boolean;
+};
+
+export default function MemberManagement() {
+  const [query,setQuery]=useState("");
+  const [search,setSearch]=useState("");
+  const [status,setStatus]=useState("");
+  const [members,setMembers]=useState<MemberRow[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [busyId,setBusyId]=useState("");
+  const [error,setError]=useState("");
+
+  const load=useCallback(async()=>{
+    setLoading(true);setError("");
+    const params=new URLSearchParams();
+    if(search)params.set("q",search);
+    if(status)params.set("status",status);
+    try{
+      const response=await fetch("/api/admin/members?"+params.toString(),{cache:"no-store"});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Member records could not be loaded.");
+      setMembers(result.members);
+    }catch(reason){setError(reason instanceof Error?reason.message:"Member records could not be loaded.");}
+    finally{setLoading(false);}
+  },[search,status]);
+
+  useEffect(()=>{void load();},[load]);
+
+  async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setSearch(query.trim());}
+
+  async function perform(member:MemberRow,action:"approve"|"issue-membership"){
+    setBusyId(member.id);setError("");
+    try{
+      const response=await fetch("/api/admin/members/"+member.id+"/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"The member action could not be completed.");
+      toast.success(action==="approve"?"Membership application approved":"Membership identity issued",{description:result.membershipNumber||member.name});
+      await load();
+    }catch(reason){const message=reason instanceof Error?reason.message:"The member action failed.";setError(message);toast.error("Action not completed",{description:message});}
+    finally{setBusyId("");}
+  }
+
+  return <section className="member-management">
+    <div className="member-management-heading"><div><span className="workspace-kicker">MEMBERSHIP REGISTER</span><h2>Every member, one trusted record.</h2><p>Search by name, email, phone or permanent membership number.</p></div><span className="member-result-count">{members.length} RECORDS</span></div>
+    <form className="member-search" onSubmit={submit}><span><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search the membership register"/></span><select value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option><option value="PENDING">Pending</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option></select><button className="button button-dark">Search records</button></form>
+    {error&&<p className="auth-error" role="alert">{error}</p>}
+    <div className="member-table-wrap"><table className="member-table"><thead><tr><th>MEMBER</th><th>GRADUATING SET</th><th>STATUS</th><th>MEMBERSHIP ID</th><th>APPLICATION</th><th>ACTIONS</th></tr></thead><tbody>
+      {loading?<tr><td colSpan={6} className="member-table-empty"><LoaderCircle className="spin-icon" size={18}/> Loading member records</td></tr>:members.length===0?<tr><td colSpan={6} className="member-table-empty">No member records match these filters.</td></tr>:members.map(member=><tr key={member.id}><td><strong>{member.name}</strong><small>{member.email}</small></td><td>Set {member.graduationYear}</td><td><span className={"member-state state-"+member.status.toLowerCase()}>{member.status}</span></td><td><span className="member-number">{member.membershipNumber||"Not issued"}</span></td><td><span className={member.registrationPaymentVerified?"payment-verified":"payment-pending"}>{member.registrationPaymentVerified?"PAYMENT VERIFIED":"PAYMENT PENDING"}</span></td><td><div className="member-actions">{!member.approvedAt&&<button disabled={busyId===member.id} onClick={()=>perform(member,"approve")} title="Approve application"><CheckCircle2 size={15}/></button>}{member.approvedAt&&member.registrationPaymentVerified&&!member.membershipNumber&&<button disabled={busyId===member.id} onClick={()=>perform(member,"issue-membership")} title="Issue membership ID"><Fingerprint size={15}/></button>}{member.membershipNumber&&<span title="Membership identity issued"><ShieldCheck size={16}/></span>}</div></td></tr>)}
+    </tbody></table></div>
+    <p className="member-table-note">Approval and membership issuance are separate actions. A permanent ID can only be issued after application approval and verified registration payment.</p>
+  </section>;
+}

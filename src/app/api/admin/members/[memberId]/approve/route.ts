@@ -1,0 +1,47 @@
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { requirePermission } from "@/server/governance/permissions";
+
+const schema = z.object({ note: z.string().trim().max(500).optional() });
+
+export async function POST(request: Request, context: { params: Promise<{ memberId: string }> }) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  const parsed = schema.safeParse(await request.json().catch(() => ({})));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid approval note." }, { status: 400 });
+
+  try {
+    await requirePermission({ userId: session.user.id, permission: "members.manage" });
+    const { memberId } = await context.params;
+    const member = await prisma.$transaction(async (tx) => {
+      const current = await tx.memberProfile.findUnique({ where: { id: memberId } });
+      if (!current) throw new Error("MEMBER_NOT_FOUND");
+      if (current.approvedAt) throw new Error("ALREADY_APPROVED");
+      const updated = await tx.memberProfile.update({
+        where: { id: memberId },
+        data: { approvedAt: new Date() },
+        select: { id: true, approvedAt: true, status: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.user.id,
+          action: "MEMBERSHIP_APPLICATION_APPROVED",
+          entityType: "MemberProfile",
+          entityId: memberId,
+          metadata: { note: parsed.data.note ?? null },
+        },
+      });
+      return updated;
+    });
+    return NextResponse.json({ success: true, member });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "APPROVAL_FAILED";
+    if (code === "FORBIDDEN") return NextResponse.json({ error: "You do not have permission to approve members." }, { status: 403 });
+    if (code === "MEMBER_NOT_FOUND") return NextResponse.json({ error: "Member application not found." }, { status: 404 });
+    if (code === "ALREADY_APPROVED") return NextResponse.json({ error: "This application has already been approved." }, { status: 409 });
+    return NextResponse.json({ error: "Membership approval failed." }, { status: 500 });
+  }
+}

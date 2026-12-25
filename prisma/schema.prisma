@@ -1,0 +1,424 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  RESIGNED
+  DECEASED
+}
+
+enum MeetingScope {
+  ASSOCIATION
+  SET
+  COMMITTEE
+  EVENT
+}
+
+enum MeetingStatus {
+  DRAFT
+  SCHEDULED
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  EXCUSED
+}
+
+enum PaymentStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  FAILED
+  REFUNDED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  EXECUTED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  member        MemberProfile?
+  auditEvents   AuditLog[] @relation("AuditActor")
+  decisions     ApprovalDecision[]
+  positionAssignments PositionAssignment[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model Account {
+  id                    String   @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@index([identifier])
+}
+
+model GraduatingSet {
+  id          String          @id @default(cuid())
+  graduationYear Int          @unique
+  name        String?
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  members     MemberProfile[]
+  meetings    Meeting[]
+}
+
+model MemberProfile {
+  id                String             @id @default(cuid())
+  userId            String             @unique
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  graduatingSetId   String
+  graduatingSet     GraduatingSet      @relation(fields: [graduatingSetId], references: [id])
+  membershipNumber  String?            @unique
+  status            MembershipStatus   @default(PENDING)
+  phone             String?
+  dateOfBirth       DateTime?
+  profileImageKey   String?
+  joinedAt          DateTime?
+  approvedAt        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  attendance        AttendanceRecord[]
+  credentials       Credential[]
+  obligations       DuesObligation[]
+  payments          Payment[]
+  @@index([graduatingSetId, status])
+  @@index([status, createdAt])
+}
+
+model Meeting {
+  id              String        @id @default(cuid())
+  title           String
+  description     String?
+  scope           MeetingScope
+  status          MeetingStatus @default(DRAFT)
+  graduatingSetId String?
+  graduatingSet   GraduatingSet? @relation(fields: [graduatingSetId], references: [id])
+  startsAt        DateTime
+  endsAt          DateTime?
+  attendanceOpensAt DateTime?
+  attendanceClosesAt DateTime?
+  venue           String?
+  countsForElection Boolean     @default(false)
+  createdById     String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  sessions        AttendanceSession[]
+  attendance      AttendanceRecord[]
+  @@index([scope, startsAt])
+  @@index([graduatingSetId, startsAt])
+}
+
+model AttendanceSession {
+  id          String    @id @default(cuid())
+  meetingId   String
+  meeting     Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  codeHash    String
+  startsAt    DateTime
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+  records     AttendanceRecord[]
+  @@index([meetingId, expiresAt])
+}
+
+model AttendanceRecord {
+  id                 String           @id @default(cuid())
+  meetingId          String
+  meeting            Meeting          @relation(fields: [meetingId], references: [id])
+  memberId           String
+  member             MemberProfile    @relation(fields: [memberId], references: [id])
+  sessionId          String?
+  session            AttendanceSession? @relation(fields: [sessionId], references: [id])
+  status             AttendanceStatus @default(PRESENT)
+  verificationMethod String
+  checkedInAt        DateTime         @default(now())
+  correctedAt        DateTime?
+  correctionReason   String?
+  correctedById      String?
+  credential         Credential?
+  @@unique([meetingId, memberId])
+  @@index([memberId, checkedInAt])
+  @@index([meetingId, status])
+}
+
+model Credential {
+  id             String   @id @default(cuid())
+  publicId       String   @unique @default(cuid())
+  type           String
+  memberId       String
+  member         MemberProfile @relation(fields: [memberId], references: [id])
+  attendanceId   String?  @unique
+  attendance     AttendanceRecord? @relation(fields: [attendanceId], references: [id])
+  payload        Json
+  signature      String
+  signingKeyId   String
+  issuedAt       DateTime @default(now())
+  revokedAt      DateTime?
+  revocationNote String?
+  @@index([memberId, type, issuedAt])
+}
+
+model DuesObligation {
+  id          String   @id @default(cuid())
+  memberId    String
+  member      MemberProfile @relation(fields: [memberId], references: [id])
+  category    String
+  periodLabel String
+  amountMinor BigInt
+  currency    String   @default("NGN")
+  dueAt       DateTime?
+  createdAt   DateTime @default(now())
+  allocations PaymentAllocation[]
+  @@unique([memberId, category, periodLabel])
+  @@index([memberId, dueAt])
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  memberId         String
+  member           MemberProfile @relation(fields: [memberId], references: [id])
+  amountMinor      BigInt
+  currency         String        @default("NGN")
+  category         String
+  status           PaymentStatus @default(PENDING)
+  method           String
+  provider         String?
+  providerReference String?       @unique
+  receiptObjectKey String?
+  submittedAt      DateTime      @default(now())
+  verifiedAt       DateTime?
+  verifiedById     String?
+  bankTransferDestinationId String?
+  bankTransferDestination BankTransferDestination? @relation(fields: [bankTransferDestinationId], references: [id])
+  rejectionReason  String?
+  allocations      PaymentAllocation[]
+  @@index([memberId, status, submittedAt])
+}
+
+model PaymentAllocation {
+  id           String @id @default(cuid())
+  paymentId    String
+  payment      Payment @relation(fields: [paymentId], references: [id])
+  obligationId String
+  obligation   DuesObligation @relation(fields: [obligationId], references: [id])
+  amountMinor  BigInt
+  @@unique([paymentId, obligationId])
+}
+
+model ApprovalPolicy {
+  id                    String   @id @default(cuid())
+  name                  String
+  actionKey             String
+  scope                 String   @default("ASSOCIATION")
+  requiredApprovals     Int
+  allowedPositionCodes  String[]
+  initiatorMayApprove   Boolean  @default(false)
+  minimumAmountMinor    BigInt?
+  maximumAmountMinor    BigInt?
+  isActive              Boolean  @default(true)
+  version               Int      @default(1)
+  createdAt             DateTime @default(now())
+  requests              ApprovalRequest[]
+  @@index([actionKey, scope, isActive])
+}
+
+model ApprovalRequest {
+  id             String         @id @default(cuid())
+  policyId       String
+  policy         ApprovalPolicy @relation(fields: [policyId], references: [id])
+  actionKey      String
+  entityType     String
+  entityId       String
+  amountMinor    BigInt?
+  currency       String         @default("NGN")
+  status         ApprovalStatus @default(PENDING)
+  initiatedById  String
+  payload        Json
+  expiresAt      DateTime?
+  createdAt      DateTime       @default(now())
+  decisions      ApprovalDecision[]
+  @@index([status, createdAt])
+  @@index([entityType, entityId])
+}
+
+model ApprovalDecision {
+  id          String         @id @default(cuid())
+  requestId   String
+  request     ApprovalRequest @relation(fields: [requestId], references: [id])
+  approverId  String
+  approver    User           @relation(fields: [approverId], references: [id])
+  decision    String
+  note        String?
+  decidedAt   DateTime       @default(now())
+  @@unique([requestId, approverId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorId     String?
+  actor       User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action      String
+  entityType  String
+  entityId    String?
+  metadata    Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model AssociationPosition {
+  id          String @id @default(cuid())
+  code        String @unique
+  name        String
+  scope       String @default("ASSOCIATION")
+  isActive    Boolean @default(true)
+  createdAt   DateTime @default(now())
+  assignments PositionAssignment[]
+  permissions PositionPermission[]
+}
+
+model PositionAssignment {
+  id         String @id @default(cuid())
+  userId     String
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  positionId String
+  position   AssociationPosition @relation(fields: [positionId], references: [id])
+  scopeType  String @default("ASSOCIATION")
+  scopeId    String?
+  startsAt   DateTime @default(now())
+  endsAt     DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+  @@index([userId, startsAt, endsAt])
+  @@index([positionId, scopeType, scopeId])
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  key         String @unique
+  description String?
+  positions   PositionPermission[]
+}
+
+model PositionPermission {
+  positionId   String
+  permissionId String
+  position     AssociationPosition @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  @@id([positionId, permissionId])
+}
+
+model LedgerAccount {
+  id          String @id @default(cuid())
+  code        String @unique
+  name        String
+  accountType String
+  currency    String @default("NGN")
+  isActive    Boolean @default(true)
+  createdAt   DateTime @default(now())
+  entries     LedgerEntry[]
+}
+
+model FinancialTransaction {
+  id          String @id @default(cuid())
+  reference   String @unique
+  description String
+  sourceType  String
+  sourceId    String
+  currency    String @default("NGN")
+  postedAt    DateTime @default(now())
+  createdById String
+  createdAt   DateTime @default(now())
+  entries     LedgerEntry[]
+  @@unique([sourceType, sourceId])
+  @@index([postedAt])
+}
+
+model LedgerEntry {
+  id            String @id @default(cuid())
+  transactionId String
+  transaction   FinancialTransaction @relation(fields: [transactionId], references: [id])
+  accountId     String
+  account       LedgerAccount @relation(fields: [accountId], references: [id])
+  direction     String
+  amountMinor   BigInt
+  currency      String @default("NGN")
+  memo          String?
+  createdAt     DateTime @default(now())
+  @@index([accountId, createdAt])
+}
+
+model BankTransferDestination {
+  id              String   @id @default(cuid())
+  name            String
+  bankName        String
+  accountName     String
+  accountNumber   String
+  currency        String   @default("NGN")
+  instructions    String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  payments        Payment[]
+  @@index([isActive, currency])
+}
