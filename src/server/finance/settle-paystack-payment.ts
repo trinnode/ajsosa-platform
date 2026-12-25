@@ -1,0 +1,45 @@
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+
+export async function settlePaystackPayment(input:{
+ reference:string;
+ amountMinor:bigint;
+ currency:string;
+}) {
+ return prisma.$transaction(async tx=>{
+  const payment=await tx.payment.findUnique({where:{providerReference:input.reference},include:{allocations:true}});
+  if(!payment)throw new Error("PAYMENT_NOT_FOUND");
+  if(payment.status==="VERIFIED")return {alreadySettled:true};
+  if(payment.status!=="PENDING"||payment.method!=="PAYSTACK")throw new Error("PAYMENT_NOT_PENDING");
+  if(payment.amountMinor!==input.amountMinor||payment.currency!==input.currency)throw new Error("PROVIDER_AMOUNT_MISMATCH");
+  const allocated=payment.allocations.reduce((sum,row)=>sum+row.amountMinor,0n);
+  if(allocated!==payment.amountMinor)throw new Error("PAYMENT_ALLOCATION_MISMATCH");
+
+  const existing=await tx.financialTransaction.findFirst({where:{sourceType:"PAYMENT",sourceId:payment.id},select:{id:true}});
+  if(existing)throw new Error("PAYMENT_ALREADY_POSTED");
+
+  const clearing=await tx.ledgerAccount.upsert({
+   where:{code:"PAYSTACK_CLEARING"},update:{},
+   create:{code:"PAYSTACK_CLEARING",name:"Paystack Settlement Clearing",accountType:"ASSET",currency:payment.currency},
+  });
+  const incomeCode=payment.category==="REGISTRATION"?"MEMBERSHIP_FEES":payment.category==="ANNUAL_DUES"||payment.category==="MONTHLY_DUES"?"ASSOCIATION_DUES":"ASSOCIATION_CONTRIBUTIONS";
+  const income=await tx.ledgerAccount.upsert({
+   where:{code:incomeCode},update:{},
+   create:{code:incomeCode,name:incomeCode==="MEMBERSHIP_FEES"?"Membership Fees":incomeCode==="ASSOCIATION_DUES"?"Association Dues":"Association Contributions",accountType:"INCOME",currency:payment.currency},
+  });
+  const financial=await tx.financialTransaction.create({
+   data:{
+    reference:"AJSOSA-FIN-"+payment.id.slice(-16).toUpperCase(),
+    description:"Paystack payment settled: "+payment.category,
+    sourceType:"PAYMENT",sourceId:payment.id,currency:payment.currency,createdById:"SYSTEM",
+    entries:{create:[
+     {accountId:clearing.id,direction:"DEBIT",amountMinor:payment.amountMinor,currency:payment.currency,memo:"Paystack charge received"},
+     {accountId:income.id,direction:"CREDIT",amountMinor:payment.amountMinor,currency:payment.currency,memo:payment.category},
+    ]},
+   },select:{reference:true},
+  });
+  await tx.payment.update({where:{id:payment.id},data:{status:"VERIFIED",verifiedAt:new Date()}});
+  await tx.auditLog.create({data:{action:"PAYSTACK_PAYMENT_SETTLED",entityType:"Payment",entityId:payment.id,metadata:{reference:input.reference,financialReference:financial.reference}}});
+  return {alreadySettled:false,financialReference:financial.reference};
+ },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+}

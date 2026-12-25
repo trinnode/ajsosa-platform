@@ -13,6 +13,7 @@ export async function checkInMember(input: {
   memberUserId: string;
   meetingId: string;
   code: string;
+  verificationMethod: "MANUAL_CODE" | "DYNAMIC_QR";
 }) {
   const now = new Date();
   const codeHash = hashAttendanceCode(input.code);
@@ -59,53 +60,59 @@ export async function checkInMember(input: {
           memberId: member.id,
           sessionId: session.id,
           status: "PRESENT",
-          verificationMethod: "TEMPORARY_MEETING_CODE",
+          verificationMethod: input.verificationMethod,
         },
       });
 
-      const publicId = randomBytes(24).toString("base64url");
-      const payload = {
-        issuer: "AJSOSA",
-        credentialId: publicId,
-        credentialType: "AJSOSA_ATTENDANCE",
-        subject: {
-          fullName: member.user.name,
-          membershipNumber: member.membershipNumber,
-          graduationYear: member.graduatingSet.graduationYear,
-        },
-        attendance: {
-          reference: record.id,
-          meetingTitle: meeting.title,
-          meetingDate: meeting.startsAt.toISOString(),
-          scope: meeting.scope,
-          verificationMethod: "TEMPORARY_MEETING_CODE",
-          checkedInAt: record.checkedInAt.toISOString(),
-        },
-        issuedAt: new Date().toISOString(),
-      };
-      const signed = signCredential(payload);
-      await tx.credential.create({
-        data: {
-          publicId,
-          type: "ATTENDANCE",
-          memberId: member.id,
-          attendanceId: record.id,
-          payload,
-          signature: signed.signature,
-          signingKeyId: signed.signingKeyId,
-        },
-      });
+      let publicId: string | null = null;
+      if (meeting.attendanceCredentialEnabled) {
+        publicId = randomBytes(24).toString("base64url");
+        const payload = {
+          issuer: "AJSOSA",
+          credentialId: publicId,
+          credentialType: "AJSOSA_ATTENDANCE",
+          subject: {
+            fullName: member.user.name,
+            membershipNumber: member.membershipNumber,
+            graduationYear: member.graduatingSet.graduationYear,
+          },
+          attendance: {
+            reference: record.id,
+            meetingTitle: meeting.title,
+            credentialTitle: meeting.attendanceCredentialTitle || meeting.title,
+            credentialSubtitle: meeting.attendanceCredentialSubtitle || "Official attendance recognition",
+            credentialTheme: meeting.attendanceCredentialTheme,
+            meetingDate: meeting.startsAt.toISOString(),
+            scope: meeting.scope,
+            verificationMethod: input.verificationMethod,
+            checkedInAt: record.checkedInAt.toISOString(),
+          },
+          issuedAt: new Date().toISOString(),
+        };
+        const signed = signCredential(payload);
+        await tx.credential.create({
+          data: {
+            publicId,
+            type: "ATTENDANCE",
+            memberId: member.id,
+            attendanceId: record.id,
+            payload,
+            signature: signed.signature,
+            signingKeyId: signed.signingKeyId,
+          },
+        });
+      }
 
       await tx.auditLog.create({
         data: {
           actorId: input.memberUserId,
-          action: "ATTENDANCE_CHECK_IN_AND_CREDENTIAL_ISSUED",
+          action: publicId ? "ATTENDANCE_CHECK_IN_AND_CREDENTIAL_ISSUED" : "ATTENDANCE_CHECK_IN_RECORDED",
           entityType: "AttendanceRecord",
           entityId: record.id,
           metadata: {
             meetingId: meeting.id,
             credentialPublicId: publicId,
-            verificationMethod: "TEMPORARY_MEETING_CODE",
+            verificationMethod: input.verificationMethod,
           },
         },
       });

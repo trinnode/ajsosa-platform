@@ -36,3 +36,17 @@ Set the first encoded value as `CREDENTIAL_PRIVATE_KEY_BASE64`, the second as `C
 ## First administrator
 
 Create and verify the intended officer account first. Set `INITIAL_ADMIN_EMAIL` temporarily, run `npm run db:seed`, confirm the officer can access the administration workspace, then remove the bootstrap email from the runtime environment. The bootstrap script is not a recurring role management mechanism.
+
+## Attendance and payment abuse controls
+
+- Attendance codes are generated server side, hashed before storage and checked against the session expiry using server time.
+- Check in attempts are limited to ten per member and meeting within five minutes. Attendance session generation is limited to five per officer per hour.
+- Receipt upload URL creation is limited to ten requests per member per hour. Manual and online payment starts are separately rate limited.
+- Redis is required in production for shared rate limits across application instances. The application fails closed for protected actions when production Redis is unavailable.
+- Receipt objects use private S3 compatible storage and five minute upload URLs. Receipt viewing links are short lived and permission checked.
+- Paystack webhooks are authenticated using HMAC SHA512 and timing safe signature comparison. Stored payment amount and currency must match the provider event before ledger posting.
+- Withdrawal approvals require distinct authorised officers. The initiator cannot approve their own request under the default policy. Approval policy versions are retained with each request.
+
+## Financial execution boundary
+
+The current build records and approves withdrawal requests but does not execute payouts. A future payout adapter must be explicitly enabled, use an idempotent provider reference, verify transfer webhooks and post a balanced ledger transaction only after provider confirmation. No withdrawal should be sent merely because a user interface displays 100 percent approval.

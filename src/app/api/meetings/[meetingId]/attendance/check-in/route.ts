@@ -8,6 +8,7 @@ import { checkInMember } from "@/server/attendance/check-in";
 
 const checkInSchema = z.object({
   code: z.string().trim().min(6).max(16),
+  verificationMethod: z.enum(["MANUAL_CODE", "DYNAMIC_QR"]).default("MANUAL_CODE"),
 });
 
 export async function POST(
@@ -36,6 +37,7 @@ export async function POST(
       memberUserId: session.user.id,
       meetingId,
       code: parsed.data.code,
+      verificationMethod: parsed.data.verificationMethod,
     });
     return NextResponse.json({ success: true, attendance: result }, { status: 201 });
   } catch (error) {

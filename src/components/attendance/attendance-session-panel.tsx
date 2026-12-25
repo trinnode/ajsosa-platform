@@ -9,7 +9,7 @@ type SessionResult = { id: string; startsAt: string; expiresAt: string; code: st
 export default function AttendanceSessionPanel({ meetingId }: { meetingId: string }) {
   const [session,setSession]=useState<SessionResult|null>(null);
   const [busy,setBusy]=useState(false);
-  const [now,setNow]=useState(Date.now());
+  const [now,setNow]=useState(0);
   const [error,setError]=useState("");
 
   useEffect(()=>{
@@ -20,7 +20,7 @@ export default function AttendanceSessionPanel({ meetingId }: { meetingId: strin
   const remaining=useMemo(()=>session?Math.max(0,Math.ceil((new Date(session.expiresAt).getTime()-now)/1000)):0,[session,now]);
   const minutes=String(Math.floor(remaining/60)).padStart(2,"0");
   const seconds=String(remaining%60).padStart(2,"0");
-  const checkInUrl=session?(process.env.NEXT_PUBLIC_APP_URL||"https://ajsosa.org")+"/check-in/"+meetingId+"?code="+encodeURIComponent(session.code):"";
+  const checkInUrl=session?(process.env.NEXT_PUBLIC_APP_URL||"https://ajsosa.org")+"/check-in/"+meetingId+"?code="+encodeURIComponent(session.code)+"&source=QR":"";
 
   async function generate(){
     setBusy(true);setError("");

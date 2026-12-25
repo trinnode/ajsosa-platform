@@ -22,27 +22,34 @@ This file distinguishes implemented foundations from work that must not be treat
 - Searchable administration member register with application approval and membership issuance actions.
 - Private S3 compatible receipt upload links with file type and size restrictions.
 - Member bank transfer submission and receipt review workflow.
+- Paystack payment initialization and signature verified webhook settlement.
 - Finance officer payment verification and rejection with balanced double entry ledger posting.
 - Configurable bank transfer destinations and dues obligation generation by association or graduating set.
 - Association and graduating set meeting creation, meeting listing and organiser attendance controls.
 - Live administration overview metrics and audit activity.
+- Association analytics for membership, graduating sets, attendance, verified payments and recent meetings.
+- On demand Excel workbooks for members, attendance and payments with graduating set filters.
+- Configurable executive positions, scoped member appointments, permission assignment and revocation.
+- Versioned withdrawal approval policies with a seeded two of three President, Treasurer and Secretary threshold.
+- Withdrawal initiation, distinct officer signatures, rejection, expiry, progress tracking and audit history.
 - Docker image, Compose services and quality workflow.
 - Product, architecture, design, security, reference and operations documentation.
 
 ## Not yet production complete
 
-- Paystack initiation and webhook settlement, provider reconciliation and finance export workflows.
+- Live Paystack account configuration, deployed webhook verification and provider reconciliation tests.
+- Finance export workflows.
 - Initial database migration files and deployment migration process.
 - Email delivery provider configuration and live delivery test.
 - Credential key generation, secure storage, key rotation rehearsal and independent signature test.
 - Optional blockchain NFT issuance or chain anchoring. Signed credentials are the default and do not require member wallets.
 - Dynamic QR attendance check in end to end browser test.
-- Full administration CRUD for sets, credential templates, officer appointments and permission policies.
-- Configurable multisignature withdrawal execution and bank payout integration. Manual payment verification already posts balanced entries to the ledger.
+- Full administration CRUD for sets, credential templates and all approval policy types beyond withdrawals.
+- Paystack bank payout execution after withdrawal approval, transfer webhook settlement and withdrawal ledger posting. The approval workflow is implemented; no funds are transferred by the current build.
 - Election eligibility policy editor, candidate review, secret ballot and results.
 - Notifications, welfare, mentorship, volunteer and project modules.
 - Membership certificate PDF templates and issuance.
-- Excel and PDF export jobs.
+- PDF report layouts, advanced field selection and large asynchronous export jobs.
 - End to end accessibility, mobile performance and security testing.
 - Production hosting, domain, backups, monitoring and recovery test.
 
