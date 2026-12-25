@@ -1,8 +1,6 @@
 name: Quality checks
 
 on:
-  push:
-    branches: [main, "build/**"]
   pull_request:
     branches: [main]
 
