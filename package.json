@@ -27,7 +27,6 @@
     "zod": "^4.1.13",
     "nodemailer": "^7.0.10",
     "sonner": "^2.0.7",
-    "@radix-ui/react-dialog": "^1.1.15",
     "qrcode.react": "^4.2.0",
     "bwip-js": "^4.7.0",
     "motion": "^12.23.26",
