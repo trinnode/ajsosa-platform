@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
-import { MembershipStatus, PaymentStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
@@ -18,8 +17,8 @@ export async function GET(request:NextRequest){
   const type=params.get("type")||"members";
   const setId=params.get("setId")||undefined;
   const requestedStatus=params.get("status")||undefined;
-  const memberStatus=requestedStatus&&["PENDING","ACTIVE","SUSPENDED","RESIGNED","DECEASED"].includes(requestedStatus)?requestedStatus as MembershipStatus:undefined;
-  const paymentStatus=requestedStatus&&["PENDING","UNDER_REVIEW","VERIFIED","REJECTED","FAILED","REFUNDED"].includes(requestedStatus)?requestedStatus as PaymentStatus:"VERIFIED";
+  const memberStatus=requestedStatus&&["PENDING","ACTIVE","SUSPENDED","RESIGNED","DECEASED"].includes(requestedStatus)?requestedStatus:undefined;
+  const paymentStatus=requestedStatus&&["PENDING","UNDER_REVIEW","VERIFIED","REJECTED","FAILED","REFUNDED"].includes(requestedStatus)?requestedStatus:"VERIFIED";
   const from=params.get("from")?new Date(params.get("from")!):undefined;
   const to=params.get("to")?new Date(params.get("to")!):undefined;
   const workbook=new ExcelJS.Workbook();
