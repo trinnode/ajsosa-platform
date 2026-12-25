@@ -1,2 +1,55 @@
+"use client";
+import { FormEvent, useState } from "react";
 import Link from "next/link";
-export default function RegisterPage(){return <main className="simple-page auth-page"><span className="eyebrow">BECOME A MEMBER</span><h1>Your story belongs<br/><em>with ours.</em></h1><p>Membership registration will collect the details approved by AJSOSA, verify registration payment and route the application through the association's configured approval process.</p><Link className="button button-dark" href="/login">Already a member? Sign in ↗</Link><Link className="underlined-link" href="/">Back to public website</Link></main>}
+import { ArrowLeft, ArrowUpRight, CheckCircle2, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
+
+export default function RegisterPage() {
+  const [name,setName] = useState("");
+  const [email,setEmail] = useState("");
+  const [password,setPassword] = useState("");
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [sent,setSent] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setBusy(true);
+    const result = await authClient.signUp.email({ name, email, password });
+    setBusy(false);
+    if (result.error) {
+      setError(result.error.message || "Your account could not be created. Please try again.");
+      return;
+    }
+    setSent(true);
+  }
+
+  return <main className="auth-shell">
+    <Link href="/" className="auth-back"><ArrowLeft size={15}/> AJSOSA public website</Link>
+    <section className="auth-card">
+      <div className="auth-symbol">A</div>
+      {sent ? <>
+        <span className="auth-success-icon"><CheckCircle2 size={25}/></span>
+        <span className="eyebrow">ONE STEP CLOSER</span>
+        <h1>Check your <em>inbox.</em></h1>
+        <p>We have sent a verification link to <strong>{email}</strong>. Confirm your email address before continuing with your membership details.</p>
+        <Link href="/login" className="button button-dark auth-submit">Continue to sign in <ArrowUpRight size={16}/></Link>
+      </> : <>
+        <span className="eyebrow">BECOME A MEMBER</span>
+        <h1>Your place in<br/><em>the story.</em></h1>
+        <p>Create your secure account first. Your membership application and registration payment will follow after email verification.</p>
+        <form className="auth-form" onSubmit={submit}>
+          <label>Full name<span className="auth-input"><UserRound size={16}/><input required autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name"/></span></label>
+          <label>Email address<span className="auth-input"><Mail size={16}/><input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></span></label>
+          <label>Create password<span className="auth-input"><LockKeyhole size={16}/><input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></span></label>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <button className="button button-dark auth-submit" disabled={busy}>{busy?"Creating account…":"Create member account"} <ArrowUpRight size={16}/></button>
+        </form>
+        <div className="auth-divider"><span>ALREADY REGISTERED?</span></div>
+        <Link href="/login" className="auth-secondary">Sign in to your account <ArrowUpRight size={15}/></Link>
+      </>}
+      <small className="auth-privacy">AJSOSA only uses your information for association membership and administration.</small>
+    </section>
+  </main>;
+}
