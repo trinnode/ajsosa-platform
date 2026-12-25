@@ -22,6 +22,8 @@ async function main() {
     "dues.manage",
     "finance.payments.verify",
     "finance.withdrawals.manage",
+    "finance.withdrawals.approve",
+    "approvals.read",
     "governance.manage",
     "elections.manage",
     "reports.export",
@@ -62,6 +64,55 @@ async function main() {
       }),
     ),
   );
+
+
+  const approverPermission = permissions.find((permission) => permission.key === "finance.withdrawals.approve");
+  if (!approverPermission) throw new Error("Withdrawal approval permission was not created.");
+
+  const approverPositions = await Promise.all(
+    [
+      { code: "PRESIDENT", name: "President" },
+      { code: "TREASURER", name: "Treasurer" },
+      { code: "SECRETARY", name: "Secretary" },
+    ].map((item) =>
+      prisma.associationPosition.upsert({
+        where: { code: item.code },
+        update: { name: item.name, isActive: true },
+        create: { code: item.code, name: item.name, scope: "ASSOCIATION" },
+      }),
+    ),
+  );
+
+  await Promise.all(
+    approverPositions.map((item) =>
+      prisma.positionPermission.upsert({
+        where: {
+          positionId_permissionId: {
+            positionId: item.id,
+            permissionId: approverPermission.id,
+          },
+        },
+        update: {},
+        create: { positionId: item.id, permissionId: approverPermission.id },
+      }),
+    ),
+  );
+
+  const withdrawalPolicy = await prisma.approvalPolicy.findFirst({
+    where: { actionKey: "WITHDRAWAL", scope: "ASSOCIATION" },
+  });
+  if (!withdrawalPolicy) {
+    await prisma.approvalPolicy.create({
+      data: {
+        name: "Association withdrawal approval",
+        actionKey: "WITHDRAWAL",
+        scope: "ASSOCIATION",
+        requiredApprovals: 2,
+        allowedPositionCodes: ["PRESIDENT", "TREASURER", "SECRETARY"],
+        initiatorMayApprove: false,
+      },
+    });
+  }
 
   const existing = await prisma.positionAssignment.findFirst({
     where: {
