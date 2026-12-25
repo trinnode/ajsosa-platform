@@ -1,4 +1,4 @@
-import { HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 
@@ -45,4 +45,9 @@ export async function inspectPrivateObject(objectKey: string) {
     contentType: result.ContentType,
     contentLength: result.ContentLength ?? 0,
   };
+}
+
+export async function createPrivateDownloadUrl(objectKey: string) {
+  const command = new GetObjectCommand({ Bucket: bucketName(), Key: objectKey });
+  return getSignedUrl(getStorageClient(), command, { expiresIn: 60 });
 }
