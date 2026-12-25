@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, Crown, Fingerprint, Plus, ShieldCheck, UserRoundCog, Users, X } from "lucide-react";
+import { Plus, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 
 type Position={id:string;code:string;name:string;scope:string;isActive:boolean;permissionKeys:string[];assignments:{id:string;userId:string;name:string;email:string;scopeType:string;scopeId:string|null;startsAt:string;endsAt:string|null}[]};
