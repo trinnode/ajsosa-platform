@@ -1,4 +1,5 @@
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
+import { signCredential } from "@/server/credentials/signing";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
@@ -10,6 +11,7 @@ export async function issueMembershipNumber(memberId: string): Promise<string> {
           const member = await tx.memberProfile.findUnique({
             where: { id: memberId },
             include: {
+              user: true,
               graduatingSet: true,
               payments: {
                 where: { category: "REGISTRATION", status: "VERIFIED" },
@@ -35,12 +37,38 @@ export async function issueMembershipNumber(memberId: string): Promise<string> {
             },
           });
 
+          const publicId = randomBytes(24).toString("base64url");
+          const issuedAt = new Date().toISOString();
+          const payload = {
+            issuer: "AJSOSA",
+            credentialId: publicId,
+            credentialType: "AJSOSA_MEMBERSHIP",
+            subject: {
+              fullName: member.user.name,
+              membershipNumber,
+              graduationYear: member.graduatingSet.graduationYear,
+            },
+            issuedAt,
+          };
+          const signed = signCredential(payload);
+
+          await tx.credential.create({
+            data: {
+              publicId,
+              type: "MEMBERSHIP",
+              memberId: member.id,
+              payload,
+              signature: signed.signature,
+              signingKeyId: signed.signingKeyId,
+            },
+          });
+
           await tx.auditLog.create({
             data: {
-              action: "MEMBERSHIP_NUMBER_ISSUED",
+              action: "MEMBERSHIP_NUMBER_AND_CREDENTIAL_ISSUED",
               entityType: "MemberProfile",
               entityId: member.id,
-              metadata: { membershipNumber },
+              metadata: { membershipNumber, credentialPublicId: publicId },
             },
           });
 
