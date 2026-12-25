@@ -7,6 +7,7 @@ import { inspectPrivateObject } from "@/lib/storage";
 
 const schema = z.object({
   obligationId: z.string().min(1),
+  destinationId: z.string().min(1),
   amountMinor: z.number().int().positive().max(1_000_000_000_000),
   receiptObjectKey: z.string().min(1).max(500),
 });
@@ -35,6 +36,8 @@ export async function POST(request: Request) {
     }
 
     const payment = await prisma.$transaction(async (tx) => {
+      const destination = await tx.bankTransferDestination.findFirst({where:{id:parsed.data.destinationId,isActive:true}});
+      if (!destination) throw new Error("BANK_DESTINATION_NOT_FOUND");
       const obligation = await tx.duesObligation.findFirst({
         where: { id: parsed.data.obligationId, memberId: member.id },
         include: {
@@ -61,6 +64,7 @@ export async function POST(request: Request) {
           method: "BANK_TRANSFER",
           provider: "MANUAL_BANK_TRANSFER",
           receiptObjectKey: parsed.data.receiptObjectKey,
+          bankTransferDestinationId: destination.id,
           allocations: {
             create: { obligationId: obligation.id, amountMinor: amount },
           },
@@ -86,6 +90,7 @@ export async function POST(request: Request) {
     }, { status: 201 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "PAYMENT_SUBMISSION_FAILED";
+    if (code === "BANK_DESTINATION_NOT_FOUND") return NextResponse.json({ error: "The selected association bank destination is unavailable." }, { status: 400 });
     if (code === "OBLIGATION_NOT_FOUND") return NextResponse.json({ error: "The selected payment obligation was not found." }, { status: 404 });
     if (code === "AMOUNT_EXCEEDS_OUTSTANDING") return NextResponse.json({ error: "The amount is greater than the outstanding balance." }, { status: 409 });
     if (code === "NO_OUTSTANDING_BALANCE") return NextResponse.json({ error: "This obligation has no outstanding balance." }, { status: 409 });
