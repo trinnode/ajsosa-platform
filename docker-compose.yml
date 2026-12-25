@@ -11,6 +11,14 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-ajsosa}:${POSTGRES_PASSWORD:-ajsosa_local_dev}@postgres:5432/${POSTGRES_DB:-ajsosa}?schema=public
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in your environment}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      ATTENDANCE_CODE_PEPPER: ${ATTENDANCE_CODE_PEPPER:?Set ATTENDANCE_CODE_PEPPER in your environment}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-AJSOSA <no-reply@example.org>}
     depends_on:
       postgres:
         condition: service_healthy
