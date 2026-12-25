@@ -39,7 +39,7 @@ export async function checkInMember(input: {
       if (!session) throw new Error("ATTENDANCE_CODE_INVALID_OR_EXPIRED");
 
       const meeting = session.meeting;
-      if (meeting.status === "CANCELLED" || meeting.status === "CLOSED") {
+      if (meeting.status !== "SCHEDULED" && meeting.status !== "OPEN") {
         throw new Error("MEETING_NOT_OPEN");
       }
       if (meeting.attendanceOpensAt && meeting.attendanceOpensAt > now) {
