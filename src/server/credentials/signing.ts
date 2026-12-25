@@ -5,14 +5,14 @@ import {
   verify as verifyData,
 } from "node:crypto";
 
-type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
 function canonicalJson(value: JsonValue): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value && typeof value === "object") {
     return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? "null";
 }
 
 function keyId() {
@@ -34,9 +34,12 @@ export function signCredential(payload: JsonValue) {
 }
 
 export function verifyCredential(payload: JsonValue, signature: string, signingKeyId: string) {
-  if (signingKeyId !== keyId()) return false;
-  const encodedKey = process.env.CREDENTIAL_PUBLIC_KEY_BASE64;
-  if (!encodedKey) throw new Error("Credential verification public key is not configured");
+  const configuredKeys = process.env.CREDENTIAL_PUBLIC_KEYS_JSON
+    ? (JSON.parse(process.env.CREDENTIAL_PUBLIC_KEYS_JSON) as Record<string, string>)
+    : {};
+  const encodedKey = configuredKeys[signingKeyId] ??
+    (signingKeyId === keyId() ? process.env.CREDENTIAL_PUBLIC_KEY_BASE64 : undefined);
+  if (!encodedKey) return false;
   const publicKey = createPublicKey({
     key: Buffer.from(encodedKey, "base64"),
     format: "der",
