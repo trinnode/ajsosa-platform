@@ -22,6 +22,7 @@ This file distinguishes implemented foundations from work that must not be treat
 - Searchable administration member register with application approval and membership issuance actions.
 - Private S3 compatible receipt upload links with file type and size restrictions.
 - Member bank transfer submission and receipt review workflow.
+- Paystack payment initialization and signature verified webhook settlement.
 - Finance officer payment verification and rejection with balanced double entry ledger posting.
 - Configurable bank transfer destinations and dues obligation generation by association or graduating set.
 - Association and graduating set meeting creation, meeting listing and organiser attendance controls.
@@ -31,7 +32,8 @@ This file distinguishes implemented foundations from work that must not be treat
 
 ## Not yet production complete
 
-- Paystack initiation and webhook settlement, provider reconciliation and finance export workflows.
+- Live Paystack account configuration, deployed webhook verification and provider reconciliation tests.
+- Finance export workflows.
 - Initial database migration files and deployment migration process.
 - Email delivery provider configuration and live delivery test.
 - Credential key generation, secure storage, key rotation rehearsal and independent signature test.
