@@ -12,7 +12,7 @@ export async function GET(){
  try{
   await requirePermission({userId:session.user.id,permission:"finance.read"});
   const payments=await prisma.payment.findMany({
-   where:{status:{in:["UNDER_REVIEW","VERIFIED","REJECTED"]}},
+   where:{status:{in:["PENDING","UNDER_REVIEW","VERIFIED","REJECTED","FAILED"]}},
    take:100,orderBy:{submittedAt:"desc"},
    include:{
     member:{include:{user:{select:{name:true,email:true}},graduatingSet:{select:{graduationYear:true}}}},
