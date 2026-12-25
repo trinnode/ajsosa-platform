@@ -2,6 +2,9 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+
+const AmbientSculpture = dynamic(() => import("@/components/ambient-sculpture"), { ssr: false, loading: () => <div className="ambient-sculpture ambient-fallback" /> });
 import {
   ArrowDown, ArrowRight, ArrowUpRight, Award, CalendarDays, ChevronDown,
   CircleArrowUpRight, Fingerprint, HeartHandshake, Landmark, Menu, MoveUpRight,
@@ -230,7 +233,7 @@ function Membership() {
           <div className="member-card-mid"><small>MEMBERSHIP IDENTITY</small><strong>AJSOSA</strong><span>A lifetime of belonging.</span></div>
           <div className="member-card-bottom"><span>YOUR NAME HERE<br /><b>GRADUATING SET</b></span><span className="member-card-number">0000 0000</span></div>
         </div>
-        <div className="card-orbit card-orbit-a" /><div className="card-orbit card-orbit-b" />
+        <div className="card-orbit card-orbit-a" /><div className="card-orbit card-orbit-b" /><AmbientSculpture />
         <span className="card-float-note"><ShieldCheck size={15} /> VERIFIABLE MEMBERSHIP</span>
       </Reveal>
     </section>
