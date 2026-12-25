@@ -24,11 +24,13 @@ function bucketName() {
 export async function createPrivateUploadUrl(input: {
   objectKey: string;
   contentType: string;
+  contentLength: number;
 }) {
   const command = new PutObjectCommand({
     Bucket: bucketName(),
     Key: input.objectKey,
     ContentType: input.contentType,
+    ContentLength: input.contentLength,
     ServerSideEncryption: "AES256",
   });
   const uploadUrl = await getSignedUrl(getStorageClient(), command, { expiresIn: 300 });
