@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/redis";
 import { prisma } from "@/lib/prisma";
 import { createPrivateUploadUrl } from "@/lib/storage";
 
@@ -15,6 +16,13 @@ const schema = z.object({
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  try {
+    const allowed = await enforceRateLimit({ key: "receipt:presign:" + session.user.id, limit: 10, windowSeconds: 3600 });
+    if (!allowed) return NextResponse.json({ error: "Receipt upload limit reached. Try again later." }, { status: 429 });
+  } catch {
+    return NextResponse.json({ error: "Upload protection is temporarily unavailable." }, { status: 503 });
+  }
+
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Choose a JPG, PNG or PDF receipt up to five megabytes." }, { status: 400 });
 
