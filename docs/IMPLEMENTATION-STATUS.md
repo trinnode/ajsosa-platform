@@ -27,6 +27,8 @@ This file distinguishes implemented foundations from work that must not be treat
 - Configurable bank transfer destinations and dues obligation generation by association or graduating set.
 - Association and graduating set meeting creation, meeting listing and organiser attendance controls.
 - Live administration overview metrics and audit activity.
+- Association analytics for membership, graduating sets, attendance, verified payments and recent meetings.
+- On demand Excel workbooks for members, attendance and payments with graduating set filters.
 - Configurable executive positions, scoped member appointments, permission assignment and revocation.
 - Versioned withdrawal approval policies with a seeded two of three President, Treasurer and Secretary threshold.
 - Withdrawal initiation, distinct officer signatures, rejection, expiry, progress tracking and audit history.
@@ -47,7 +49,7 @@ This file distinguishes implemented foundations from work that must not be treat
 - Election eligibility policy editor, candidate review, secret ballot and results.
 - Notifications, welfare, mentorship, volunteer and project modules.
 - Membership certificate PDF templates and issuance.
-- Excel and PDF export jobs.
+- PDF report layouts, advanced field selection and large asynchronous export jobs.
 - End to end accessibility, mobile performance and security testing.
 - Production hosting, domain, backups, monitoring and recovery test.
 
