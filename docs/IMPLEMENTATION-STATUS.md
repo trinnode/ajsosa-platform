@@ -15,6 +15,8 @@ This file distinguishes implemented foundations from work that must not be treat
 - QR rendering component and authenticated Code 128 membership barcode endpoint.
 - Meeting attendance session creation with short lived server generated codes.
 - Authenticated attendance check in with membership, scope, expiry and duplicate checks.
+- Ed25519 signed attendance credentials with public verification and downloadable SVG artwork.
+- Member credential gallery with QR verification and credential artwork.
 - Officer permission checks and a protected organiser attendance session endpoint.
 - Member dashboard API backed by member records.
 - Searchable administration member register with application approval and membership issuance actions.
@@ -33,12 +35,13 @@ This file distinguishes implemented foundations from work that must not be treat
 - Initial database migration files and deployment migration process.
 - Email delivery provider configuration and live delivery test.
 - Credential key generation, secure storage, key rotation rehearsal and independent signature test.
-- Attendance NFT or optional chain anchoring. Signed credentials are the default.
+- Optional blockchain NFT issuance or chain anchoring. Signed credentials are the default and do not require member wallets.
 - Dynamic QR attendance check in end to end browser test.
 - Full administration CRUD for sets, credential templates, officer appointments and permission policies.
-- Approval engine execution, withdrawal provider payout and double entry ledger.
+- Configurable multisignature withdrawal execution and bank payout integration. Manual payment verification already posts balanced entries to the ledger.
 - Election eligibility policy editor, candidate review, secret ballot and results.
 - Notifications, welfare, mentorship, volunteer and project modules.
+- Membership certificate PDF templates and issuance.
 - Excel and PDF export jobs.
 - End to end accessibility, mobile performance and security testing.
 - Production hosting, domain, backups, monitoring and recovery test.
