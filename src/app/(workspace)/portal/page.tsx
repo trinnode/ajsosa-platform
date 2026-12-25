@@ -1,0 +1,25 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, Award, CalendarDays, Check, ChevronRight, CircleDollarSign, CreditCard, Fingerprint, GraduationCap, LayoutDashboard, LogOut, Menu, QrCode, ShieldCheck, Users, Wallet } from "lucide-react";
+
+const activity = [
+  { title: "AJSOSA General Assembly", date: "18 January 2027", type: "Association meeting", status: "Present", ref: "ATT-2027-000381" },
+  { title: "Set 2003 gathering", date: "09 December 2026", type: "Set meeting", status: "Present", ref: "ATT-2026-000244" },
+  { title: "Community development forum", date: "21 November 2026", type: "Community activity", status: "Present", ref: "ATT-2026-000198" },
+];
+export default function MemberPortal() {
+ const [tab,setTab]=useState("Overview");
+ const nav=[["Overview",LayoutDashboard],["My membership",Fingerprint],["Payments and dues",Wallet],["Meetings and attendance",CalendarDays],["My credentials",Award],["My set",GraduationCap],["Community directory",Users]];
+ return <main className="workspace">
+  <aside className="workspace-side"><Link href="/" className="workspace-brand"><span className="workspace-brand-mark">A</span><span>AJSOSA<small>MEMBER SPACE</small></span></Link><div className="workspace-label">YOUR SPACE</div><nav>{nav.map(([name,Icon])=><button key={name as string} onClick={()=>setTab(name as string)} className={tab===name?"workspace-nav active": "workspace-nav"}><Icon size={17}/>{name as string}{name==="Payments and dues"&&<i className="nav-dot"/>}</button>)}</nav><div className="workspace-side-bottom"><div className="workspace-help"><span>NEED A HAND?</span><p>Your association is here to help.</p><Link href="/contact">Contact support ↗</Link></div><Link href="/" className="workspace-logout"><LogOut size={15}/> Return to website</Link></div></aside>
+  <section className="workspace-main"><header className="workspace-top"><div><span className="workspace-overline">AJSOSA / MEMBER SPACE</span><h1>{tab}</h1></div><div className="workspace-top-right"><button className="icon-button" aria-label="Notifications"><span className="notification-dot"/>◇</button><div className="profile-chip"><span>MP</span><div><b>Michael Paul</b><small>SET 2003</small></div></div></div></header>
+   <div className="workspace-content"><div className="welcome-row"><div><p className="workspace-kicker">MONDAY, 18 JANUARY 2027</p><h2>Good to have you here, <em>Michael.</em></h2><p>Your AJSOSA story continues. Here is what is happening in your community.</p></div><span className="member-status"><i/> MEMBER RECORD ACTIVE</span></div>
+    <div className="member-identity-card"><div className="identity-watermark">A</div><div className="identity-head"><span className="identity-monogram">A</span><span>OLD STUDENTS ASSOCIATION<br/><b>KAFANCHAN</b></span><span className="identity-verified"><ShieldCheck size={15}/> VERIFIED</span></div><div className="identity-main"><small>YOUR MEMBERSHIP NUMBER</small><strong>AJSOSA<span> / </span>2003<span> / </span>847291</strong><p>Michael Nnandi Paul</p></div><div className="identity-foot"><span>GRADUATING SET 2003</span><span>MEMBER SINCE 2026</span><span className="identity-qr"><QrCode size={34}/></span></div></div>
+    <div className="member-stats"><article><span><CalendarDays size={17}/></span><small>MEETINGS ATTENDED</small><strong>18</strong><em>Across all eligible meetings</em></article><article><span><Award size={17}/></span><small>CREDENTIALS EARNED</small><strong>25</strong><em>All independently verifiable</em></article><article><span><CircleDollarSign size={17}/></span><small>DUES STATUS</small><strong className="stat-word">Up to date</strong><em>Last verified 08 Jan 2027</em></article><article><span><Users size={17}/></span><small>SET COMMUNITY</small><strong>2003</strong><em>View your graduating set</em></article></div>
+    <div className="member-lower-grid"><section className="workspace-panel"><div className="panel-heading"><div><span className="workspace-kicker">YOUR PARTICIPATION</span><h3>Recent attendance</h3></div><button onClick={()=>setTab("Meetings and attendance")}>View all <ArrowUpRight size={14}/></button></div>{activity.map(a=><div className="activity-item" key={a.ref}><span className="activity-check"><Check size={15}/></span><div><b>{a.title}</b><small>{a.date} · {a.type}</small><small className="activity-ref">{a.ref}</small></div><span className="activity-present">{a.status}</span></div>)}</section><section className="workspace-panel next-panel"><span className="workspace-kicker">NEXT IN THE COMMUNITY</span><div className="next-date"><span>JAN</span><strong>24</strong></div><h3>Set 2003 catch up</h3><p>A chance to reconnect, share updates and plan the year ahead.</p><button onClick={()=>setTab("My set")}>Explore set activity <ArrowUpRight size={14}/></button></section></div>
+    <div className="workspace-footnote">This member space currently displays demonstration records. Live membership, payments and attendance will be connected to verified association records before launch.</div>
+   </div>
+  </section>
+ </main>;
+}
