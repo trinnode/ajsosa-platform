@@ -13,7 +13,7 @@ A secure digital home for AJSOSA. The platform brings membership identity, verif
 
 ## Current implementation
 
-The `build/foundation` branch contains the public experience, visual system, responsive member and administration workspace concepts, Docker foundation, Prisma data model, Better Auth integration, email verification delivery, member application endpoint and server side attendance services. Workspace figures are demonstration data only. Payment settlement, credential signing and issuance, officer assignment workflows, payout execution and elections remain under implementation.
+The `build/foundation` branch contains the public experience, visual system, responsive member and administration workspace concepts, Docker foundation, Prisma data model, Better Auth integration, email verification delivery, member application endpoint and server side attendance services. Workspace figures are demonstration data only. Payment settlement, full officer assignment workflows, payout execution and elections remain under implementation. Credential signing and membership issuance are implemented but still require key configuration and independent verification tests.
 
 ## Product areas
 
