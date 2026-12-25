@@ -168,6 +168,10 @@ model Meeting {
   attendanceClosesAt DateTime?
   venue           String?
   countsForElection Boolean     @default(false)
+  attendanceCredentialEnabled Boolean @default(true)
+  attendanceCredentialTitle String?
+  attendanceCredentialSubtitle String?
+  attendanceCredentialTheme String @default("AUBERGINE")
   createdById     String
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
