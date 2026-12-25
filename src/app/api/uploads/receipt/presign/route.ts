@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const objectKey = `private/members/${member.id}/receipts/${randomUUID()}.${extension}`;
 
   try {
-    const signed = await createPrivateUploadUrl({ objectKey, contentType: parsed.data.contentType });
+    const signed = await createPrivateUploadUrl({ objectKey, contentType: parsed.data.contentType, contentLength: parsed.data.fileSize });
     return NextResponse.json({ ...signed, objectKey, fileSizeLimit: 5 * 1024 * 1024 });
   } catch {
     return NextResponse.json({ error: "Receipt storage is not available. Please contact the association." }, { status: 503 });
