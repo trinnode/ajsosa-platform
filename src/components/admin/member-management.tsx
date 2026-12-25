@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, CheckCircle2, Fingerprint, LoaderCircle, Search, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Fingerprint, LoaderCircle, Search, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 type MemberRow = {
