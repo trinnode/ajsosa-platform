@@ -405,3 +405,17 @@ model LedgerEntry {
   createdAt     DateTime @default(now())
   @@index([accountId, createdAt])
 }
+
+model BankTransferDestination {
+  id              String   @id @default(cuid())
+  name            String
+  bankName        String
+  accountName     String
+  accountNumber   String
+  currency        String   @default("NGN")
+  instructions    String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@index([isActive, currency])
+}
