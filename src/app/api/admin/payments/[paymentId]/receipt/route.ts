@@ -14,7 +14,7 @@ export async function GET(_request:Request,context:{params:Promise<{paymentId:st
   const payment=await prisma.payment.findUnique({where:{id:paymentId},select:{receiptObjectKey:true}});
   if(!payment?.receiptObjectKey)return NextResponse.json({error:"Receipt not found."},{status:404});
   const url=await createPrivateDownloadUrl(payment.receiptObjectKey);
-  return NextResponse.json({url,expiresIn:60});
+  return NextResponse.redirect(url,{headers:{"Cache-Control":"no-store"}});
  }catch(error){
   if(error instanceof Error&&error.message==="FORBIDDEN")return NextResponse.json({error:"You do not have permission to view receipts."},{status:403});
   return NextResponse.json({error:"Receipt access is unavailable."},{status:503});
