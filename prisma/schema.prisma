@@ -247,6 +247,8 @@ model Payment {
   submittedAt      DateTime      @default(now())
   verifiedAt       DateTime?
   verifiedById     String?
+  bankTransferDestinationId String?
+  bankTransferDestination BankTransferDestination? @relation(fields: [bankTransferDestinationId], references: [id])
   rejectionReason  String?
   allocations      PaymentAllocation[]
   @@index([memberId, status, submittedAt])
@@ -417,5 +419,6 @@ model BankTransferDestination {
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  payments        Payment[]
   @@index([isActive, currency])
 }
