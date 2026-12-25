@@ -183,7 +183,7 @@ function Community() {
         <div className="set-image" />
         <div className="set-panel">
           <span className="set-kicker">A COMMUNITY OF GENERATIONS</span>
-          <strong>1999 <i>—</i> 2026</strong>
+          <strong>1999 <i>·</i> 2026</strong>
           <h3>Different years.<br /><em>One shared identity.</em></h3>
           <p>Find your set, reconnect with familiar names and meet the people carrying the AJSOSA story forward.</p>
           <Link href="/community" className="button button-dark">Meet the community <ArrowUpRight size={16} /></Link>
