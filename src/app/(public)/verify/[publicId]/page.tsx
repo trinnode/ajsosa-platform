@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { JsonValue, verifyCredential } from "@/server/credentials/signing";
+import { verifyCredential, type JsonValue } from "@/server/credentials/signing";
 
 export const dynamic = "force-dynamic";
 
