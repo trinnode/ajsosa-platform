@@ -31,7 +31,6 @@ export async function createPrivateUploadUrl(input: {
     Key: input.objectKey,
     ContentType: input.contentType,
     ContentLength: input.contentLength,
-    ServerSideEncryption: "AES256",
   });
   const uploadUrl = await getSignedUrl(getStorageClient(), command, { expiresIn: 300 });
   return { uploadUrl, expiresIn: 300 };
