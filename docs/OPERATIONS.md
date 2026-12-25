@@ -4,7 +4,9 @@
 1. Install Node.js 22 or later.
 2. Install dependencies with npm.
 3. Copy `.env.example` to `.env.local`.
-4. Run `npm run dev`.
+4. Run `npm run db:generate` to generate the Prisma client.
+5. Start PostgreSQL and run `npm run db:push` for local development only. This synchronises the current schema without creating a migration history.
+6. Run `npm run dev`.
 5. Open `http://localhost:3000`.
 
 ## Quality checks
