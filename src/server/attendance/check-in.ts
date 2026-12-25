@@ -112,7 +112,7 @@ export async function checkInMember(input: {
           metadata: {
             meetingId: meeting.id,
             credentialPublicId: publicId,
-            verificationMethod: "TEMPORARY_MEETING_CODE",
+            verificationMethod: input.verificationMethod,
           },
         },
       });
