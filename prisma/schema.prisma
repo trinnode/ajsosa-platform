@@ -296,6 +296,7 @@ model ApprovalRequest {
   expiresAt      DateTime?
   createdAt      DateTime       @default(now())
   decisions      ApprovalDecision[]
+  withdrawal     WithdrawalRequest?
   @@index([status, createdAt])
   @@index([entityType, entityId])
 }
@@ -421,4 +422,25 @@ model BankTransferDestination {
   updatedAt       DateTime @updatedAt
   payments        Payment[]
   @@index([isActive, currency])
+}
+
+model WithdrawalRequest {
+  id                String @id @default(cuid())
+  amountMinor       BigInt
+  currency          String @default("NGN")
+  bankName          String
+  bankCode          String
+  accountName       String
+  accountNumber     String
+  purpose           String
+  status            WithdrawalStatus @default(PENDING_APPROVAL)
+  initiatedById     String
+  approvalRequestId String @unique
+  approvalRequest   ApprovalRequest @relation(fields: [approvalRequestId], references: [id])
+  providerReference String? @unique
+  failureReason     String?
+  executedAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  @@index([status, createdAt])
 }
