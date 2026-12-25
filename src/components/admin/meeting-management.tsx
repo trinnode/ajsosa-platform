@@ -21,6 +21,10 @@ export default function MeetingManagement(){
  const [startsAt,setStartsAt]=useState("");
  const [endsAt,setEndsAt]=useState("");
  const [venue,setVenue]=useState("");
+ const [credentialEnabled,setCredentialEnabled]=useState(true);
+ const [credentialTitle,setCredentialTitle]=useState("");
+ const [credentialSubtitle,setCredentialSubtitle]=useState("");
+ const [credentialTheme,setCredentialTheme]=useState("AUBERGINE");
 
  const load=useCallback(async()=>{
   setLoading(true);setError("");
@@ -36,10 +40,11 @@ export default function MeetingManagement(){
    const response=await fetch("/api/admin/meetings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
     title,description,scope,graduatingSetId:scope==="SET"?graduatingSetId:undefined,
     startsAt:new Date(startsAt).toISOString(),endsAt:endsAt?new Date(endsAt).toISOString():undefined,venue,
+    attendanceCredentialEnabled:credentialEnabled,attendanceCredentialTitle:credentialTitle||undefined,attendanceCredentialSubtitle:credentialSubtitle||undefined,attendanceCredentialTheme:credentialTheme,
    })});
    const result=await response.json();if(!response.ok)throw new Error(result.error||"Meeting could not be created.");
    toast.success("Meeting created",{description:result.meeting.title});
-   setTitle("");setDescription("");setVenue("");setStartsAt("");setEndsAt("");setShowForm(false);await load();
+   setTitle("");setDescription("");setVenue("");setStartsAt("");setEndsAt("");setCredentialTitle("");setCredentialSubtitle("");setCredentialEnabled(true);setShowForm(false);await load();
   }catch(reason){const message=reason instanceof Error?reason.message:"Meeting could not be created.";setError(message);toast.error("Meeting not created",{description:message});}
   finally{setCreating(false);}
  }
@@ -53,6 +58,8 @@ export default function MeetingManagement(){
    <div className="meeting-form-grid"><label>Meeting scope<select value={scope} onChange={e=>setScope(e.target.value)}><option value="ASSOCIATION">Association wide</option><option value="SET">Graduating set</option><option value="COMMITTEE">Committee</option><option value="EVENT">Association event</option></select></label>{scope==="SET"&&<label>Graduating set<select required value={graduatingSetId} onChange={e=>setGraduatingSetId(e.target.value)}><option value="">Choose a set</option>{data.sets.map(set=><option value={set.id} key={set.id}>Set {set.graduationYear}</option>)}</select></label>}</div>
    <div className="meeting-form-grid"><label>Start date and time<input type="datetime-local" required value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label><label>End date and time <small>(optional)</small><input type="datetime-local" value={endsAt} onChange={e=>setEndsAt(e.target.value)}/></label></div>
    <label>Venue<input value={venue} onChange={e=>setVenue(e.target.value)} placeholder="Meeting venue or online location"/></label>
+   <div className="meeting-credential-config"><div><span className="workspace-kicker">ATTENDANCE EVIDENCE</span><strong>Issue a personal attendance credential</strong><small>Each confirmed attendee receives a signed, verifiable award.</small></div><label className="meeting-toggle"><input type="checkbox" checked={credentialEnabled} onChange={e=>setCredentialEnabled(e.target.checked)}/><span>{credentialEnabled?"Enabled":"Disabled"}</span></label></div>
+   {credentialEnabled&&<><label>Credential title<input maxLength={100} value={credentialTitle} onChange={e=>setCredentialTitle(e.target.value)} placeholder="For example, AJSOSA General Assembly 2027"/></label><label>Credential subtitle<input maxLength={160} value={credentialSubtitle} onChange={e=>setCredentialSubtitle(e.target.value)} placeholder="For example, Official attendance recognition"/></label><label>Credential artwork theme<select value={credentialTheme} onChange={e=>setCredentialTheme(e.target.value)}><option value="AUBERGINE">Aubergine and gold</option><option value="NAVY">Midnight navy</option><option value="FOREST">Forest green</option><option value="VIOLET">Royal violet</option></select></label></>}
    {error&&<p className="auth-error" role="alert">{error}</p>}
    <button className="button button-dark" disabled={creating}>{creating?"Saving meeting…":"Save meeting"} <ArrowUpRight size={15}/></button>
   </form>}
