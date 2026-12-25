@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
+import { MembershipStatus, PaymentStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
@@ -16,7 +17,9 @@ export async function GET(request:NextRequest){
   const params=request.nextUrl.searchParams;
   const type=params.get("type")||"members";
   const setId=params.get("setId")||undefined;
-  const status=params.get("status")||undefined;
+  const requestedStatus=params.get("status")||undefined;
+  const memberStatus=requestedStatus&&["PENDING","ACTIVE","SUSPENDED","RESIGNED","DECEASED"].includes(requestedStatus)?requestedStatus as MembershipStatus:undefined;
+  const paymentStatus=requestedStatus&&["PENDING","UNDER_REVIEW","VERIFIED","REJECTED","FAILED","REFUNDED"].includes(requestedStatus)?requestedStatus as PaymentStatus:"VERIFIED";
   const from=params.get("from")?new Date(params.get("from")!):undefined;
   const to=params.get("to")?new Date(params.get("to")!):undefined;
   const workbook=new ExcelJS.Workbook();
@@ -37,7 +40,7 @@ export async function GET(request:NextRequest){
     {header:"Attendance records",key:"attendance",width:20},{header:"Association offices",key:"positions",width:32},
    ];
    const members=await prisma.memberProfile.findMany({
-    where:{...(setId?{graduatingSetId:setId}:{}),...(status?{status}:{}),...(from||to?{createdAt:{...(from?{gte:from}:{}),...(to?{lte:to}:{})}}:{})},
+    where:{...(setId?{graduatingSetId:setId}:{}),...(memberStatus?{status:memberStatus}:{}),...(from||to?{createdAt:{...(from?{gte:from}:{}),...(to?{lte:to}:{})}}:{})},
     take:10000,orderBy:{createdAt:"desc"},
     include:{user:{select:{name:true,email:true}},graduatingSet:{select:{graduationYear:true}},payments:{where:{status:"VERIFIED"},select:{amountMinor:true}},attendanceRecords:{select:{id:true}},positionAssignments:{where:{revokedAt:null},include:{position:{select:{name:true}}}}},
    });
@@ -64,7 +67,7 @@ export async function GET(request:NextRequest){
     {header:"Method",key:"method",width:18},{header:"Status",key:"status",width:16},{header:"Submitted",key:"submitted",width:22},{header:"Verified",key:"verified",width:22},
    ];
    const records=await prisma.payment.findMany({
-    where:{...(status?{status}:{status:"VERIFIED"}),...(setId?{member:{graduatingSetId:setId}}:{}),...(from||to?{submittedAt:{...(from?{gte:from}:{}),...(to?{lte:to}:{})}}:{})},
+    where:{status:paymentStatus,...(setId?{member:{graduatingSetId:setId}}:{}),...(from||to?{submittedAt:{...(from?{gte:from}:{}),...(to?{lte:to}:{})}}:{})},
     take:10000,orderBy:{submittedAt:"desc"},
     include:{member:{include:{user:{select:{name:true}},graduatingSet:{select:{graduationYear:true}}}}},
    });
