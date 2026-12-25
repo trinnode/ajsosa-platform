@@ -26,6 +26,7 @@ async function main() {
     "approvals.read",
     "governance.manage",
     "elections.manage",
+    "reports.read",
     "reports.export",
     "announcements.manage",
   ];
