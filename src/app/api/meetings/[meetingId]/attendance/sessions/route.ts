@@ -1,0 +1,52 @@
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { requirePermission } from "@/server/governance/permissions";
+import { createAttendanceSession } from "@/server/attendance/create-session";
+
+const schema = z.object({
+  validityMinutes: z.number().int().min(1).max(10).default(10),
+});
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ meetingId: string }> },
+) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+
+  const parsed = schema.safeParse(await request.json().catch(() => ({})));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Attendance validity must be between one and ten minutes." }, { status: 400 });
+  }
+
+  const { meetingId } = await context.params;
+  const meeting = await prisma.meeting.findUnique({
+    where: { id: meetingId },
+    select: { id: true, scope: true, graduatingSetId: true },
+  });
+  if (!meeting) return NextResponse.json({ error: "Meeting not found." }, { status: 404 });
+
+  try {
+    await requirePermission({
+      userId: session.user.id,
+      permission: "meetings.attendance.manage",
+      scopeType: meeting.scope,
+      scopeId: meeting.graduatingSetId,
+    });
+    const attendanceSession = await createAttendanceSession({
+      meetingId,
+      organiserUserId: session.user.id,
+      validityMinutes: parsed.data.validityMinutes,
+    });
+    return NextResponse.json({ success: true, attendanceSession }, { status: 201 });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "ATTENDANCE_SESSION_FAILED";
+    if (code === "FORBIDDEN") {
+      return NextResponse.json({ error: "You do not have permission to open attendance for this meeting." }, { status: 403 });
+    }
+    return NextResponse.json({ error: "An attendance session could not be created." }, { status: 400 });
+  }
+}
