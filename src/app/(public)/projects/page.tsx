@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function ProjectsPage(){return <main className="simple-page"><span className="eyebrow">OUR COLLECTIVE WORK</span><h1>Ideas become<br/><em>lasting work.</em></h1><p>Follow association development projects, see their goals and progress, and discover how members can contribute time, knowledge and resources.</p><Link className="button button-dark" href="/">Return to AJSOSA ↗</Link></main>}
