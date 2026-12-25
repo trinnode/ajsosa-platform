@@ -9,14 +9,32 @@ async function main() {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) throw new Error("The initial administrator account does not exist. Create and verify the account first.");
 
-  const permission = await prisma.permission.upsert({
-    where: { key: "admin.access" },
-    update: {},
-    create: {
-      key: "admin.access",
-      description: "Access the AJSOSA administration workspace.",
-    },
-  });
+  const permissionKeys = [
+    "admin.access",
+    "members.read",
+    "members.manage",
+    "sets.manage",
+    "meetings.manage",
+    "meetings.attendance.manage",
+    "credentials.manage",
+    "finance.read",
+    "finance.payments.verify",
+    "finance.withdrawals.manage",
+    "governance.manage",
+    "elections.manage",
+    "reports.export",
+    "announcements.manage",
+  ];
+
+  const permissions = await Promise.all(
+    permissionKeys.map((key) =>
+      prisma.permission.upsert({
+        where: { key },
+        update: {},
+        create: { key, description: `AJSOSA permission: ${key}` },
+      }),
+    ),
+  );
 
   const position = await prisma.associationPosition.upsert({
     where: { code: "SYSTEM_ADMIN" },
@@ -28,16 +46,20 @@ async function main() {
     },
   });
 
-  await prisma.positionPermission.upsert({
-    where: {
-      positionId_permissionId: {
-        positionId: position.id,
-        permissionId: permission.id,
-      },
-    },
-    update: {},
-    create: { positionId: position.id, permissionId: permission.id },
-  });
+  await Promise.all(
+    permissions.map((permission) =>
+      prisma.positionPermission.upsert({
+        where: {
+          positionId_permissionId: {
+            positionId: position.id,
+            permissionId: permission.id,
+          },
+        },
+        update: {},
+        create: { positionId: position.id, permissionId: permission.id },
+      }),
+    ),
+  );
 
   const existing = await prisma.positionAssignment.findFirst({
     where: {
