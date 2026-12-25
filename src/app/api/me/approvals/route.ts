@@ -13,7 +13,7 @@ export async function GET(){
   where:{
    userId:session.user.id,scopeType:"ASSOCIATION",scopeId:null,revokedAt:null,
    startsAt:{lte:now},AND:[{OR:[{endsAt:null},{endsAt:{gt:now}}]}],
-   position:{isActive:true},
+   position:{isActive:true,permissions:{some:{permission:{key:"finance.withdrawals.approve"}}}},
   },
   select:{position:{select:{code:true,name:true}}},
  });
