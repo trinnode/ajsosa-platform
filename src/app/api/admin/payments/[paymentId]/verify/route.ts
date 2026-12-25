@@ -21,6 +21,7 @@ export async function POST(_request:Request,context:{params:Promise<{paymentId:s
       MANUAL_RECEIPT_REQUIRED:"This action is only for manual bank transfer receipts.",
       PAYMENT_ALLOCATION_MISMATCH:"The payment allocation does not match the submitted amount.",
       PAYMENT_ALREADY_POSTED:"This payment has already been posted to the ledger.",
+      BANK_DESTINATION_NOT_FOUND:"The bank destination used for this payment is no longer available.",
     };
     const status=code==="FORBIDDEN"?403:code==="PAYMENT_NOT_FOUND"?404:code==="PAYMENT_NOT_AWAITING_REVIEW"||code==="PAYMENT_ALREADY_POSTED"?409:400;
     return NextResponse.json({error:messages[code]||"Payment verification failed."},{status});
