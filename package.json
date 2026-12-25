@@ -47,7 +47,6 @@
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3",
     "prisma": "^6.19.3",
-    "@types/nodemailer": "^7.0.4",
     "tsx": "^4.21.0"
   },
   "overrides": {
