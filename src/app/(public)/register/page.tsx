@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function RegisterPage(){return <main className="simple-page auth-page"><span className="eyebrow">BECOME A MEMBER</span><h1>Your story belongs<br/><em>with ours.</em></h1><p>Membership registration will collect the details approved by AJSOSA, verify registration payment and route the application through the association's configured approval process.</p><Link className="button button-dark" href="/login">Already a member? Sign in ↗</Link><Link className="underlined-link" href="/">Back to public website</Link></main>}
