@@ -26,7 +26,7 @@ export async function POST(request:Request){
  try{
   await requirePermission({userId:session.user.id,permission:"governance.manage"});
   const [user,position]=await Promise.all([
-   prisma.user.findUnique({where:{id:data.userId},select:{id:true}}),
+   prisma.user.findUnique({where:{id:data.userId},select:{id:true,member:{select:{graduatingSetId:true}}}}),
    prisma.associationPosition.findUnique({where:{id:data.positionId},select:{id:true,scope:true,isActive:true}}),
   ]);
   if(!user||!position||!position.isActive)return NextResponse.json({error:"The selected member or position is unavailable."},{status:404});
@@ -34,6 +34,7 @@ export async function POST(request:Request){
   if(data.scopeType==="SET"){
    const set=await prisma.graduatingSet.findUnique({where:{id:data.scopeId},select:{id:true}});
    if(!set)return NextResponse.json({error:"Graduating set not found."},{status:404});
+   if(user.member?.graduatingSetId!==data.scopeId)return NextResponse.json({error:"A set scoped position can only be assigned to a member of that graduating set."},{status:400});
   }
   const assignment=await prisma.$transaction(async tx=>{
    const existing=await tx.positionAssignment.findFirst({
