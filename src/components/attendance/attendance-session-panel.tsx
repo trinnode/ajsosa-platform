@@ -9,7 +9,7 @@ type SessionResult = { id: string; startsAt: string; expiresAt: string; code: st
 export default function AttendanceSessionPanel({ meetingId }: { meetingId: string }) {
   const [session,setSession]=useState<SessionResult|null>(null);
   const [busy,setBusy]=useState(false);
-  const [now,setNow]=useState(Date.now());
+  const [now,setNow]=useState(0);
   const [error,setError]=useState("");
 
   useEffect(()=>{
