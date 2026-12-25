@@ -33,7 +33,6 @@ export async function GET() {
         },
       },
     },
-    upcomingMeeting,
   });
 
   if (!member) {
@@ -75,5 +74,6 @@ export async function GET() {
         credentialReference: record.credential?.publicId ?? null,
       })),
     },
+    upcomingMeeting,
   });
 }
