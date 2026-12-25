@@ -6,13 +6,15 @@ export async function verifyManualPayment(paymentId: string, verifierUserId: str
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({
       where: { id: paymentId },
-      include: { allocations: true },
+      include: { allocations: true, bankTransferDestination: true },
     });
     if (!payment) throw new Error("PAYMENT_NOT_FOUND");
     if (payment.status !== "UNDER_REVIEW") throw new Error("PAYMENT_NOT_AWAITING_REVIEW");
     if (payment.method !== "BANK_TRANSFER" || !payment.receiptObjectKey) {
       throw new Error("MANUAL_RECEIPT_REQUIRED");
     }
+
+    if (!payment.bankTransferDestination) throw new Error("BANK_DESTINATION_NOT_FOUND");
 
     const allocated = payment.allocations.reduce((sum,row)=>sum+row.amountMinor,0n);
     if (allocated !== payment.amountMinor) throw new Error("PAYMENT_ALLOCATION_MISMATCH");
@@ -23,10 +25,16 @@ export async function verifyManualPayment(paymentId: string, verifierUserId: str
     });
     if (existingTransaction) throw new Error("PAYMENT_ALREADY_POSTED");
 
+    const bankCode = "BANK_TRANSFER_" + payment.bankTransferDestination.id.replace(/[^a-zA-Z0-9]/g, "").slice(-12).toUpperCase();
     const bankAccount = await tx.ledgerAccount.upsert({
-      where: { code: "ZENITH_BANK" },
+      where: { code: bankCode },
       update: {},
-      create: { code: "ZENITH_BANK", name: "Zenith Bank", accountType: "ASSET", currency: payment.currency },
+      create: {
+        code: bankCode,
+        name: payment.bankTransferDestination.bankName + " · " + payment.bankTransferDestination.accountName,
+        accountType: "ASSET",
+        currency: payment.currency,
+      },
     });
 
     const incomeCode = payment.category === "REGISTRATION"
