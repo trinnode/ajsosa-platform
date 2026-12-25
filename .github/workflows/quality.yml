@@ -1,0 +1,35 @@
+name: Quality checks
+
+on:
+  push:
+    branches: [main, "build/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://ajsosa:local_test_password@localhost:5432/ajsosa
+      BETTER_AUTH_SECRET: local-ci-secret-that-is-long-enough-for-testing-only
+      BETTER_AUTH_URL: http://localhost:3000
+      ATTENDANCE_CODE_PEPPER: local-ci-attendance-pepper
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Validate database schema
+        run: npx prisma validate
+      - name: Generate database client
+        run: npx prisma generate
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
