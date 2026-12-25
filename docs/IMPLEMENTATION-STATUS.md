@@ -17,6 +17,9 @@ This file distinguishes implemented foundations from work that must not be treat
 - Authenticated attendance check in with membership, scope, expiry and duplicate checks.
 - Officer permission checks and a protected organiser attendance session endpoint.
 - Member dashboard API backed by member records.
+- Searchable administration member register with application approval and membership issuance actions.
+- Association and graduating set meeting creation, meeting listing and organiser attendance controls.
+- Live administration overview metrics and audit activity.
 - Docker image, Compose services and quality workflow.
 - Product, architecture, design, security, reference and operations documentation.
 
@@ -28,7 +31,7 @@ This file distinguishes implemented foundations from work that must not be treat
 - Credential key generation, secure storage, key rotation rehearsal and independent signature test.
 - Attendance NFT or optional chain anchoring. Signed credentials are the default.
 - Dynamic QR attendance check in end to end browser test.
-- Full administration CRUD for members, sets, meetings, templates, officers and permissions.
+- Full administration CRUD for sets, credential templates, officer appointments and permission policies.
 - Approval engine execution, withdrawal provider payout and double entry ledger.
 - Election eligibility policy editor, candidate review, secret ballot and results.
 - Notifications, welfare, mentorship, volunteer and project modules.
