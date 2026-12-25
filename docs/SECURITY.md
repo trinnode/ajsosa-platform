@@ -20,3 +20,19 @@ Validate file type and size, scan uploads where available, store private objects
 
 ## Operations
 Use TLS, secure headers, dependency updates, rate limits, encrypted backups and tested restore procedures. Keep production secrets out of GitHub.
+
+## Credential key setup
+
+Generate an Ed25519 key pair outside the repository and keep the private key in a secret manager:
+
+```sh
+openssl genpkey -algorithm ED25519 -out ajsosa-credential-private.pem
+openssl pkey -in ajsosa-credential-private.pem -outform DER | base64 -w0
+openssl pkey -in ajsosa-credential-private.pem -pubout -outform DER | base64 -w0
+```
+
+Set the first encoded value as `CREDENTIAL_PRIVATE_KEY_BASE64`, the second as `CREDENTIAL_PUBLIC_KEY_BASE64`, and set a unique `CREDENTIAL_SIGNING_KEY_ID`. Retain old public keys in `CREDENTIAL_PUBLIC_KEYS_JSON` during rotation so previously issued credentials remain verifiable. Never commit the PEM files or encoded private key.
+
+## First administrator
+
+Create and verify the intended officer account first. Set `INITIAL_ADMIN_EMAIL` temporarily, run `npm run db:seed`, confirm the officer can access the administration workspace, then remove the bootstrap email from the runtime environment. The bootstrap script is not a recurring role management mechanism.
