@@ -17,7 +17,7 @@ export async function GET() {
       prisma.memberProfile.count({ where: { approvedAt: null } }),
       prisma.attendanceRecord.count(),
       prisma.payment.findMany({ where: { status: "VERIFIED" }, select: { amountMinor: true } }),
-      prisma.payment.count({ where: { status: "UNDER_REVIEW" } }),
+      prisma.payment.count({ where: { status: { in: ["UNDER_REVIEW","PENDING"] } } }),
       prisma.approvalRequest.count({ where: { status: "PENDING" } }),
       prisma.auditLog.findMany({
         take: 6,
