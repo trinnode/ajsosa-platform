@@ -1,6 +1,63 @@
 "use client";
-import {useState} from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import {Award,CalendarDays,Check,CircleDollarSign,Fingerprint,GraduationCap,LayoutDashboard,LogOut,QrCode,ShieldCheck,Users,Wallet,ArrowUpRight} from "lucide-react";
-const records=[["AJSOSA General Assembly","18 January 2027","Association meeting","ATT-2027-000381"],["Set 2003 gathering","09 December 2026","Set meeting","ATT-2026-000244"],["Community development forum","21 November 2026","Community activity","ATT-2026-000198"]];
-export default function Portal(){const [tab,setTab]=useState("Overview");const links=[["Overview",LayoutDashboard],["My membership",Fingerprint],["Payments and dues",Wallet],["Meetings and attendance",CalendarDays],["My credentials",Award],["My set",GraduationCap],["Community directory",Users]] as const;return <main className="workspace"><aside className="workspace-side"><Link href="/" className="workspace-brand"><span className="workspace-brand-mark">A</span><span>AJSOSA<small>MEMBER SPACE</small></span></Link><div className="workspace-label">YOUR SPACE</div><nav>{links.map(([n,I])=><button key={n as string} onClick={()=>setTab(n as string)} className={tab===n?"workspace-nav active":"workspace-nav"}><I size={17}/>{n as string}</button>)}</nav><div className="workspace-side-bottom"><div className="workspace-help"><span>NEED A HAND?</span><p>Your association is here to help.</p><Link href="/contact">Contact support ↗</Link></div><Link href="/" className="workspace-logout"><LogOut size={15}/> Return to website</Link></div></aside><section className="workspace-main"><header className="workspace-top"><div><span className="workspace-overline">AJSOSA / MEMBER SPACE</span><h1>{tab}</h1></div><div className="profile-chip"><span>MP</span><div><b>Michael Paul</b><small>SET 2003</small></div></div></header><div className="workspace-content"><div className="welcome-row"><div><p className="workspace-kicker">MONDAY, 18 JANUARY 2027</p><h2>Good to have you here, <em>Michael.</em></h2><p>Your AJSOSA story continues. Here is what is happening in your community.</p></div><span className="member-status"><i/> MEMBER RECORD ACTIVE</span></div><div className="member-identity-card"><div className="identity-watermark">A</div><div className="identity-head"><span className="identity-monogram">A</span><span>OLD STUDENTS ASSOCIATION<br/><b>KAFANCHAN</b></span><span className="identity-verified"><ShieldCheck size={15}/> VERIFIED</span></div><div className="identity-main"><small>YOUR MEMBERSHIP NUMBER</small><strong>AJSOSA<span> / </span>2003<span> / </span>847291</strong><p>Michael Nnandi Paul</p></div><div className="identity-foot"><span>GRADUATING SET 2003</span><span>MEMBER SINCE 2026</span><span className="identity-qr"><QrCode size={34}/></span></div></div><div className="member-stats"><article><span><CalendarDays size={17}/></span><small>MEETINGS ATTENDED</small><strong>18</strong><em>Across eligible meetings</em></article><article><span><Award size={17}/></span><small>CREDENTIALS EARNED</small><strong>25</strong><em>Independently verifiable</em></article><article><span><CircleDollarSign size={17}/></span><small>DUES STATUS</small><strong className="stat-word">Up to date</strong><em>Last verified 08 Jan 2027</em></article><article><span><Users size={17}/></span><small>SET COMMUNITY</small><strong>2003</strong><em>Graduating set</em></article></div><div className="member-lower-grid"><section className="workspace-panel"><div className="panel-heading"><div><span className="workspace-kicker">YOUR PARTICIPATION</span><h3>Recent attendance</h3></div><button onClick={()=>setTab("Meetings and attendance")}>View all <ArrowUpRight size={14}/></button></div>{records.map(r=><div className="activity-item" key={r[3]}><span className="activity-check"><Check size={15}/></span><div><b>{r[0]}</b><small>{r[1]} · {r[2]}</small><small className="activity-ref">{r[3]}</small></div><span className="activity-present">PRESENT</span></div>)}</section><section className="workspace-panel next-panel"><span className="workspace-kicker">NEXT IN THE COMMUNITY</span><div className="next-date"><span>JAN</span><strong>24</strong></div><h3>Set 2003 catch up</h3><p>A chance to reconnect, share updates and plan the year ahead.</p><button onClick={()=>setTab("My set")}>Explore set activity <ArrowUpRight size={14}/></button></section></div><div className="workspace-footnote">Demonstration records only. Live membership, payments and attendance will be connected to verified association records before launch.</div></div></section></main>}
+import { ArrowUpRight, Award, CalendarDays, Check, CircleDollarSign, Fingerprint, GraduationCap, LayoutDashboard, LogOut, ShieldCheck, Users, Wallet } from "lucide-react";
+import { CredentialQr } from "@/components/credentials/qr-code";
+
+type MemberSummary = {
+  name: string;
+  membershipNumber: string | null;
+  status: string;
+  graduationYear: number;
+  joinedAt: string | null;
+  meetingsAttended: number;
+  credentialsEarned: number;
+  duesStatus: string;
+  membershipCredentialReference: string | null;
+  recentAttendance: { id: string; title: string; date: string; scope: string; status: string; credentialReference: string | null }[];
+};
+type DashboardData = { member: MemberSummary; upcomingMeeting: { title: string; startsAt: string; venue: string | null } | null };
+
+export default function Portal() {
+  const [tab,setTab]=useState("Overview");
+  const [data,setData]=useState<DashboardData|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [loadError,setLoadError]=useState("");
+  const links=[["Overview",LayoutDashboard],["My membership",Fingerprint],["Payments and dues",Wallet],["Meetings and attendance",CalendarDays],["My credentials",Award],["My set",GraduationCap],["Community directory",Users]] as const;
+
+  useEffect(()=>{
+    let active=true;
+    fetch("/api/me",{cache:"no-store"}).then(async response=>{
+      const result=await response.json();
+      if(!response.ok) throw new Error(result.error||"Member information could not be loaded.");
+      return result as DashboardData;
+    }).then(result=>{if(active)setData(result);}).catch(error=>{if(active)setLoadError(error instanceof Error?error.message:"Unable to load member information.");}).finally(()=>{if(active)setLoading(false);});
+    return ()=>{active=false;};
+  },[]);
+
+  const member=data?.member;
+  const formatDate=(value:string)=>new Date(value).toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
+  const statusLabel=member?.status==="ACTIVE"?"ACTIVE MEMBER":member?.status==="PENDING"?"APPLICATION IN REVIEW":member?.status||"MEMBER STATUS";
+
+  return <main className="workspace">
+    <aside className="workspace-side">
+      <Link href="/" className="workspace-brand"><span className="workspace-brand-mark">A</span><span>AJSOSA<small>MEMBER SPACE</small></span></Link>
+      <div className="workspace-label">YOUR SPACE</div>
+      <nav>{links.map(([name,Icon])=><button key={name} onClick={()=>setTab(name)} className={tab===name?"workspace-nav active":"workspace-nav"}><Icon size={17}/>{name}</button>)}</nav>
+      <div className="workspace-side-bottom"><div className="workspace-help"><span>NEED A HAND?</span><p>Your association is here to help.</p><Link href="/contact">Contact support ↗</Link></div><Link href="/" className="workspace-logout"><LogOut size={15}/> Return to website</Link></div>
+    </aside>
+    <section className="workspace-main">
+      <header className="workspace-top"><div><span className="workspace-overline">AJSOSA / MEMBER SPACE</span><h1>{tab}</h1></div><div className="profile-chip"><span>{member?.name?.split(" ").map(part=>part[0]).slice(0,2).join("")||"A"}</span><div><b>{member?.name||"Member"}</b><small>SET {member?.graduationYear||"—"}</small></div></div></header>
+      <div className="workspace-content">
+        {loading?<div className="workspace-loading"><span/><span/><span/></div>:loadError?<div className="workspace-panel"><h3>Member information unavailable</h3><p>{loadError}</p></div>:member&&tab==="Overview"?<>
+          <div className="welcome-row"><div><p className="workspace-kicker">YOUR AJSOSA MEMBER SPACE</p><h2>Good to have you here, <em>{member.name.split(" ")[0]}.</em></h2><p>Your membership and participation records, in one place.</p></div><span className="member-status"><i/> {statusLabel}</span></div>
+          <div className="member-identity-card"><div className="identity-watermark">A</div><div className="identity-head"><span className="identity-monogram">A</span><span>OLD STUDENTS ASSOCIATION<br/><b>KAFANCHAN</b></span><span className="identity-verified"><ShieldCheck size={15}/> {member.status==="ACTIVE"?"VERIFIED":"IN REVIEW"}</span></div><div className="identity-main"><small>YOUR MEMBERSHIP NUMBER</small><strong>{member.membershipNumber||"APPLICATION PENDING"}</strong><p>{member.name}</p></div><div className="identity-foot"><span>GRADUATING SET {member.graduationYear}</span><span>{member.joinedAt?"MEMBER SINCE "+formatDate(member.joinedAt):"AWAITING APPROVAL"}</span>{member.membershipCredentialReference&&<span className="identity-qr"><CredentialQr value={(process.env.NEXT_PUBLIC_APP_URL||"http://localhost:3000")+"/verify/"+member.membershipCredentialReference} size={42}/></span>}</div>{member.membershipNumber&&member.status==="ACTIVE"&&<img className="member-code128" src="/api/membership/barcode" alt="Code 128 membership barcode"/>}</div>
+          <div className="member-stats"><article><span><CalendarDays size={17}/></span><small>MEETINGS ATTENDED</small><strong>{member.meetingsAttended}</strong><em>Recorded attendance</em></article><article><span><Award size={17}/></span><small>CREDENTIALS EARNED</small><strong>{member.credentialsEarned}</strong><em>Issued by AJSOSA</em></article><article><span><CircleDollarSign size={17}/></span><small>DUES STATUS</small><strong className="stat-word">{member.duesStatus}</strong><em>Based on verified allocations</em></article><article><span><Users size={17}/></span><small>GRADUATING SET</small><strong>{member.graduationYear}</strong><em>Your alumni community</em></article></div>
+          <div className="member-lower-grid"><section className="workspace-panel"><div className="panel-heading"><div><span className="workspace-kicker">YOUR PARTICIPATION</span><h3>Recent attendance</h3></div><button onClick={()=>setTab("Meetings and attendance")}>View all <ArrowUpRight size={14}/></button></div>{member.recentAttendance.length?member.recentAttendance.map(record=><div className="activity-item" key={record.id}><span className="activity-check"><Check size={15}/></span><div><b>{record.title}</b><small>{formatDate(record.date)} · {record.scope.toLowerCase()}</small><small className="activity-ref">{record.credentialReference||"Attendance recorded"}</small></div><span className="activity-present">{record.status}</span></div>):<p className="workspace-empty">Your confirmed meeting and activity attendance will appear here.</p>}</section>
+          <section className="workspace-panel next-panel"><span className="workspace-kicker">NEXT IN THE COMMUNITY</span>{data.upcomingMeeting?<><div className="next-date"><span>{new Date(data.upcomingMeeting.startsAt).toLocaleDateString("en-GB",{month:"short"}).toUpperCase()}</span><strong>{new Date(data.upcomingMeeting.startsAt).getDate()}</strong></div><h3>{data.upcomingMeeting.title}</h3><p>{data.upcomingMeeting.venue||"Meeting details will be shared by the organiser."}</p></>:<><div className="next-date"><CalendarDays size={35}/></div><h3>No upcoming meeting</h3><p>New association and set activities will appear here when published.</p></>}<button onClick={()=>setTab("Meetings and attendance")}>Explore meeting records <ArrowUpRight size={14}/></button></section></div>
+        </>:<section className="workspace-panel member-section-placeholder"><span className="workspace-kicker">AJSOSA MEMBER SERVICES</span><h3>{tab}</h3><p>This section is being connected to live association records. Your information will appear here as each service is released.</p><button className="member-return-button" onClick={()=>setTab("Overview")}>Return to overview <ArrowUpRight size={14}/></button></section>}
+        <div className="workspace-footnote">Membership and financial status are sourced from association records. Contact the secretary if a record needs correction.</div>
+      </div>
+    </section>
+  </main>;
+}
