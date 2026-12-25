@@ -11,7 +11,7 @@ export async function POST(_request: Request, context: { params: Promise<{ membe
   try {
     await requirePermission({ userId: session.user.id, permission: "members.manage" });
     const { memberId } = await context.params;
-    const membershipNumber = await issueMembershipNumber(memberId);
+    const membershipNumber = await issueMembershipNumber(memberId, session.user.id);
     return NextResponse.json({ success: true, membershipNumber }, { status: 201 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "MEMBERSHIP_ISSUANCE_FAILED";
