@@ -390,7 +390,7 @@ model FinancialTransaction {
   createdById String
   createdAt   DateTime @default(now())
   entries     LedgerEntry[]
-  @@index([sourceType, sourceId])
+  @@unique([sourceType, sourceId])
   @@index([postedAt])
 }
 
