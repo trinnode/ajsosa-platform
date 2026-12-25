@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { JsonValue, verifyCredential } from "@/server/credentials/signing";
+import { verifyCredential, type JsonValue } from "@/server/credentials/signing";
 
 export const dynamic = "force-dynamic";
 
