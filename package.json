@@ -32,7 +32,8 @@
     "bwip-js": "^4.7.0",
     "motion": "^12.23.26",
     "@aws-sdk/client-s3": "^3.900.0",
-    "@aws-sdk/s3-request-presigner": "^3.900.0"
+    "@aws-sdk/s3-request-presigner": "^3.900.0",
+    "ioredis": "^5.8.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.18",
