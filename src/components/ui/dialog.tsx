@@ -1,37 +1,53 @@
 "use client";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { useEffect, useRef, ReactNode } from "react";
 import { X } from "lucide-react";
-import { ReactNode } from "react";
 
-export const Dialog = DialogPrimitive.Root;
-export const DialogTrigger = DialogPrimitive.Trigger;
-export const DialogClose = DialogPrimitive.Close;
-
-export function DialogContent({
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
   children,
-  className = "",
 }: {
-  children: ReactNode;
-  className?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  children?: ReactNode;
 }) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
   return (
-    <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="ajsosa-dialog-overlay" />
-      <DialogPrimitive.Content className={`ajsosa-dialog-content ${className}`}>
-        {children}
-        <DialogPrimitive.Close className="ajsosa-dialog-close" aria-label="Close dialog">
-          <X size={17} />
-        </DialogPrimitive.Close>
-      </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
+    <dialog
+      ref={ref}
+      className="ajsosa-native-dialog"
+      onCancel={(event) => {
+        event.preventDefault();
+        onOpenChange(false);
+      }}
+      onClose={() => onOpenChange(false)}
+    >
+      <div className="ajsosa-dialog-header">
+        <span className="workspace-kicker">AJSOSA CONFIRMATION</span>
+        <h2>{title}</h2>
+        {description && <p>{description}</p>}
+      </div>
+      {children}
+      <button
+        type="button"
+        className="ajsosa-dialog-close"
+        aria-label="Close dialog"
+        onClick={() => onOpenChange(false)}
+      >
+        <X size={17} />
+      </button>
+    </dialog>
   );
 }
-
-export const DialogTitle = DialogPrimitive.Title;
-export const DialogDescription = DialogPrimitive.Description;
-export const DialogHeader = ({ children }: { children: ReactNode }) => (
-  <div className="ajsosa-dialog-header">{children}</div>
-);
-export const DialogFooter = ({ children }: { children: ReactNode }) => (
-  <div className="ajsosa-dialog-footer">{children}</div>
-);
