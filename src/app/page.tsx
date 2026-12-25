@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 
 const AmbientSculpture = dynamic(() => import("@/components/ambient-sculpture"), { ssr: false, loading: () => <div className="ambient-sculpture ambient-fallback" /> });
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, Award, CalendarDays, ChevronDown,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Award, CalendarDays, ChevronDown,
   CircleArrowUpRight, Fingerprint, HeartHandshake, Landmark, Menu, MoveUpRight,
   ShieldCheck, Sparkles, Users, Wallet, X, BookOpen, ScanLine,
 } from "lucide-react";
@@ -190,6 +190,10 @@ function Community() {
           <div className="set-panel-index">AJSOSA / COMMUNITY / 01</div>
         </div>
       </Reveal>
+      <div className="set-carousel-heading"><div><span className="workspace-kicker">FIND YOUR GRADUATING SET</span><p>Every year has a place here.</p></div><div className="carousel-controls"><button aria-label="Previous graduating sets" onClick={()=>document.getElementById("set-carousel")?.scrollBy({left:-320,behavior:"smooth"})}><ArrowLeft size={17}/></button><button aria-label="Next graduating sets" onClick={()=>document.getElementById("set-carousel")?.scrollBy({left:320,behavior:"smooth"})}><ArrowRight size={17}/></button></div></div>
+      <div className="set-carousel" id="set-carousel">
+        {["1999","2000","2001","2002","2003","2004","2006","2007","2008","2009","2010","2014","2016"].map((year,index)=><Link href="/community" className={`set-tile set-tile-${index%4}`} key={year}><span>GRADUATING SET</span><strong>{year}</strong><small>Find your community <ArrowUpRight size={13}/></small></Link>)}
+      </div>
     </section>
   );
 }
