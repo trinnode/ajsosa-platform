@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/redis";
 import { checkInMember } from "@/server/attendance/check-in";
 
 const checkInSchema = z.object({
@@ -24,6 +25,12 @@ export async function POST(
   }
 
   const { meetingId } = await context.params;
+  try {
+    const allowed = await enforceRateLimit({ key: "attendance:checkin:" + session.user.id + ":" + meetingId, limit: 10, windowSeconds: 300 });
+    if (!allowed) return NextResponse.json({ error: "Too many attempts. Wait a few minutes before trying again." }, { status: 429 });
+  } catch {
+    return NextResponse.json({ error: "Attendance protection is temporarily unavailable." }, { status: 503 });
+  }
   try {
     const result = await checkInMember({
       memberUserId: session.user.id,
