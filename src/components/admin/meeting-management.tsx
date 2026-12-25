@@ -1,5 +1,5 @@
 "use client";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Clock3, MapPin, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -22,13 +22,13 @@ export default function MeetingManagement(){
  const [endsAt,setEndsAt]=useState("");
  const [venue,setVenue]=useState("");
 
- async function load(){
+ const load=useCallback(async()=>{
   setLoading(true);setError("");
   try{const response=await fetch("/api/admin/meetings",{cache:"no-store"});const result=await response.json();if(!response.ok)throw new Error(result.error||"Meetings could not be loaded.");setData(result);}
   catch(reason){setError(reason instanceof Error?reason.message:"Meetings could not be loaded.");}
   finally{setLoading(false);}
- }
- useEffect(()=>{void load();},[]);
+ },[]);
+ useEffect(()=>{void load();},[load]);
 
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setCreating(true);setError("");
