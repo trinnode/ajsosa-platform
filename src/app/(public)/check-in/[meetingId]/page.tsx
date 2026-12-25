@@ -15,9 +15,9 @@ export default function MeetingCheckInPage() {
   const [success,setSuccess]=useState<{attendanceId:string;meetingTitle:string;checkedInAt:string;memberName:string;credentialReference:string}|null>(null);
 
   useEffect(()=>{
-    const query=new URLSearchParams(window.location.search);
-    const incoming=query.get("code");
-    if(incoming)setCode(incoming);
+    const url=new URL(window.location.href);
+    const incoming=url.searchParams.get("code");
+    if(incoming){setCode(incoming);url.searchParams.delete("code");window.history.replaceState({}, "", url.pathname);}
   },[]);
 
   async function submit(event:FormEvent<HTMLFormElement>){
