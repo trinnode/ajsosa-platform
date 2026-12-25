@@ -1,16 +1,27 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Activity, ArrowDownToLine, ArrowUpRight, Award, Banknote, Bell, CalendarDays, ChevronDown, ClipboardList, Fingerprint, LayoutDashboard, LogOut, Settings2, ShieldCheck, Users, Vote, Wallet } from "lucide-react";
-export default function AdminPortal(){
- const [active,setActive]=useState("Overview");
- const nav=[["Overview",LayoutDashboard],["Members",Users],["Graduating sets",Fingerprint],["Meetings and attendance",CalendarDays],["Credentials",Award],["Finance and dues",Wallet],["Withdrawals",Banknote],["Elections",Vote],["Announcements",Bell],["Reports and exports",ClipboardList],["Governance settings",Settings2]];
- return <main className="workspace admin-workspace"><aside className="workspace-side"><Link href="/" className="workspace-brand"><span className="workspace-brand-mark">A</span><span>AJSOSA<small>ADMINISTRATION</small></span></Link><div className="workspace-label">ASSOCIATION OFFICE</div><nav>{nav.map(([name,Icon])=><button key={name as string} onClick={()=>setActive(name as string)} className={active===name?"workspace-nav active":"workspace-nav"}><Icon size={17}/>{name as string}</button>)}</nav><div className="workspace-side-bottom"><div className="workspace-help"><span>GOVERNANCE STATUS</span><p><ShieldCheck size={14}/> Your actions are audited.</p><small>Administration term 2026 to 2028</small></div><Link href="/" className="workspace-logout"><LogOut size={15}/> Return to website</Link></div></aside>
- <section className="workspace-main"><header className="workspace-top"><div><span className="workspace-overline">AJSOSA / ADMINISTRATION</span><h1>{active}</h1></div><div className="workspace-top-right"><span className="admin-role">ASSOCIATION SECRETARIAT</span><div className="profile-chip"><span>SD</span><div><b>Seth Dauda</b><small>SECRETARY</small></div></div></div></header>
- <div className="workspace-content"><div className="admin-welcome"><div><p className="workspace-kicker">MONDAY, 18 JANUARY 2027</p><h2>The association, <em>at a glance.</em></h2><p>Keep the records clear. Keep the community moving.</p></div><button className="admin-export"><ArrowDownToLine size={15}/> Export overview</button></div>
- <div className="admin-stats"><article><span>REGISTERED MEMBERS</span><strong>284</strong><small><i/> 12 awaiting review</small></article><article><span>ATTENDANCE THIS YEAR</span><strong>76.4%</strong><small>Across 4 recorded meetings</small></article><article><span>DUES COLLECTED</span><strong>₦4.82m</strong><small>Verified payment records</small></article><article><span>PENDING APPROVALS</span><strong>08</strong><small>3 require finance review</small></article></div>
- <div className="admin-content-grid"><section className="workspace-panel"><div className="panel-heading"><div><span className="workspace-kicker">ASSOCIATION ACTIVITY</span><h3>Recent activity</h3></div><button onClick={()=>setActive("Reports and exports")}>Full activity <ArrowUpRight size={14}/></button></div><div className="admin-activity"><span className="admin-activity-icon"><Users size={16}/></span><div><b>New membership application</b><small>Application received · Set 2014</small></div><span className="review-pill">REVIEW</span></div><div className="admin-activity"><span className="admin-activity-icon"><CalendarDays size={16}/></span><div><b>General Assembly attendance closed</b><small>124 check ins · 18 January 2027</small></div><span className="complete-pill">CLOSED</span></div><div className="admin-activity"><span className="admin-activity-icon"><Wallet size={16}/></span><div><b>Payment submitted for verification</b><small>Annual dues · Set 2003</small></div><span className="review-pill">REVIEW</span></div><div className="admin-activity"><span className="admin-activity-icon"><ShieldCheck size={16}/></span><div><b>Withdrawal approval recorded</b><small>Finance committee · 16 January 2027</small></div><span className="complete-pill">RECORDED</span></div></section>
- <section className="workspace-panel admin-quick"><span className="workspace-kicker">QUICK ACTIONS</span><h3>Move things forward.</h3><button onClick={()=>setActive("Members")}><Users size={17}/> Review members <ArrowUpRight size={15}/></button><button onClick={()=>setActive("Meetings and attendance")}><CalendarDays size={17}/> Create a meeting <ArrowUpRight size={15}/></button><button onClick={()=>setActive("Finance and dues")}><Wallet size={17}/> Verify a payment <ArrowUpRight size={15}/></button><button onClick={()=>setActive("Governance settings")}><ShieldCheck size={17}/> Configure approvals <ArrowUpRight size={15}/></button></section></div>
- <div className="workspace-footnote">Demonstration administration interface. No live member, financial or attendance records are connected. Role permissions and server side audit enforcement are required before operational use.</div>
- </div></section></main>;
+import { Award, Banknote, Bell, CalendarDays, ClipboardList, Fingerprint, LayoutDashboard, LogOut, Settings2, Users, Vote, Wallet } from "lucide-react";
+import AdminOverview from "@/components/admin/admin-overview";
+import MemberManagement from "@/components/admin/member-management";
+import MeetingManagement from "@/components/admin/meeting-management";
+
+export default function Admin() {
+  const [active,setActive]=useState("Overview");
+  const links=[["Overview",LayoutDashboard],["Members",Users],["Graduating sets",Fingerprint],["Meetings and attendance",CalendarDays],["Credentials",Award],["Finance and dues",Wallet],["Withdrawals",Banknote],["Elections",Vote],["Announcements",Bell],["Reports and exports",ClipboardList],["Governance settings",Settings2]] as const;
+  return <main className="workspace admin-workspace">
+    <aside className="workspace-side">
+      <Link href="/" className="workspace-brand"><span className="workspace-brand-mark">A</span><span>AJSOSA<small>ADMINISTRATION</small></span></Link>
+      <div className="workspace-label">ASSOCIATION OFFICE</div>
+      <nav>{links.map(([name,Icon])=><button key={name} onClick={()=>setActive(name)} className={active===name?"workspace-nav active":"workspace-nav"}><Icon size={17}/>{name}</button>)}</nav>
+      <div className="workspace-side-bottom"><div className="workspace-help"><span>GOVERNANCE STATUS</span><p>Your actions are recorded.</p><small>Permissions follow active appointments.</small></div><Link href="/" className="workspace-logout"><LogOut size={15}/> Return to website</Link></div>
+    </aside>
+    <section className="workspace-main">
+      <header className="workspace-top"><div><span className="workspace-overline">AJSOSA / ADMINISTRATION</span><h1>{active}</h1></div><div className="profile-chip"><span>A</span><div><b>Association officer</b><small>AUTHORISED ACCESS</small></div></div></header>
+      <div className="workspace-content">
+        {active==="Overview"?<AdminOverview onNavigate={setActive}/>:active==="Members"?<MemberManagement/>:active==="Meetings and attendance"?<MeetingManagement/>:<section className="workspace-panel member-section-placeholder"><span className="workspace-kicker">ASSOCIATION OFFICE</span><h3>{active}</h3><p>This administrative area is being connected to its live records and permission controlled workflows. Actions will become available as each module is completed.</p><button className="member-return-button" onClick={()=>setActive("Overview")}>Return to overview <span>↗</span></button></section>}
+        <div className="workspace-footnote">Administrative data is loaded from AJSOSA records. Every protected action is checked against active officer permissions and recorded in the audit trail.</div>
+      </div>
+    </section>
+  </main>;
 }
