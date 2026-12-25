@@ -10,6 +10,7 @@ export default function MeetingCheckInPage() {
   const params=useParams<{meetingId:string}>();
   const router=useRouter();
   const [code,setCode]=useState("");
+  const [verificationMethod,setVerificationMethod]=useState<"MANUAL_CODE"|"DYNAMIC_QR">("MANUAL_CODE");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [success,setSuccess]=useState<{attendanceId:string;meetingTitle:string;checkedInAt:string;memberName:string;credentialReference:string|null}|null>(null);
@@ -17,13 +18,14 @@ export default function MeetingCheckInPage() {
   useEffect(()=>{
     const url=new URL(window.location.href);
     const incoming=url.searchParams.get("code");
-    if(incoming){setCode(incoming);url.searchParams.delete("code");window.history.replaceState({}, "", url.pathname);}
+    if(url.searchParams.get("source")==="QR")setVerificationMethod("DYNAMIC_QR");
+    if(incoming){setCode(incoming);url.searchParams.delete("code");url.searchParams.delete("source");window.history.replaceState({}, "", url.pathname);}
   },[]);
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError("");
     try{
-      const response=await fetch("/api/meetings/"+params.meetingId+"/attendance/check-in",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});
+      const response=await fetch("/api/meetings/"+params.meetingId+"/attendance/check-in",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,verificationMethod})});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"Attendance could not be recorded.");
       setSuccess(result.attendance);
