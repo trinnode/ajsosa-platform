@@ -25,7 +25,7 @@ export async function createAttendanceSession(input: {
   const code = randomBytes(5).toString("hex").toUpperCase();
   const meeting = await prisma.meeting.findUnique({ where: { id: input.meetingId } });
   if (!meeting) throw new Error("MEETING_NOT_FOUND");
-  if (meeting.status === "CANCELLED" || meeting.status === "CLOSED") {
+  if (meeting.status !== "SCHEDULED" && meeting.status !== "OPEN") {
     throw new Error("MEETING_NOT_OPEN");
   }
   if (meeting.attendanceOpensAt && meeting.attendanceOpensAt > now) {
