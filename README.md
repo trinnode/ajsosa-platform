@@ -33,6 +33,8 @@ Requirements: Node.js 22 or later and npm.
 ```sh
 npm install
 cp .env.example .env.local
+npm run db:generate
+npm run db:push
 npm run dev
 ```
 
@@ -52,7 +54,7 @@ npm run build
 docker compose up --build
 ```
 
-The production image uses Next.js standalone output. PostgreSQL, Redis, worker and object storage services will be introduced with the backend foundation.
+The production image uses Next.js standalone output. PostgreSQL and Redis are included in Compose. For the current development schema, run the documented database initialisation step before enabling account and member operations. Production migration files and a release migration job are still required before live use.
 
 ## Documentation
 
