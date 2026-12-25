@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
+import { MembershipStatus, PaymentStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
@@ -17,8 +18,8 @@ export async function GET(request:NextRequest){
   const type=params.get("type")||"members";
   const setId=params.get("setId")||undefined;
   const requestedStatus=params.get("status")||undefined;
-  const memberStatus=requestedStatus&&["PENDING","ACTIVE","SUSPENDED","RESIGNED","DECEASED"].includes(requestedStatus)?requestedStatus:undefined;
-  const paymentStatus=requestedStatus&&["PENDING","UNDER_REVIEW","VERIFIED","REJECTED","FAILED","REFUNDED"].includes(requestedStatus)?requestedStatus:"VERIFIED";
+  const memberStatus=requestedStatus&&["PENDING","ACTIVE","SUSPENDED","RESIGNED","DECEASED"].includes(requestedStatus)?requestedStatus as MembershipStatus:undefined;
+  const paymentStatus=requestedStatus&&["PENDING","UNDER_REVIEW","VERIFIED","REJECTED","FAILED","REFUNDED"].includes(requestedStatus)?requestedStatus as PaymentStatus:"VERIFIED";
   const from=params.get("from")?new Date(params.get("from")!):undefined;
   const to=params.get("to")?new Date(params.get("to")!):undefined;
   const workbook=new ExcelJS.Workbook();
@@ -41,11 +42,11 @@ export async function GET(request:NextRequest){
    const members=await prisma.memberProfile.findMany({
     where:{...(setId?{graduatingSetId:setId}:{}),...(memberStatus?{status:memberStatus}:{}),...(from||to?{createdAt:{...(from?{gte:from}:{}),...(to?{lte:to}:{})}}:{})},
     take:10000,orderBy:{createdAt:"desc"},
-    include:{user:{select:{name:true,email:true}},graduatingSet:{select:{graduationYear:true}},payments:{where:{status:"VERIFIED"},select:{amountMinor:true}},attendanceRecords:{select:{id:true}},positionAssignments:{where:{revokedAt:null},include:{position:{select:{name:true}}}}},
+    include:{user:{select:{name:true,email:true,positionAssignments:{where:{revokedAt:null},include:{position:{select:{name:true}}}}}},graduatingSet:{select:{graduationYear:true}},payments:{where:{status:"VERIFIED"},select:{amountMinor:true}},attendance:{select:{id:true}}},
    });
    for(const member of members){
     const total=member.payments.reduce((sum,item)=>sum+item.amountMinor,0n);
-    sheet.addRow({name:member.user.name,email:member.user.email,phone:member.phone||"",membership:member.membershipNumber||"",year:member.graduatingSet.graduationYear,status:member.status,registered:member.createdAt.toISOString(),payments:Number(total)/100,attendance:member.attendanceRecords.length,positions:member.positionAssignments.map(item=>item.position.name).join(", ")});
+    sheet.addRow({name:member.user.name,email:member.user.email,phone:member.phone||"",membership:member.membershipNumber||"",year:member.graduatingSet.graduationYear,status:member.status,registered:member.createdAt.toISOString(),payments:Number(total)/100,attendance:member.attendance.length,positions:member.user.positionAssignments.map(item=>item.position.name).join(", ")});
    }
   }else if(type==="attendance"){
    sheet.columns=[
