@@ -35,7 +35,10 @@ test("public journeys render and remain usable on mobile", async () => {
     assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), "BODY", "keyboard focus must enter the page");
     const portal = await page.goto(new URL("/portal", base).toString(), { waitUntil: "domcontentloaded" });
     assert.ok(portal?.status() === 200 || portal?.status() === 307 || portal?.status() === 308);
+    await page.waitForURL(url => url.pathname.includes("/login"), { timeout: 5000 });
     assert.match(new URL(page.url()).pathname, /login/, "unauthenticated member portal access must redirect to login");
+    const protectedApi = await page.request.get(new URL("/api/me/email-preferences", base).toString());
+    assert.equal(protectedApi.status(), 401, "member preference API must reject unauthenticated requests");
 
     await page.goto(base, { waitUntil: "domcontentloaded" });
     await page.setViewportSize({ width: 1440, height: 900 });
