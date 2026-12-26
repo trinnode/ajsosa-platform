@@ -19,7 +19,8 @@
     "email:verify": "tsx scripts/verify-smtp.ts",
     "email:test-send": "tsx scripts/send-test-email.ts",
     "storage:contract": "tsx scripts/verify-s3-contract.ts",
-    "email:requeue": "tsx scripts/requeue-dead-email.ts"
+    "email:requeue": "tsx scripts/requeue-dead-email.ts",
+    "email:dead": "tsx scripts/list-dead-email.ts"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",
