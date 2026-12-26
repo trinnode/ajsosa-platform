@@ -114,6 +114,9 @@ jobs:
           done
           if [ "$READY" -ne 1 ]; then cat /tmp/ajsosa-next.log; exit 1; fi
           node --test tests/smoke.test.mjs
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+          node --test tests/browser.e2e.mjs
       - name: Validate Docker Compose configuration
         env:
           POSTGRES_PASSWORD: local_test_password
