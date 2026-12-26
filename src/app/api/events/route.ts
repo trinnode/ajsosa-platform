@@ -1,14 +1,23 @@
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const now = new Date();
+  const session = await auth.api.getSession({ headers: await headers() });
+  const member = session ? await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { status: true, graduatingSetId: true } }) : null;
+  const audience = !member || member.status !== "ACTIVE" ? ["PUBLIC"] : ["PUBLIC", "MEMBERS", "SET"];
   const events = await prisma.associationEvent.findMany({
-    where: { status: "PUBLISHED", publishedAt: { lte: now }, startsAt: { gte: new Date(now.getTime() - 1000 * 60 * 60 * 24) }, OR: [{ audience: "PUBLIC" }, { audience: "MEMBERS" }] },
+    where: {
+      status: "PUBLISHED", publishedAt: { lte: now }, startsAt: { gte: new Date(now.getTime() - 86400000) },
+      audience: { in: audience as ("PUBLIC" | "MEMBERS" | "SET")[] },
+      ...(member?.status === "ACTIVE" ? { OR: [{ audience: { not: "SET" as const } }, { graduatingSetId: member.graduatingSetId }] } : {}),
+    },
     orderBy: { startsAt: "asc" }, take: 50,
-    select: { id: true, title: true, slug: true, summary: true, startsAt: true, endsAt: true, venue: true, audience: true, media: true },
+    select: { id: true, title: true, slug: true, summary: true, startsAt: true, endsAt: true, venue: true, audience: true, graduatingSetId: true },
   });
   return NextResponse.json({ events });
 }
