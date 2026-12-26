@@ -27,7 +27,7 @@ export async function GET() {
         include: {
           candidates: {
             where: { status: "APPROVED" },
-            include: { member: { include: { user: { select: { name: true } } } },
+            include: { member: { include: { user: { select: { name: true } } } } },
             orderBy: { createdAt: "asc" },
           },
         },
