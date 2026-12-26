@@ -20,7 +20,7 @@ export async function hasPermission(input: {
       ],
       position: {
         isActive: true,
-        permissions: { some: { permission: { key: input.permission } } },
+        permissions: { some: { permission: { key: { in: input.permission === "admin.access" ? ["admin.access"] : [input.permission, "admin.access"] } } } },
       },
     },
     select: { id: true },
@@ -54,7 +54,7 @@ export async function hasAnyPermission(input: {
       AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
       position: {
         isActive: true,
-        permissions: { some: { permission: { key: { in: input.permissions } } } },
+        permissions: { some: { permission: { key: { in: [...input.permissions, "admin.access"] } } } },
       },
     },
     select: { id: true },
