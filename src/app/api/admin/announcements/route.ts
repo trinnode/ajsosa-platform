@@ -66,7 +66,7 @@ export async function POST(request: Request) {
           expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
           createdById: session.user.id,
         },
-        select: { id: true, title: true, slug: true, status: true, audience: true, publishedAt: true },
+        select: { id: true, title: true, slug: true, summary: true, status: true, audience: true, graduatingSetId: true, publishedAt: true },
       });
       await tx.auditLog.create({ data: {
         actorId: session.user.id,
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       } });
       if (data.status === "PUBLISHED") {
         const recipients = await tx.memberProfile.findMany({
-          where: { status: "ACTIVE", ...(data.audience === "SET" ? { graduatingSetId: data.graduatingSetId ?? null } : {}) },
+          where: { status: "ACTIVE", ...(data.audience === "SET" ? { graduatingSetId: data.graduatingSetId ?? "" } : {}) },
           select: { userId: true },
         });
         await createNotifications(tx, recipients.map(member => member.userId), {
@@ -137,7 +137,7 @@ export async function PATCH(request: Request) {
       } });
       if (data.status === "PUBLISHED" && current.status !== "PUBLISHED") {
         const recipients = await tx.memberProfile.findMany({
-          where: { status: "ACTIVE", ...(announcement.audience === "SET" ? { graduatingSetId: announcement.graduatingSetId ?? null } : {}) },
+          where: { status: "ACTIVE", ...(announcement.audience === "SET" ? { graduatingSetId: announcement.graduatingSetId ?? "" } : {}) },
           select: { userId: true },
         });
         await createNotifications(tx, recipients.map(member => member.userId), {
