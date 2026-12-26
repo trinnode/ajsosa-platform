@@ -46,14 +46,13 @@ ARG DATABASE_URL=postgresql://build:build@localhost:5432/build
 ENV DATABASE_URL=$DATABASE_URL
 COPY . .
 RUN npx prisma generate
+RUN npx tsc scripts/deliver-email-outbox.ts src/lib/prisma.ts src/lib/mailer.ts src/server/notifications/retry.ts --outDir /tmp/worker-dist --module commonjs --moduleResolution node --target ES2022 --esModuleInterop --skipLibCheck --types node
+RUN npm prune --omit=dev
 
 FROM base AS email-worker
 ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 COPY --from=worker-builder /app/node_modules ./node_modules
-COPY --from=worker-builder /app/package.json ./package.json
-COPY --from=worker-builder /app/prisma ./prisma
-COPY --from=worker-builder /app/src ./src
-COPY --from=worker-builder /app/scripts ./scripts
+COPY --from=worker-builder /tmp/worker-dist ./dist
 USER nextjs
-CMD ["node", "--import", "tsx", "scripts/deliver-email-outbox.ts"]
+CMD ["node", "dist/scripts/deliver-email-outbox.js"]
