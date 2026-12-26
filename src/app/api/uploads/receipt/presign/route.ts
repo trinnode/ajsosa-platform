@@ -28,9 +28,10 @@ export async function POST(request: Request) {
 
   const member = await prisma.memberProfile.findUnique({
     where: { userId: session.user.id },
-    select: { id: true },
+    select: { id: true, status: true },
   });
   if (!member) return NextResponse.json({ error: "Complete your membership application first." }, { status: 404 });
+  if (member.status !== "ACTIVE") return NextResponse.json({ error: "An approved active membership is required to upload a payment receipt." }, { status: 403 });
 
   const extension = parsed.data.contentType === "image/jpeg" ? "jpg" : parsed.data.contentType === "image/png" ? "png" : "pdf";
   const objectKey = `staging/receipts/${member.id}/${randomUUID()}.${extension}`;
