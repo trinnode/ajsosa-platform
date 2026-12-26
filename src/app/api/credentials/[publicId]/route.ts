@@ -4,6 +4,11 @@ import { verifyCredential, type JsonValue } from "@/server/credentials/signing";
 
 export const dynamic = "force-dynamic";
 
+type CredentialClaims = {
+  subject?: { fullName?: string; membershipNumber?: string; graduationYear?: number };
+  attendance?: { reference?: string; meetingTitle?: string; meetingDate?: string };
+};
+
 export async function GET(
   _request: Request,
   context: { params: Promise<{ publicId: string }> },
@@ -32,26 +37,46 @@ export async function GET(
     signatureValid = false;
   }
 
+  const claims = credential.payload as CredentialClaims;
+  const subject = claims.subject;
+  const identityMatches = Boolean(
+    subject?.fullName &&
+    subject.membershipNumber &&
+    typeof subject.graduationYear === "number",
+  );
+  const attendanceMatches = credential.type !== "ATTENDANCE" || Boolean(
+    credential.attendance &&
+    claims.attendance?.reference === credential.attendance.id &&
+    claims.attendance?.meetingTitle &&
+    claims.attendance?.meetingDate,
+  );
   const revoked = Boolean(credential.revokedAt);
-  const valid = signatureValid && !revoked;
+  const memberInactive = credential.type === "MEMBERSHIP" && credential.member.status !== "ACTIVE";
+  const valid = signatureValid && identityMatches && attendanceMatches && !revoked && !memberInactive;
+
+  let status = "VALID";
+  if (revoked) status = "REVOKED";
+  else if (!signatureValid) status = "SIGNATURE_INVALID";
+  else if (!identityMatches || !attendanceMatches) status = "CLAIMS_MISMATCH";
+  else if (memberInactive) status = "MEMBERSHIP_INACTIVE";
 
   return NextResponse.json({
     valid,
-    status: revoked ? "REVOKED" : signatureValid ? "VALID" : "SIGNATURE_INVALID",
+    status,
     credential: {
       type: credential.type,
       issuedAt: credential.issuedAt,
       publicId: credential.publicId,
       member: {
-        name: credential.member.user.name,
-        membershipNumber: credential.member.membershipNumber,
-        graduationYear: credential.member.graduatingSet.graduationYear,
+        name: subject?.fullName ?? null,
+        membershipNumber: subject?.membershipNumber ?? null,
+        graduationYear: subject?.graduationYear ?? null,
       },
       attendance: credential.attendance
         ? {
-            meetingTitle: credential.attendance.meeting.title,
-            meetingDate: credential.attendance.meeting.startsAt,
-            status: credential.attendance.status,
+            meetingTitle: claims.attendance?.meetingTitle ?? null,
+            meetingDate: claims.attendance?.meetingDate ?? null,
+            status: "PRESENT",
           }
         : null,
     },

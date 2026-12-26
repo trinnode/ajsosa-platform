@@ -1,33 +1,90 @@
 # Operations guide
 
 ## Local development
+
 1. Install Node.js 22 or later.
-2. Install dependencies with npm.
-3. Copy `.env.example` to `.env.local`.
+2. Install dependencies with `npm install`.
+3. Copy `.env.example` to `.env.local` and configure PostgreSQL, Redis, Better Auth, SMTP, credential signing keys and private object storage.
 4. Run `npm run db:generate` to generate the Prisma client.
-5. Start PostgreSQL and run `npm run db:push` for local development only. This synchronises the current schema without creating a migration history.
+5. Start PostgreSQL and run `npm run db:deploy` to apply committed migrations. Use `npm run db:migrate` when creating a new migration during development. `npm run db:push` is for disposable local prototypes only.
 6. Run `npm run dev`.
-5. Open `http://localhost:3000`.
+7. Open `http://localhost:3000`.
 
 ## Quality checks
+
 - `npm run typecheck`
+- `npm test`
 - `npm run lint`
 - `npm run build`
+- `npm audit`
 
-## Docker
-Build and run the public experience with `docker compose up --build`. Database and worker services will be added with the backend foundation.
+The CI workflow runs these checks plus clean PostgreSQL migration tests, runtime route and access control smoke tests, readiness checks against PostgreSQL and Redis, Docker Compose validation and production plus migration image builds. The dependency audit fails on any npm advisory.
+
+## Docker deployment
+
+Set the values in `.env.example` in a private environment file or secret manager. At minimum, configure:
+
+- `POSTGRES_PASSWORD` (use a long randomly generated hexadecimal value so it is safe in the Compose database URL)
+- `BETTER_AUTH_SECRET` and the public `BETTER_AUTH_URL`
+- `NEXT_PUBLIC_APP_URL` before building the image
+- `ATTENDANCE_CODE_PEPPER`
+- `CREDENTIAL_SIGNING_KEY_ID`, `CREDENTIAL_PRIVATE_KEY_BASE64` and `CREDENTIAL_PUBLIC_KEY_BASE64`
+- SMTP settings for email verification
+- Private S3 compatible storage settings for member receipts
+
+Start the stack with `docker compose up --build -d`. Compose runs the committed Prisma migrations in a one shot migration service before the web container starts. PostgreSQL and Redis use persistent volumes. Do not expose the database port publicly.
+
+For the first administrator, create and verify the account through the application, then run:
+
+```sh
+docker compose run --rm -e INITIAL_ADMIN_EMAIL=admin@example.org migrate npm run db:seed
+```
+
+Use the actual verified administrator email. Remove `INITIAL_ADMIN_EMAIL` from the runtime environment after bootstrap. The seed creates the system administrator role and default withdrawal approval policy; it does not create sample members or financial transactions.
+
+The `NEXT_PUBLIC_APP_URL` value is compiled into browser assets at image build time. Set it to the final public HTTPS origin before running the production build. Changing only the container runtime variable does not rewrite already built browser assets.
+
+## Readiness and health
+
+`GET /api/health` reports database and Redis connectivity plus required authentication, credential signing, email and private storage configuration. A 200 response means those checks are present and the Ed25519 signing pair successfully signs and verifies a health challenge. It does not replace a live SMTP delivery test, S3 upload test, Paystack staging transaction or browser end to end test.
+
+The health endpoint does not reveal secret values. Treat a 503 response as not ready for production traffic.
+
+## Database backups and recovery
+
+Back up PostgreSQL and the private object storage bucket independently. The repository provides a custom format database dump and guarded restore script. With the Compose database running, create a dump with `bash scripts/backup-postgres.sh`. The archive is written under `backups/`, which is excluded from Git. Encrypt the archive before copying it to restricted off-site storage, retain multiple recovery points and test restoration to a separate environment before a production release. Redis is used for rate limiting and should use persistent storage, but it is not the system of record.\n\nTo restore, set `BACKUP_FILE` to the dump path and explicitly confirm the destructive operation: `BACKUP_FILE=backups/ajsosa-postgres-YYYYMMDDTHHMMSSZ.dump CONFIRM_RESTORE=YES bash scripts/restore-postgres.sh`. The script stops the web service, restores the database, applies pending migrations and starts the web service. Run it first in a separate recovery environment and verify `/api/health`, member records, credentials, payment ledger and attendance history. The scripts do not back up S3 receipts; use the storage provider’s versioning or backup facility for that bucket.
+
+Before applying a new migration, take a database backup. Apply migrations with `npm run db:deploy` or the Compose migration service. Do not use `prisma db push` against production. If a database was previously created with `db push`, do not apply the initial migration blindly: compare its schema with the committed baseline, take a verified backup, then mark the initial migration as applied with `prisma migrate resolve --applied 20261226000000_initial` only after confirming that every object in the baseline already exists. For a fresh database, let `migrate deploy` create the schema normally.
 
 ## Release checklist
-Review migrations and backup status. Run type, lint and build checks. Verify secrets. Deploy to staging. Test with synthetic records. Confirm webhook signatures and payout safeguards. Verify restore and rollback plans. Obtain authorised association sign off before production launch.
+
+1. Review the pull request and confirm all CI checks pass.
+2. Back up the database and private object storage.
+3. Deploy to staging and apply migrations.
+4. Verify login, email verification, registration, approval, payment submission, Paystack webhook, membership credential issuance, credential revocation and public verification.
+5. Test meeting code generation, expiry, rotation, duplicate check in and attendance credential verification.
+6. Test online and supervised physical elections with synthetic members, including eligibility, one ballot per member, audit trail, turnout breakdown, results release after closure and independent privacy review.
+7. Test role assignment, scoped permissions, withdrawal approvals, report exports and audit records with synthetic accounts.
+8. Verify Redis rate limits, SMTP delivery, S3 upload/download and the public HTTPS origin.
+9. Confirm rollback and restore procedures.
+10. Obtain authorised AJSOSA leadership approval before production activation.
+
+## Known release boundaries
+
+- Withdrawal approval does not transfer funds. Payout execution remains disabled until a payout provider, idempotent transfer workflow, webhook reconciliation and ledger posting have been independently tested.
+- Signed credentials are the default. Blockchain NFT issuance is optional and not part of the current release.
+- Election, welfare, mentorship, volunteer and committee workflows require their own acceptance and security tests before being used for official association decisions.
+- No live production deployment or external payment account has been configured by this repository workflow.
 
 ## Incident response
-Preserve relevant logs and audit events. Disable affected credentials, attendance sessions or payment routes when required. Rotate compromised keys. Communicate member impact through an approved channel.
+
+Preserve relevant logs and audit events. Revoke affected credentials and attendance sessions, disable compromised payment routes when required, rotate compromised keys and communicate member impact through an approved channel.
 
 ## Private receipt storage
 
 Configure an S3 compatible bucket with private access. Set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` in the deployment secret store.
 
-For Cloudflare R2, configure bucket CORS for the exact AJSOSA web origins. Allow `PUT` and `GET` only where required, allow the `Content-Type` request header, expose `ETag` if upload verification needs it, and set an appropriate preflight cache lifetime. Do not make the receipts bucket public. Presigned URLs are bearer credentials and should remain short lived.
+For Cloudflare R2, configure bucket CORS for the exact AJSOSA web origins. Allow `PUT`, allow the `Content-Type` request header, expose `ETag` if upload verification needs it, and set an appropriate preflight cache lifetime. Do not make the receipts bucket public. Presigned URLs are bearer credentials and should remain short lived.
 
 Example CORS policy to adapt to the actual production domain:
 
@@ -47,4 +104,4 @@ The application currently limits receipt submissions to JPEG, PNG and PDF files 
 
 ## Redis
 
-Redis is required for production request rate limits. The Compose stack starts Redis and passes `REDIS_URL=redis://redis:6379` to the web service. For local development, run the Compose Redis service or provide a compatible Redis URL. Protected attendance and payment operations fail closed in production if Redis is unavailable.
+Redis is required for production request rate limits. The Compose stack starts Redis and passes `REDIS_URL=redis://redis:6379` to the web service. Protected attendance and payment operations fail closed if production Redis is unavailable. The health endpoint also checks Redis connectivity.

@@ -3,12 +3,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/server/governance/permissions";
+import { hasPermission, requirePermission } from "@/server/governance/permissions";
 
 const schema=z.object({
  code:z.string().trim().regex(/^[A-Z][A-Z0-9_]{1,39}$/),
  name:z.string().trim().min(2).max(80),
- scope:z.enum(["ASSOCIATION","SET","COMMITTEE"]).default("ASSOCIATION"),
+ scope:z.enum(["ASSOCIATION","SET"]).default("ASSOCIATION"),
  permissionKeys:z.array(z.string()).max(40).default([]),
 });
 
@@ -22,7 +22,7 @@ export async function GET(){
     orderBy:{name:"asc"},
     include:{
      permissions:{include:{permission:{select:{key:true,description:true}}}},
-     assignments:{where:{revokedAt:null},include:{user:{select:{id:true,name:true,email:true}},},orderBy:{startsAt:"desc"}},
+     assignments:{where:{revokedAt:null,startsAt:{lte:new Date()},OR:[{endsAt:null},{endsAt:{gt:new Date()}}]},include:{user:{select:{id:true,name:true,email:true}},},orderBy:{startsAt:"desc"}},
     },
    }),
    prisma.permission.findMany({orderBy:{key:"asc"},select:{key:true,description:true}}),
@@ -51,6 +51,11 @@ export async function POST(request:Request){
   const data=parsed.data;
   const permissions=await prisma.permission.findMany({where:{key:{in:data.permissionKeys}},select:{id:true,key:true}});
   if(permissions.length!==new Set(data.permissionKeys).size)return NextResponse.json({error:"One or more selected permissions are invalid."},{status:400});
+  for (const permission of permissions) {
+   if (!(await hasPermission({userId:session.user.id,permission:permission.key}))) {
+    return NextResponse.json({error:"You cannot grant a permission that you do not currently hold: "+permission.key},{status:403});
+   }
+  }
   const position=await prisma.$transaction(async tx=>{
    const created=await tx.associationPosition.create({
     data:{code:data.code,name:data.name,scope:data.scope,permissions:{create:permissions.map(permission=>({permissionId:permission.id}))}},

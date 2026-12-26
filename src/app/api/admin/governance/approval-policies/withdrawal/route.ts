@@ -40,8 +40,9 @@ export async function PUT(request:Request){
   await requirePermission({userId:session.user.id,permission:"governance.manage"});
   const data=parsed.data;
   const existing=await prisma.approvalPolicy.findFirst({where:{actionKey:"WITHDRAWAL",scope:"ASSOCIATION",isActive:true},orderBy:{version:"desc"}});
-  const validPositions=await prisma.associationPosition.findMany({where:{code:{in:data.allowedPositionCodes},isActive:true,scope:"ASSOCIATION"},select:{code:true}});
-  if(validPositions.length!==new Set(data.allowedPositionCodes).size)return NextResponse.json({error:"One or more selected executive positions are unavailable."},{status:400});
+  const validPositions=await prisma.associationPosition.findMany({where:{code:{in:data.allowedPositionCodes},isActive:true,scope:"ASSOCIATION",permissions:{some:{permission:{key:"finance.withdrawals.approve"}}}},select:{code:true}});
+  if(validPositions.length!==new Set(data.allowedPositionCodes).size)return NextResponse.json({error:"One or more selected executive positions are unavailable or lack signatory permission."},{status:400});
+  if(data.requiredApprovals>validPositions.length)return NextResponse.json({error:"The required approval count cannot exceed the number of authorised signatory positions."},{status:400});
   const policy=await prisma.$transaction(async tx=>{
    if(existing)await tx.approvalPolicy.update({where:{id:existing.id},data:{isActive:false}});
    const created=await tx.approvalPolicy.create({

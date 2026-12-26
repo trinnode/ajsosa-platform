@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "db:push": "prisma db push"
+    "db:push": "prisma db push",
+    "test": "tsx --test tests/core.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",
@@ -56,5 +57,9 @@
       "unzipper": "^0.12.5",
       "uuid": "^14.0.3"
     }
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "npm@10.9.4"
 }

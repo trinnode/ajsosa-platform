@@ -9,9 +9,10 @@ export async function settlePaystackPayment(input:{
  return prisma.$transaction(async tx=>{
   const payment=await tx.payment.findUnique({where:{providerReference:input.reference},include:{allocations:true}});
   if(!payment)throw new Error("PAYMENT_NOT_FOUND");
-  if(payment.status==="VERIFIED")return {alreadySettled:true};
-  if(payment.status!=="PENDING"||payment.method!=="PAYSTACK")throw new Error("PAYMENT_NOT_PENDING");
+  if(payment.method!=="PAYSTACK"||payment.provider!=="PAYSTACK")throw new Error("PAYMENT_NOT_PENDING");
   if(payment.amountMinor!==input.amountMinor||payment.currency!==input.currency)throw new Error("PROVIDER_AMOUNT_MISMATCH");
+  if(payment.status==="VERIFIED")return {alreadySettled:true};
+  if(payment.status!=="PENDING")throw new Error("PAYMENT_NOT_PENDING");
   const allocated=payment.allocations.reduce((sum,row)=>sum+row.amountMinor,0n);
   if(allocated!==payment.amountMinor)throw new Error("PAYMENT_ALLOCATION_MISMATCH");
 
@@ -29,7 +30,7 @@ export async function settlePaystackPayment(input:{
   });
   const financial=await tx.financialTransaction.create({
    data:{
-    reference:"AJSOSA-FIN-"+payment.id.slice(-16).toUpperCase(),
+    reference:"AJSOSA-FIN-"+payment.id.toUpperCase(),
     description:"Paystack payment settled: "+payment.category,
     sourceType:"PAYMENT",sourceId:payment.id,currency:payment.currency,createdById:"SYSTEM",
     entries:{create:[
@@ -38,7 +39,8 @@ export async function settlePaystackPayment(input:{
     ]},
    },select:{reference:true},
   });
-  await tx.payment.update({where:{id:payment.id},data:{status:"VERIFIED",verifiedAt:new Date()}});
+  const updated=await tx.payment.updateMany({where:{id:payment.id,status:"PENDING",method:"PAYSTACK",provider:"PAYSTACK"},data:{status:"VERIFIED",verifiedAt:new Date()}});
+  if(updated.count!==1)throw new Error("PAYMENT_STATE_CHANGED");
   await tx.auditLog.create({data:{action:"PAYSTACK_PAYMENT_SETTLED",entityType:"Payment",entityId:payment.id,metadata:{reference:input.reference,financialReference:financial.reference}}});
   return {alreadySettled:false,financialReference:financial.reference};
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});

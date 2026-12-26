@@ -10,3 +10,5 @@ coverage
 .DS_Store
 .vercel
 .turbo
+# Local database backups
+/backups/

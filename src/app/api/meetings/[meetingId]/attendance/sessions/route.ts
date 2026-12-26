@@ -55,6 +55,13 @@ export async function POST(
     if (code === "FORBIDDEN") {
       return NextResponse.json({ error: "You do not have permission to open attendance for this meeting." }, { status: 403 });
     }
-    return NextResponse.json({ error: "An attendance session could not be created." }, { status: 400 });
+    const messages: Record<string, string> = {
+      MEETING_NOT_FOUND: "Meeting not found.",
+      MEETING_NOT_OPEN: "This meeting is not accepting attendance.",
+      ATTENDANCE_NOT_YET_OPEN: "Attendance opens when the meeting begins or at its configured opening time.",
+      ATTENDANCE_WINDOW_CLOSED: "The attendance window has closed.",
+    };
+    const status = code === "MEETING_NOT_FOUND" ? 404 : 409;
+    return NextResponse.json({ error: messages[code] || "An attendance session could not be created." }, { status });
   }
 }

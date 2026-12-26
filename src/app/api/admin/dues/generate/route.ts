@@ -30,7 +30,7 @@ export async function POST(request:Request){
    scopeId:data.graduatingSetId??null,
   });
   const members=await prisma.memberProfile.findMany({
-   where:{status:{in:["PENDING","ACTIVE"]},...(data.scope==="SET"?{graduatingSetId:data.graduatingSetId}:{})},
+   where:{status:data.category.trim().toUpperCase()==="REGISTRATION"?{in:["PENDING","ACTIVE"]}:"ACTIVE",...(data.scope==="SET"?{graduatingSetId:data.graduatingSetId}:{})},
    select:{id:true},
   });
   if(members.length===0)return NextResponse.json({error:"There are no eligible member records in this scope."},{status:400});

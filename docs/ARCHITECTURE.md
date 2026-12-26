@@ -1,42 +1,51 @@
 # Architecture
 
 ## Application shape
-The initial implementation uses a Next.js App Router application with TypeScript. The product begins as a modular monolith, keeping deployment understandable while preserving domain boundaries.
 
-## Planned workspace
-- `src/app`: routes, layouts, loading and error boundaries.
-- `src/components`: shared visual components.
-- `src/features`: domain specific user interfaces and application services.
-- `src/server`: server only business logic, authorization and persistence.
-- `src/lib`: shared utilities, validation and configuration.
-- `prisma`: database schema and migrations.
+The application is a Next.js App Router modular monolith written in TypeScript. It keeps the initial deployment understandable while maintaining domain boundaries for membership, credentials, attendance, governance, finance, announcements and elections.
+
+## Project boundaries
+
+- `src/app`: public, member and administration routes, layouts, loading and error boundaries.
+- `src/components`: shared visual components and domain workspaces.
+- `src/server`: server only business logic, authorisation, credential signing and persistence rules.
+- `src/lib`: shared utilities, authentication, Redis, storage and configuration.
+- `prisma`: PostgreSQL schema, committed migrations and bootstrap seed.
 - `docs`: product, architecture, security, operations and design decisions.
 
 ## Domain modules
-Identity and membership, credentials, governance, approvals, meetings, attendance, participation, finance, treasury, elections, communication, reporting and audit.
 
-## Data
-PostgreSQL is the system of record. Redis is reserved for short lived cache, rate limits and background job coordination. Object storage holds private member supplied documents and generated files.
+Identity and membership, graduating sets, signed credentials, meetings, attendance, scoped governance, approvals, finance and ledger, announcements, elections, reporting and audit. Committee/event management, welfare, mentorship, volunteering, projects and notification dispatch remain separate release work.
+
+## Data and infrastructure
+
+PostgreSQL is the system of record. Redis is required for shared rate limiting. Private S3 compatible object storage holds member supplied receipts. SMTP is used for account verification email. The application does not currently depend on a background worker or job queue.
 
 ## Security boundaries
-Authentication proves account identity. Authorization checks a permission, scope and active assignment on every protected server action. Payment webhooks are signature checked and idempotent. Attendance codes are high entropy, hashed at rest, scoped to a meeting and checked against server time. Credential signing keys never live in the database or source repository. Public verification returns a strict allowlist. Financial records and governance decisions are append only.
+
+Authentication proves account identity. Authorisation checks a permission, scope and active appointment on protected server actions. Payment webhooks are signature checked and idempotent. Attendance codes are random, hashed at rest, scoped to one meeting and checked against server time. Credential signing keys are supplied at runtime and never stored in the database or repository. Public verification returns a strict allowlist. Financial records and governance decisions are audited.
 
 ## Attendance transaction
+
 1. Authenticate the member.
 2. Load the active session and meeting policy.
-3. Validate token, expiry, audience, eligibility and rate limits.
-4. Insert attendance using a unique constraint for member and attendance opportunity.
-5. Commit the attendance record.
-6. Enqueue credential generation and notification.
-7. Generate and sign evidence from the committed record.
-8. Record credential issuance and update derived summaries.
+3. Validate token, expiry, meeting window, audience, membership eligibility and rate limits.
+4. Insert attendance using the unique constraint for member and attendance opportunity.
+5. Issue signed attendance evidence for the committed participation record.
+6. Record the credential and return the check-in result.
 
-Credential generation failure must not erase valid attendance. A retryable job can finish the evidence later.
+A retry must not create a second attendance record. Replacing a live code revokes the previous session. Credential issuance is currently part of the request workflow; no asynchronous retry worker is configured.
 
 ## Finance transaction
-A payment intent or manual receipt submission creates a pending payment record. Verification is separate. Provider callbacks are verified and idempotent. Verified payments allocate against obligations and create balanced ledger entries in a transaction.
 
-Withdrawal initiation creates a request and snapshots the applicable approval policy. Signatory decisions are recorded separately. The payout worker executes only after the threshold and all policy constraints pass. Provider idempotency keys prevent duplicate payouts.
+A payment intent or manual receipt submission creates a pending payment record and reserves allocations against obligations. Manual verification and provider callbacks are separate, conditional state transitions. Verified payments allocate against obligations and create balanced ledger entries in a database transaction. Failed or rejected payments release their pending allocations.
+
+Withdrawal initiation creates a request and snapshots the applicable approval policy. Signatory decisions are recorded separately and must satisfy the configured threshold. The current application stops at approval; no payout worker or bank transfer integration is enabled.
+
+## Elections and ballot privacy
+
+An election defines its scope, offices, nomination and voting windows and eligibility rules. Candidate nominations are reviewed before voting. Each eligible member can create one participation record. Anonymous ballots and votes are stored separately and have no direct voter foreign key. This reduces ordinary application level linkage but does not provide cryptographic unlinkability against privileged database operators. Results are only published after closure.
 
 ## Deployment
-Docker images are immutable release artefacts. Production requires application, PostgreSQL, Redis, object storage and a reverse proxy. Database migrations run as an explicit release step. Backups are encrypted and restoration is tested regularly.
+
+The Docker build produces separate web and migration images. Compose starts PostgreSQL and Redis, runs committed Prisma migrations in a one shot migration service, then starts the web service. The browser origin is compiled into public client assets at image build time. Backups of PostgreSQL and private object storage are separate operational responsibilities and restoration must be tested.

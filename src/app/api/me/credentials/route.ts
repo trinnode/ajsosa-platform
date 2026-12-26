@@ -9,7 +9,7 @@ export const dynamic="force-dynamic";
 export async function GET(){
  const session=await auth.api.getSession({headers:await headers()});
  if(!session)return NextResponse.json({error:"Authentication required"},{status:401});
- const member=await prisma.memberProfile.findUnique({where:{userId:session.user.id},select:{id:true}});
+ const member=await prisma.memberProfile.findUnique({where:{userId:session.user.id},select:{id:true,status:true}});
  if(!member)return NextResponse.json({error:"Member record not found."},{status:404});
  const credentials=await prisma.credential.findMany({
   where:{memberId:member.id},orderBy:{issuedAt:"desc"},
@@ -21,6 +21,7 @@ export async function GET(){
   return {
    publicId:credential.publicId,type:credential.type,issuedAt:credential.issuedAt,
    revoked:Boolean(credential.revokedAt),signatureValid,
+   valid:signatureValid&&!credential.revokedAt&&(credential.type!=="MEMBERSHIP"||member.status==="ACTIVE"),
    meeting:credential.attendance?{
     title:credential.attendance.meeting.title,
     startsAt:credential.attendance.meeting.startsAt,

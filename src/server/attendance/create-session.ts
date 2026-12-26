@@ -28,14 +28,18 @@ export async function createAttendanceSession(input: {
   if (meeting.status !== "SCHEDULED" && meeting.status !== "OPEN") {
     throw new Error("MEETING_NOT_OPEN");
   }
-  if (meeting.attendanceOpensAt && meeting.attendanceOpensAt > now) {
+  if ((meeting.attendanceOpensAt ?? meeting.startsAt) > now) {
     throw new Error("ATTENDANCE_NOT_YET_OPEN");
   }
-  if (meeting.attendanceClosesAt && meeting.attendanceClosesAt <= now) {
+  if ((meeting.attendanceClosesAt ?? meeting.endsAt) && (meeting.attendanceClosesAt ?? meeting.endsAt)! <= now) {
     throw new Error("ATTENDANCE_WINDOW_CLOSED");
   }
 
   const session = await prisma.$transaction(async (tx) => {
+    await tx.attendanceSession.updateMany({
+      where: { meetingId: meeting.id, revokedAt: null, expiresAt: { gt: now } },
+      data: { revokedAt: now },
+    });
     const created = await tx.attendanceSession.create({
       data: {
         meetingId: meeting.id,

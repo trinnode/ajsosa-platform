@@ -24,6 +24,9 @@ export async function POST(request: Request) {
       const existing = await tx.memberProfile.findUnique({ where: { userId: session.user.id } });
       if (existing) throw new Error("REGISTRATION_ALREADY_EXISTS");
 
+      const existingSet = await tx.graduatingSet.findUnique({ where: { graduationYear: parsed.data.graduationYear } });
+      if (existingSet && !existingSet.isActive) throw new Error("GRADUATING_SET_CLOSED");
+
       const set = await tx.graduatingSet.upsert({
         where: { graduationYear: parsed.data.graduationYear },
         update: {},
@@ -55,6 +58,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, application: result }, { status: 201 });
   } catch (error) {
+    if (error instanceof Error && error.message === "GRADUATING_SET_CLOSED") {
+      return NextResponse.json({ error: "Registration for this graduating set is currently closed. Contact the association for assistance." }, { status: 409 });
+    }
     if (error instanceof Error && error.message === "REGISTRATION_ALREADY_EXISTS") {
       return NextResponse.json({ error: "A membership application already exists for this account." }, { status: 409 });
     }

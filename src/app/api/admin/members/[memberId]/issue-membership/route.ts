@@ -19,6 +19,8 @@ export async function POST(_request: Request, context: { params: Promise<{ membe
       FORBIDDEN: "You do not have permission to issue membership credentials.",
       MEMBER_NOT_FOUND: "Member record not found.",
       REGISTRATION_NOT_APPROVED: "The membership application must be approved first.",
+      MEMBERSHIP_NOT_ELIGIBLE: "Only pending applications can receive a new membership credential.",
+      EMAIL_NOT_VERIFIED: "The member must verify their email address before membership can be issued.",
       REGISTRATION_PAYMENT_NOT_VERIFIED: "The registration payment must be verified first.",
       MEMBERSHIP_NUMBER_ALLOCATION_FAILED: "A unique membership number could not be allocated.",
     };

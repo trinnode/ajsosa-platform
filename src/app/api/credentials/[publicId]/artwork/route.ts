@@ -17,8 +17,20 @@ export async function GET(_request:Request,context:{params:Promise<{publicId:str
   try{valid=verifyCredential(credential.payload as JsonValue,credential.signature,credential.signingKeyId);}catch{valid=false;}
   if(!valid)return NextResponse.json({error:"Credential signature invalid."},{status:404});
 
+  const payload=credential.payload as {
+    subject?: { fullName?: string; membershipNumber?: string; graduationYear?: number };
+    attendance?: { reference?: string; meetingTitle?: string; meetingDate?: string; credentialTitle?: string; credentialSubtitle?: string; credentialTheme?: string };
+  };
   const isAttendance=credential.type==="ATTENDANCE"&&credential.attendance;
-  const payload=credential.payload as {attendance?:{credentialTitle?:string;credentialSubtitle?:string;credentialTheme?:string}};
+  const claimsValid=Boolean(
+    payload.subject?.fullName &&
+    payload.subject.membershipNumber &&
+    typeof payload.subject.graduationYear==="number" &&
+    (!isAttendance || (payload.attendance?.reference===credential.attendance?.id && payload.attendance?.meetingTitle && payload.attendance?.meetingDate)),
+  );
+  if(!claimsValid||(credential.type==="MEMBERSHIP"&&credential.member.status!=="ACTIVE")) {
+    return NextResponse.json({error:"Credential is not currently valid."},{status:404});
+  }
   const themes:Record<string,{start:string;middle:string;end:string;accent:string}>={
     AUBERGINE:{start:"#21172e",middle:"#3b294e",end:"#17263b",accent:"#d9c18f"},
     NAVY:{start:"#101c32",middle:"#203b5c",end:"#111d35",accent:"#b9d0e5"},
@@ -28,9 +40,10 @@ export async function GET(_request:Request,context:{params:Promise<{publicId:str
   const theme=themes[payload.attendance?.credentialTheme||"AUBERGINE"]||themes.AUBERGINE;
   const heading=isAttendance?escapeXml(payload.attendance?.credentialTitle||"ATTENDANCE RECOGNITION"):"AJSOSA MEMBERSHIP";
   const subtitle=isAttendance?escapeXml(payload.attendance?.credentialSubtitle||credential.attendance!.meeting.title):"OFFICIAL MEMBER CREDENTIAL";
-  const date=isAttendance?credential.attendance!.meeting.startsAt:credential.issuedAt;
-  const memberName=escapeXml(credential.member.user.name);
-  const membershipNumber=escapeXml(credential.member.membershipNumber||"MEMBERSHIP APPLICATION");
+  const date=isAttendance?new Date(payload.attendance!.meetingDate!):credential.issuedAt;
+  if(Number.isNaN(date.getTime()))return NextResponse.json({error:"Credential date is invalid."},{status:404});
+  const memberName=escapeXml(payload.subject!.fullName!);
+  const membershipNumber=escapeXml(payload.subject!.membershipNumber!);
   const serial=escapeXml(credential.publicId);
   const title=escapeXml(subtitle);
   const dateLabel=date.toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});

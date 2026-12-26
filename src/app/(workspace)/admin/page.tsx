@@ -9,6 +9,10 @@ import FinanceManagement from "@/components/admin/finance-management";
 import WithdrawalManagement from "@/components/admin/withdrawal-management";
 import GovernanceManagement from "@/components/admin/governance-management";
 import AnalyticsDashboard from "@/components/admin/analytics-dashboard";
+import SetManagement from "@/components/admin/set-management";
+import CredentialManagement from "@/components/admin/credential-management";
+import AnnouncementManagement from "@/components/admin/announcement-management";
+import ElectionManagement from "@/components/admin/election-management";
 
 export default function Admin() {
   const [active,setActive]=useState("Overview");
@@ -23,7 +27,7 @@ export default function Admin() {
     <section className="workspace-main">
       <header className="workspace-top"><div><span className="workspace-overline">AJSOSA / ADMINISTRATION</span><h1>{active}</h1></div><div className="profile-chip"><span>A</span><div><b>Association officer</b><small>AUTHORISED ACCESS</small></div></div></header>
       <div className="workspace-content">
-        {active==="Overview"?<AdminOverview onNavigate={setActive}/>:active==="Members"?<MemberManagement/>:active==="Meetings and attendance"?<MeetingManagement/>:active==="Finance and dues"?<FinanceManagement/>:active==="Withdrawals"?<WithdrawalManagement/>:active==="Governance settings"?<GovernanceManagement/>:active==="Reports and exports"?<AnalyticsDashboard/>:<section className="workspace-panel member-section-placeholder"><span className="workspace-kicker">ASSOCIATION OFFICE</span><h3>{active}</h3><p>This administrative area is being connected to its live records and permission controlled workflows. Actions will become available as each module is completed.</p><button className="member-return-button" onClick={()=>setActive("Overview")}>Return to overview <span>↗</span></button></section>}
+        {active==="Overview"?<AdminOverview onNavigate={setActive}/>:active==="Members"?<MemberManagement/>:active==="Graduating sets"?<SetManagement/>:active==="Credentials"?<CredentialManagement/>:active==="Announcements"?<AnnouncementManagement/>:active==="Elections"?<ElectionManagement/>:active==="Meetings and attendance"?<MeetingManagement/>:active==="Finance and dues"?<FinanceManagement/>:active==="Withdrawals"?<WithdrawalManagement/>:active==="Governance settings"?<GovernanceManagement/>:active==="Reports and exports"?<AnalyticsDashboard/>:<section className="workspace-panel member-section-placeholder"><span className="workspace-kicker">ASSOCIATION OFFICE</span><h3>{active}</h3><p>This administrative area is being connected to its live records and permission controlled workflows. Actions will become available as each module is completed.</p><button className="member-return-button" onClick={()=>setActive("Overview")}>Return to overview <span>↗</span></button></section>}
         <div className="workspace-footnote">Administrative data is loaded from AJSOSA records. Every protected action is checked against active officer permissions and recorded in the audit trail.</div>
       </div>
     </section>

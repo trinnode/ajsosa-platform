@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+coverage
+.turbo
+.vercel
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+backups
+*.log
+.DS_Store

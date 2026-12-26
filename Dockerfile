@@ -3,15 +3,31 @@ WORKDIR /app
 RUN apk add --no-cache libc6-compat
 
 FROM base AS deps
-COPY package.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
 FROM base AS builder
+ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
+ARG BETTER_AUTH_SECRET=build-only-secret-not-for-runtime
+ARG BETTER_AUTH_URL=http://localhost:3000
+ARG DATABASE_URL=postgresql://build:build@localhost:5432/build
+ARG ATTENDANCE_CODE_PEPPER=build-only-pepper-not-for-runtime
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+ENV BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET
+ENV BETTER_AUTH_URL=$BETTER_AUTH_URL
+ENV DATABASE_URL=$DATABASE_URL
+ENV ATTENDANCE_CODE_PEPPER=$ATTENDANCE_CODE_PEPPER
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate
 RUN npm run build
+
+FROM base AS migrator
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json ./package.json
+COPY prisma ./prisma
+CMD ["npx", "prisma", "migrate", "deploy"]
 
 FROM base AS runner
 ENV NODE_ENV=production

@@ -1,5 +1,9 @@
 name: Quality checks
 
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: ["build/**"]
@@ -9,8 +13,32 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ajsosa
+          POSTGRES_USER: ajsosa
+          POSTGRES_PASSWORD: local_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ajsosa -d ajsosa"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://ajsosa:local_test_password@localhost:5432/ajsosa
+      REDIS_URL: redis://localhost:6379
       BETTER_AUTH_SECRET: local-ci-secret-that-is-long-enough-for-testing-only
       BETTER_AUTH_URL: http://localhost:3000
       ATTENDANCE_CODE_PEPPER: local-ci-attendance-pepper
@@ -22,16 +50,85 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
-      - name: Enforce dependency security audit
-        run: npm audit --audit-level=high
+        run: npm ci
+      - name: Enforce zero dependency advisories
+        run: npm audit
       - name: Validate database schema
         run: npx prisma validate
       - name: Generate database client
         run: npx prisma generate
+      - name: Apply migrations to a clean PostgreSQL database
+        run: npx prisma migrate deploy
+      - name: Test PostgreSQL backup and restore
+        run: |
+          docker run --rm --network host -e PGPASSWORD=local_test_password postgres:17-alpine sh -ec '
+            pg_dump -h localhost -U ajsosa -d ajsosa --no-owner -Fc -f /tmp/ajsosa-ci.dump
+            createdb -h localhost -U ajsosa ajsosa_restore_test
+            pg_restore --exit-on-error --no-owner -h localhost -U ajsosa -d ajsosa_restore_test /tmp/ajsosa-ci.dump
+            TABLE_EXISTS=$(psql -h localhost -U ajsosa -d ajsosa_restore_test -Atqc "SELECT COUNT(*) >= 0 FROM \"MemberProfile\"")
+            test "$TABLE_EXISTS" = "t"
+            dropdb -h localhost -U ajsosa ajsosa_restore_test
+          '
       - name: Type check
         run: npm run typecheck
+      - name: Unit tests
+        run: npm test
       - name: Lint
         run: npm run lint
+      - name: Validate operational shell scripts
+        run: bash -n scripts/*.sh
       - name: Build
         run: npm run build
+      - name: Run built application smoke and access control tests
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          SMTP_HOST: smtp.example.invalid
+          SMTP_PORT: "587"
+          SMTP_USER: ci@example.invalid
+          SMTP_PASSWORD: ci-only-password
+          SMTP_FROM: AJSOSA CI <ci@example.invalid>
+          S3_ENDPOINT: https://storage.example.invalid
+          S3_BUCKET: ajsosa-ci
+          S3_ACCESS_KEY_ID: ci-only
+          S3_SECRET_ACCESS_KEY: ci-only
+        run: |
+          set -euo pipefail
+          openssl genpkey -algorithm ED25519 -out /tmp/ajsosa-ci-private.pem
+          CREDENTIAL_PRIVATE_KEY_BASE64=$(openssl pkey -in /tmp/ajsosa-ci-private.pem -outform DER | base64 -w0)
+          CREDENTIAL_PUBLIC_KEY_BASE64=$(openssl pkey -in /tmp/ajsosa-ci-private.pem -pubout -outform DER | base64 -w0)
+          export CREDENTIAL_SIGNING_KEY_ID=ci-smoke
+          export CREDENTIAL_PRIVATE_KEY_BASE64 CREDENTIAL_PUBLIC_KEY_BASE64
+          npm run start > /tmp/ajsosa-next.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health >/dev/null; then READY=1; break; fi
+            sleep 2
+          done
+          if [ "$READY" -ne 1 ]; then cat /tmp/ajsosa-next.log; exit 1; fi
+          node --test tests/smoke.test.mjs
+      - name: Validate Docker Compose configuration
+        env:
+          POSTGRES_PASSWORD: local_test_password
+          BETTER_AUTH_SECRET: ci-only-long-secret-not-for-production
+          BETTER_AUTH_URL: https://ajsosa.example.invalid
+          NEXT_PUBLIC_APP_URL: https://ajsosa.example.invalid
+          SMTP_HOST: smtp.example.invalid
+          SMTP_PORT: "587"
+          SMTP_USER: ci@example.invalid
+          SMTP_PASSWORD: ci-only-password
+          SMTP_FROM: AJSOSA CI <ci@example.invalid>
+          CREDENTIAL_SIGNING_KEY_ID: ci-only
+          CREDENTIAL_PRIVATE_KEY_BASE64: Y2ktb25seS1ub3QtYS1yZWFsLWtleQ==
+          CREDENTIAL_PUBLIC_KEY_BASE64: Y2ktb25seS1ub3QtYS1yZWFsLWtleQ==
+          ATTENDANCE_CODE_PEPPER: ci-only-long-pepper-not-for-production
+          S3_ENDPOINT: https://storage.example.invalid
+          S3_BUCKET: ajsosa-ci
+          S3_ACCESS_KEY_ID: ci-only
+          S3_SECRET_ACCESS_KEY: ci-only
+        run: docker compose config --quiet
+      - name: Build production Docker image
+        run: docker build --build-arg NEXT_PUBLIC_APP_URL=https://ajsosa.example.invalid -t ajsosa-web:ci .
+      - name: Build migration Docker image
+        run: docker build --target migrator -t ajsosa-migrator:ci .

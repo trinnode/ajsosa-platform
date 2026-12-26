@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { verifyCredential, type JsonValue } from "@/server/credentials/signing";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +13,9 @@ export async function GET() {
   const member = await prisma.memberProfile.findUnique({
     where: { userId: session.user.id },
     include: {
-      user: { select: { name: true } },
+      user: { select: { name: true, email: true } },
       graduatingSet: { select: { graduationYear: true } },
-      _count: { select: { attendance: true, credentials: true } },
+      _count: { select: { attendance: true, credentials: { where: { revokedAt: null } } } },
       attendance: {
         take: 5,
         orderBy: { checkedInAt: "desc" },
@@ -23,7 +24,7 @@ export async function GET() {
           credential: { select: { publicId: true } },
         },
       },
-      credentials: { where: { type: "MEMBERSHIP" }, take: 1, orderBy: { issuedAt: "desc" }, select: { publicId: true } },
+      credentials: { where: { type: "MEMBERSHIP", revokedAt: null }, take: 1, orderBy: { issuedAt: "desc" }, select: { publicId: true, payload: true, signature: true, signingKeyId: true } },
       obligations: {
         include: {
           allocations: {
@@ -39,6 +40,12 @@ export async function GET() {
     return NextResponse.json({ error: "Complete your membership application first." }, { status: 404 });
   }
 
+  const membershipCredential = member.credentials[0];
+  let membershipCredentialValid = false;
+  if (membershipCredential && member.status === "ACTIVE") {
+    try { membershipCredentialValid = verifyCredential(membershipCredential.payload as JsonValue, membershipCredential.signature, membershipCredential.signingKeyId); } catch { membershipCredentialValid = false; }
+  }
+
   const dueTotal = member.obligations.reduce((sum, item) => sum + item.amountMinor, 0n);
   const paidTotal = member.obligations.reduce(
     (sum, item) => sum + item.allocations.reduce((allocated, row) => allocated + row.amountMinor, 0n),
@@ -47,7 +54,11 @@ export async function GET() {
   const duesStatus = dueTotal === 0n ? "Not configured" : paidTotal >= dueTotal ? "Up to date" : "Outstanding";
 
   const upcomingMeeting = await prisma.meeting.findFirst({
-    where: { status: { in: ["SCHEDULED", "OPEN"] }, startsAt: { gte: new Date() } },
+    where: {
+      status: { in: ["SCHEDULED", "OPEN"] },
+      startsAt: { gte: new Date() },
+      OR: [{ scope: "ASSOCIATION" }, { scope: "SET", graduatingSetId: member.graduatingSetId }],
+    },
     orderBy: { startsAt: "asc" },
     select: { title: true, startsAt: true, venue: true },
   });
@@ -55,13 +66,19 @@ export async function GET() {
   return NextResponse.json({
     member: {
       name: member.user.name,
+      email: member.user.email,
+      phone: member.phone,
+      dateOfBirth: member.dateOfBirth,
       membershipNumber: member.membershipNumber,
       status: member.status,
+      directoryVisible: member.directoryVisible,
+      directoryEmailVisible: member.directoryEmailVisible,
+      directoryPhoneVisible: member.directoryPhoneVisible,
       graduationYear: member.graduatingSet.graduationYear,
       joinedAt: member.joinedAt,
       meetingsAttended: member._count.attendance,
       credentialsEarned: member._count.credentials,
-      membershipCredentialReference: member.credentials[0]?.publicId ?? null,
+      membershipCredentialReference: membershipCredentialValid ? membershipCredential.publicId : null,
       duesStatus,
       dueTotalMinor: dueTotal.toString(),
       paidTotalMinor: paidTotal.toString(),

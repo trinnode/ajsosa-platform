@@ -46,6 +46,8 @@ export async function POST(request: Request) {
     const payment = await prisma.$transaction(async (tx) => {
       const destination = await tx.bankTransferDestination.findFirst({where:{id:parsed.data.destinationId,isActive:true}});
       if (!destination) throw new Error("BANK_DESTINATION_NOT_FOUND");
+      const existingReceipt = await tx.payment.findFirst({ where: { receiptObjectKey: parsed.data.receiptObjectKey }, select: { id: true } });
+      if (existingReceipt) throw new Error("RECEIPT_ALREADY_SUBMITTED");
       const obligation = await tx.duesObligation.findFirst({
         where: { id: parsed.data.obligationId, memberId: member.id },
         include: {
@@ -56,6 +58,7 @@ export async function POST(request: Request) {
         },
       });
       if (!obligation) throw new Error("OBLIGATION_NOT_FOUND");
+      if (destination.currency !== obligation.currency) throw new Error("BANK_DESTINATION_CURRENCY_MISMATCH");
       const allocated = obligation.allocations.reduce((sum,row)=>sum+row.amountMinor,0n);
       const outstanding = obligation.amountMinor-allocated;
       const amount = BigInt(parsed.data.amountMinor);
@@ -99,6 +102,8 @@ export async function POST(request: Request) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "PAYMENT_SUBMISSION_FAILED";
     if (code === "BANK_DESTINATION_NOT_FOUND") return NextResponse.json({ error: "The selected association bank destination is unavailable." }, { status: 400 });
+    if (code === "BANK_DESTINATION_CURRENCY_MISMATCH") return NextResponse.json({ error: "The selected bank destination cannot receive this payment currency." }, { status: 400 });
+    if (code === "RECEIPT_ALREADY_SUBMITTED") return NextResponse.json({ error: "This receipt has already been submitted for review." }, { status: 409 });
     if (code === "OBLIGATION_NOT_FOUND") return NextResponse.json({ error: "The selected payment obligation was not found." }, { status: 404 });
     if (code === "AMOUNT_EXCEEDS_OUTSTANDING") return NextResponse.json({ error: "The amount is greater than the outstanding balance." }, { status: 409 });
     if (code === "NO_OUTSTANDING_BALANCE") return NextResponse.json({ error: "This obligation has no outstanding balance." }, { status: 409 });

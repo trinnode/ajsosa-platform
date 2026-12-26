@@ -1,13 +1,25 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Award, CalendarDays, Check, CircleDollarSign, Fingerprint, GraduationCap, LayoutDashboard, LogOut, ShieldCheck, Users, Wallet } from "lucide-react";
+import { ArrowUpRight, Award, Bell, CalendarDays, Check, CircleDollarSign, Fingerprint, GraduationCap, LayoutDashboard, LogOut, ShieldCheck, Users, Vote, Wallet } from "lucide-react";
 import { CredentialQr } from "@/components/credentials/qr-code";
 import PaymentCentre from "@/components/member/payment-centre";
 import CredentialGallery from "@/components/member/credential-gallery";
+import MemberAnnouncements from "@/components/member/announcements";
+import ElectionCentre from "@/components/member/election-centre";
+import MyMembership from "@/components/member/my-membership";
+import CommunityDirectory from "@/components/member/community-directory";
+import MySet from "@/components/member/my-set";
+import MemberAttendance from "@/components/member/attendance";
 
 type MemberSummary = {
   name: string;
+  email: string;
+  phone: string | null;
+  dateOfBirth: string | null;
+  directoryVisible: boolean;
+  directoryEmailVisible: boolean;
+  directoryPhoneVisible: boolean;
   membershipNumber: string | null;
   status: string;
   graduationYear: number;
@@ -25,7 +37,7 @@ export default function Portal() {
   const [data,setData]=useState<DashboardData|null>(null);
   const [loading,setLoading]=useState(true);
   const [loadError,setLoadError]=useState("");
-  const links=[["Overview",LayoutDashboard],["My membership",Fingerprint],["Payments and dues",Wallet],["Meetings and attendance",CalendarDays],["My credentials",Award],["My set",GraduationCap],["Community directory",Users]] as const;
+  const links=[["Overview",LayoutDashboard],["My membership",Fingerprint],["Payments and dues",Wallet],["Meetings and attendance",CalendarDays],["My credentials",Award],["My set",GraduationCap],["Community directory",Users],["Announcements",Bell],["Elections",Vote]] as const;
 
   useEffect(()=>{
     let active=true;
@@ -57,7 +69,7 @@ export default function Portal() {
           <div className="member-stats"><article><span><CalendarDays size={17}/></span><small>MEETINGS ATTENDED</small><strong>{member.meetingsAttended}</strong><em>Recorded attendance</em></article><article><span><Award size={17}/></span><small>CREDENTIALS EARNED</small><strong>{member.credentialsEarned}</strong><em>Issued by AJSOSA</em></article><article><span><CircleDollarSign size={17}/></span><small>DUES STATUS</small><strong className="stat-word">{member.duesStatus}</strong><em>Based on verified allocations</em></article><article><span><Users size={17}/></span><small>GRADUATING SET</small><strong>{member.graduationYear}</strong><em>Your alumni community</em></article></div>
           <div className="member-lower-grid"><section className="workspace-panel"><div className="panel-heading"><div><span className="workspace-kicker">YOUR PARTICIPATION</span><h3>Recent attendance</h3></div><button onClick={()=>setTab("Meetings and attendance")}>View all <ArrowUpRight size={14}/></button></div>{member.recentAttendance.length?member.recentAttendance.map(record=><div className="activity-item" key={record.id}><span className="activity-check"><Check size={15}/></span><div><b>{record.title}</b><small>{formatDate(record.date)} · {record.scope.toLowerCase()}</small><small className="activity-ref">{record.credentialReference||"Attendance recorded"}</small></div><span className="activity-present">{record.status}</span></div>):<p className="workspace-empty">Your confirmed meeting and activity attendance will appear here.</p>}</section>
           <section className="workspace-panel next-panel"><span className="workspace-kicker">NEXT IN THE COMMUNITY</span>{data.upcomingMeeting?<><div className="next-date"><span>{new Date(data.upcomingMeeting.startsAt).toLocaleDateString("en-GB",{month:"short"}).toUpperCase()}</span><strong>{new Date(data.upcomingMeeting.startsAt).getDate()}</strong></div><h3>{data.upcomingMeeting.title}</h3><p>{data.upcomingMeeting.venue||"Meeting details will be shared by the organiser."}</p></>:<><div className="next-date"><CalendarDays size={35}/></div><h3>No upcoming meeting</h3><p>New association and set activities will appear here when published.</p></>}<button onClick={()=>setTab("Meetings and attendance")}>Explore meeting records <ArrowUpRight size={14}/></button></section></div>
-        </>:member&&tab==="Payments and dues"?<PaymentCentre/>:member&&tab==="My credentials"?<CredentialGallery/>:<section className="workspace-panel member-section-placeholder"><span className="workspace-kicker">AJSOSA MEMBER SERVICES</span><h3>{tab}</h3><p>This section is being connected to live association records. Your information will appear here as each service is released.</p><button className="member-return-button" onClick={()=>setTab("Overview")}>Return to overview <ArrowUpRight size={14}/></button></section>}
+        </>:member&&tab==="Payments and dues"?<PaymentCentre/>:member&&tab==="My credentials"?<CredentialGallery/>:member&&tab==="Announcements"?<MemberAnnouncements/>:member&&tab==="Elections"?<ElectionCentre/>:member&&tab==="My membership"?<MyMembership member={member}/>:member&&tab==="Community directory"?<CommunityDirectory/>:member&&tab==="My set"?<MySet/>:member&&tab==="Meetings and attendance"?<MemberAttendance/>:<section className="workspace-panel member-section-placeholder"><span className="workspace-kicker">AJSOSA MEMBER SERVICES</span><h3>{tab}</h3><p>This section is being connected to live association records. Your information will appear here as each service is released.</p><button className="member-return-button" onClick={()=>setTab("Overview")}>Return to overview <ArrowUpRight size={14}/></button></section>}
         <div className="workspace-footnote">Membership and financial status are sourced from association records. Contact the secretary if a record needs correction.</div>
       </div>
     </section>
