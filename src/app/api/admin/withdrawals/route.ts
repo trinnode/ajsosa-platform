@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { expirePendingWithdrawalApprovals } from "@/server/governance/expire-approvals";
 import { requirePermission } from "@/server/governance/permissions";
 
 const schema=z.object({
@@ -19,6 +20,7 @@ export async function GET(){
  if(!session)return NextResponse.json({error:"Authentication required"},{status:401});
  try{
   await requirePermission({userId:session.user.id,permission:"finance.withdrawals.manage"});
+  await expirePendingWithdrawalApprovals();
   const withdrawals=await prisma.withdrawalRequest.findMany({
    take:100,orderBy:{createdAt:"desc"},
    include:{approvalRequest:{include:{policy:true,decisions:{include:{approver:{select:{name:true}}}}}}},
