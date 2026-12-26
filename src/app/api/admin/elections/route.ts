@@ -17,8 +17,11 @@ const schema = z.object({
   endsAt: z.string().datetime(),
   minimumAttendance: z.number().int().min(0).max(1000).default(0),
   requireDuesCurrent: z.boolean().default(false),
+  allowOnlineVoting: z.boolean().default(true),
+  allowPhysicalVoting: z.boolean().default(false),
   offices: z.array(z.object({ title: z.string().trim().min(2).max(100) })).min(1).max(20),
 }).superRefine((value, ctx) => {
+  if (!value.allowOnlineVoting && !value.allowPhysicalVoting) ctx.addIssue({ code: "custom", path: ["allowOnlineVoting"], message: "Enable at least one voting method." });
   if (value.scopeType === "SET" && !value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "Choose the graduating set for this election." });
   if (value.scopeType === "ASSOCIATION" && value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "Association elections cannot be restricted to a graduating set." });
   if (new Date(value.endsAt) <= new Date(value.startsAt)) ctx.addIssue({ code: "custom", path: ["endsAt"], message: "Voting must end after it starts." });
@@ -51,7 +54,7 @@ export async function GET() {
       scopeType: election.scopeType, graduatingYear: election.graduatingSet?.graduationYear ?? null,
       status: election.status, nominationStartsAt: election.nominationStartsAt, nominationEndsAt: election.nominationEndsAt,
       startsAt: election.startsAt, endsAt: election.endsAt, minimumAttendance: election.minimumAttendance,
-      requireDuesCurrent: election.requireDuesCurrent, turnout: election._count.participations,
+      requireDuesCurrent: election.requireDuesCurrent, allowOnlineVoting: election.allowOnlineVoting, allowPhysicalVoting: election.allowPhysicalVoting, turnout: election._count.participations,
       offices: election.offices.map(office => ({
         id: office.id, title: office.title,
         candidates: office.candidates.map(candidate => ({
@@ -88,6 +91,7 @@ export async function POST(request: Request) {
           nominationEndsAt: data.nominationEndsAt ? new Date(data.nominationEndsAt) : null,
           startsAt: new Date(data.startsAt), endsAt: new Date(data.endsAt),
           minimumAttendance: data.minimumAttendance, requireDuesCurrent: data.requireDuesCurrent,
+          allowOnlineVoting: data.allowOnlineVoting, allowPhysicalVoting: data.allowPhysicalVoting,
           createdById: session.user.id,
           offices: { create: data.offices.map(office => ({ title: office.title, seats: 1 })) },
         },
