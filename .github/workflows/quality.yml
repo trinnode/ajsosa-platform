@@ -144,3 +144,5 @@ jobs:
         run: docker build --target migrator -t ajsosa-migrator:ci .
       - name: Build transactional email worker image
         run: docker build --target email-worker -t ajsosa-email-worker:ci .
+      - name: Smoke run the compiled maintenance worker against the CI database
+        run: docker run --rm --network host -e DATABASE_URL=postgresql://ajsosa:local_test_password@localhost:5432/ajsosa ajsosa-email-worker:ci
