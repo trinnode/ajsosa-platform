@@ -54,7 +54,7 @@ The health endpoint does not reveal secret values. Treat a 503 response as not r
 
 Back up PostgreSQL and the private object storage bucket independently. Encrypt backups, restrict access, retain multiple recovery points and test restoration to a separate environment before a production release. Redis is used for rate limiting and should use persistent storage, but it is not the system of record.
 
-Before applying a new migration, take a database backup. Apply migrations with `npm run db:deploy` or the Compose migration service. Do not use `prisma db push` against production.
+Before applying a new migration, take a database backup. Apply migrations with `npm run db:deploy` or the Compose migration service. Do not use `prisma db push` against production. If a database was previously created with `db push`, do not apply the initial migration blindly: compare its schema with the committed baseline, take a verified backup, then mark the initial migration as applied with `prisma migrate resolve --applied 20261226000000_initial` only after confirming that every object in the baseline already exists. For a fresh database, let `migrate deploy` create the schema normally.
 
 ## Release checklist
 
