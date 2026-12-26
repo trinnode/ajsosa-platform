@@ -19,7 +19,7 @@ export async function GET(){
    include:{meeting:{select:{id:true,title:true,description:true,scope:true,startsAt:true,endsAt:true,venue:true}},credential:{select:{publicId:true}}},
   }),
   prisma.meeting.findMany({
-   where:{AND:[{OR:[{scope:"ASSOCIATION"},{scope:"SET",graduatingSetId:member.graduatingSetId}]},{OR:[{status:"SCHEDULED",startsAt:{gte:now}},{status:"OPEN",OR:[{endsAt:null},{endsAt:{gte:now}}]}]}]},
+   where:{AND:[{OR:[{scope:"ASSOCIATION"},{scope:"SET",graduatingSetId:member.graduatingSetId}]},{OR:[{status:"SCHEDULED",startsAt:{gte:now}},{status:"OPEN",OR:[{endsAt:null},{endsAt:{gte:now}}]}]},{OR:[{attendanceClosesAt:null},{attendanceClosesAt:{gte:now}}]}]},
    orderBy:{startsAt:"asc"},take:20,
    select:{id:true,title:true,description:true,scope:true,startsAt:true,endsAt:true,attendanceOpensAt:true,attendanceClosesAt:true,venue:true,status:true},
   }),
