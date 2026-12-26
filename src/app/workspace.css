@@ -109,3 +109,23 @@
 .election-result-candidate>div>span{display:inline-flex;align-items:center;gap:5px;color:#927342;font-size:10px}
 .election-result-candidate>b{font-size:13px;white-space:nowrap}
 .election-result-candidate.winner{background:#fbf8f0}
+
+
+.election-create-form{grid-template-columns:1fr 1fr}
+.election-create-form label:nth-child(1),.election-create-form label:nth-child(4),.election-create-form label:nth-child(10),.election-create-form .election-dues-toggle{grid-column:1/-1}
+.election-create-form textarea{width:100%;border:1px solid #e4dce7;border-radius:12px;padding:11px 13px;background:#fff;color:#261b2e;font:inherit}
+.election-dues-toggle{display:flex!important;align-items:center;gap:10px}
+.election-admin-card{margin-top:16px;padding:22px;border:1px solid rgba(66,47,79,.12);border-radius:18px;background:#fffdf9}
+.election-admin-meta{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0;color:#82768a;font-size:11px}
+.election-admin-office{margin-top:15px;padding:15px;border:1px solid #eee7f0;border-radius:13px}
+.election-admin-office h4{margin:0 0 10px;font-family:Georgia,serif;font-size:18px;font-weight:400}
+.election-admin-office>small{color:#82768a}
+.election-admin-candidate{display:flex;justify-content:space-between;gap:15px;padding:10px 0;border-top:1px solid #eee7f0}
+.election-admin-candidate>div:first-child{display:grid;gap:4px}
+.election-admin-candidate strong{font-size:12px}
+.election-admin-candidate span{font-size:9px;letter-spacing:.1em;color:#8d6b42}
+.election-admin-candidate p{margin:0;color:#766a7e;font-size:11px;white-space:pre-wrap}
+.election-admin-candidate>div:last-child{display:flex;gap:7px}
+.election-admin-candidate button,.election-admin-actions button,.election-admin-actions a{display:inline-flex;align-items:center;gap:6px;border:1px solid #e7dfe9;border-radius:9px;background:#fff;padding:8px 10px;color:#4d3d56;font-size:11px;text-decoration:none}
+.election-admin-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:760px){.election-create-form{grid-template-columns:1fr}.election-create-form label,.election-create-form .election-dues-toggle{grid-column:1}.election-admin-candidate{flex-direction:column}.election-admin-candidate>div:last-child{justify-content:flex-start}}
