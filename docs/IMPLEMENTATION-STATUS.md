@@ -47,11 +47,11 @@ This document separates implemented workflows from release requirements and prod
 - **Live provider validation:** configure a real Paystack account, deploy the webhook endpoint, verify provider reconciliation and complete staging payment tests.
 - **Payout execution:** no bank payout is performed after withdrawal approval. Provider transfer initiation, idempotency, webhook settlement, ledger posting and failure reconciliation remain disabled.
 - **Credential operations:** generate production Ed25519 keys in a secret manager, rehearse rotation and recovery, and test revocation and key retention independently.
-- **Receipt storage:** run real S3 upload, download, CORS and access isolation tests; add malware scanning and content signature inspection before accepting high risk documents.
+- **Receipt storage and malware operations:** ClamAV scanning, MIME/signature validation, private staging, quarantine and fail-closed upload handling are implemented. Still run real S3 upload/download, CORS, least-privilege access-isolation, bucket-versioning and restore tests in staging.
 - **Email operations:** configure production SMTP, verify delivery and bounce handling, and implement outbound email notification delivery for announcements, meeting reminders, payment receipts and approval requests. The in app notification centre is implemented.
 - **Membership documents:** server generated PDF files, bulk printing and downloadable archive packages. Members can currently print the authenticated A4 certificate page to PDF from their browser.
 
-- **Committee and event management:** committee records, committee membership, event records and scoped meeting eligibility.
+- **Committee management:** committee records, committee membership and scoped meeting eligibility remain unimplemented. Association and graduating-set event publishing, registration and officer operations are implemented.
 - **Governance:** election rules and policy editor, nomination appeal flow, independent observer workflow and formal results certification.
 - **Additional association services:** welfare cases, mentorship, volunteering, projects and alumni opportunities.
 - **Reporting:** PDF layouts, field selection, large asynchronous exports and scheduled reports.
