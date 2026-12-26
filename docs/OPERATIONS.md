@@ -42,7 +42,7 @@ For Vercel, add these server-side environment variables to the project's Product
 - `ADMIN_PASSWORD`: administrator password (12–128 characters).
 - `ADMIN_NAME` (optional): display name shown in the portal.
 
-Set the Vercel Build Command to `npm run db:generate && npm run db:deploy && npm run admin:bootstrap && npm run build`. The bootstrap is safe to rerun during deployments.
+Set the Vercel Build Command to `npm run vercel-build`. The build script always generates Prisma Client, but runs migrations and administrator bootstrap only when `VERCEL_ENV=production`. Preview deployments therefore cannot migrate or bootstrap against the production database.
 
 The database migration step runs before the bootstrap. On every deployment, the bootstrap checks the configured password using Better Auth's password verifier. If it is unchanged, it leaves the credential and active sessions alone. If it has changed, it stores a fresh Better Auth password hash and revokes that administrator's existing sessions. If the email changes, it creates/updates the newly configured account and revokes the prior bootstrap administrator's system-admin assignment and sessions. Other manually assigned administrators are not changed.
 
