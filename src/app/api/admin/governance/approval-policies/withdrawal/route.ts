@@ -40,7 +40,7 @@ export async function PUT(request:Request){
   await requirePermission({userId:session.user.id,permission:"governance.manage"});
   const data=parsed.data;
   const existing=await prisma.approvalPolicy.findFirst({where:{actionKey:"WITHDRAWAL",scope:"ASSOCIATION",isActive:true},orderBy:{version:"desc"}});
-  const validPositions=await prisma.associationPosition.findMany({where:{code:{in:data.allowedPositionCodes},isActive:true,scope:"ASSOCIATION"},select:{code:true}});
+  const validPositions=await prisma.associationPosition.findMany({where:{code:{in:data.allowedPositionCodes},isActive:true,scope:"ASSOCIATION",permissions:{some:{permission:{key:"finance.withdrawals.approve"}}}},select:{code:true}});
   if(validPositions.length!==new Set(data.allowedPositionCodes).size)return NextResponse.json({error:"One or more selected executive positions are unavailable."},{status:400});
   const policy=await prisma.$transaction(async tx=>{
    if(existing)await tx.approvalPolicy.update({where:{id:existing.id},data:{isActive:false}});
