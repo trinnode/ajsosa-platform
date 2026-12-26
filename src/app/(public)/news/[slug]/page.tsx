@@ -20,7 +20,7 @@ export default async function AnnouncementPage({ params }: { params: Promise<{ s
   if (!announcement) notFound();
   const media = Array.isArray(announcement.media) ? await Promise.all(announcement.media.map(async item => {
     if (!item || typeof item !== "object" || !("objectKey" in item) || typeof item.objectKey !== "string" || !("name" in item) || typeof item.name !== "string" || !("contentType" in item) || typeof item.contentType !== "string") return null;
-    try { return { name: item.name, contentType: item.contentType, url: await createPrivateDownloadUrl(item.objectKey) }; } catch { return null; }
+    try { return { name: item.name, contentType: item.contentType, url: await createPrivateDownloadUrl(item.objectKey, 900) }; } catch { return null; }
   })) : [];
 
   return <main className="simple-page news-detail">
