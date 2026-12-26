@@ -63,12 +63,12 @@ export async function createNotifications(
   // Existing deduplicated notifications must never be replayed as stale email.
   const notifications = await tx.notification.findMany({
     where: { dedupeKey: { in: dedupeKeys }, createdAt },
-    include: { user: { select: { email: true, emailVerified: true } } },
+    include: { user: { select: { email: true, emailVerified: true, emailNotificationsEnabled: true } } },
   });
   const email = notificationEmail(title, body, href);
   await tx.emailDelivery.createMany({
     data: notifications
-      .filter(notification => notification.user.emailVerified)
+      .filter(notification => notification.user.emailVerified && notification.user.emailNotificationsEnabled)
       .map(notification => ({
         notificationId: notification.id,
         userId: notification.userId,
