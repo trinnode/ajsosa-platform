@@ -55,8 +55,8 @@ This document separates implemented workflows from release requirements and prod
 - **Governance:** election rules and policy editor, nomination appeal flow, independent observer workflow and formal results certification.
 - **Additional association services:** welfare cases, mentorship, volunteering, projects and alumni opportunities.
 - **Reporting:** PDF layouts, field selection, large asynchronous exports and scheduled reports.
-- **Testing:** browser based end to end tests for all critical member, officer, payment, attendance, credential, election and governance journeys; accessibility, mobile performance and penetration testing.
-- **Operations:** production hosting, domain and TLS, monitored logs and alerts, database and object storage backups, tested restore, incident drills and rollback.
+- **Testing:** CI now includes Playwright browser acceptance for public home/news/events/login, keyboard focus, mobile/desktop overflow and unauthenticated portal redirects. Authenticated officer/member, payment, attendance, credential, election and governance journeys still require synthetic-account staging tests, plus accessibility, mobile performance and penetration testing.
+- **Operations:** structured request-error logging and separate liveness/readiness probes are implemented. Still configure central log retention/alerts, production hosting, domain and TLS, database and object-storage backups, tested restore, incident drills and rollback.
 - **Privacy and legal:** retention schedule, consent and privacy notices, data export and deletion processes, and Nigeria Data Protection Act compliance review.
 
 ## Release rule
