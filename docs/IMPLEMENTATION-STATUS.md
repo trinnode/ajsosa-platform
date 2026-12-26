@@ -32,7 +32,8 @@ This document separates implemented workflows from release requirements and prod
 - Graduating set administration with registration activation and archive controls.
 - Member portal pages for personal membership records, full attendance history and meeting code check in, graduating set activity, and the alumni directory.
 - Opt in member directory with separate consent for profile, email and phone visibility. Directory results are restricted to active members and private contact details are only returned when the member explicitly enables them.
-- Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, online voting, supervised physical ballot intake, separate turnout counts, result aggregation and automatic voting window closure.
+- Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, online voting, supervised physical ballot intake, separate turnout counts, result aggregation and atomic expiry closure through the private maintenance worker. Candidate recusal is rechecked inside serializable administration and physical-ballot transactions. Public result reads are read-only.
+- An internal election threat-model and independent-review preparation document records the ballot privacy trust model, physical ballot custody limitations and mandatory pre-election verification matrix. Independent sign-off remains mandatory before official use.
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
 - Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
 - Configurable member registration fields with type, required, options and ordering controls; applicant answers are validated server side and visible only in the member and authorised administration views.
