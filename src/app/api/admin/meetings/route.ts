@@ -109,7 +109,7 @@ export async function POST(request:Request) {
       await createNotifications(tx, recipients.map(member => member.userId), {
         type: "MEETING",
         title: "Meeting scheduled: " + created.title,
-        body: "A new meeting is scheduled for " + created.startsAt.toLocaleString("en-GB") + (data.venue ? " at " + data.venue : "") + ".",
+        body: "A new meeting is scheduled for " + new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(created.startsAt) + (data.venue ? " at " + data.venue : "") + ".",
         href: "/portal",
         dedupeKey: "meeting:" + created.id,
       });
