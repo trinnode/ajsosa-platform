@@ -20,7 +20,7 @@ import ElectionManagement from "@/components/admin/election-management";
 import RegistrationFormManagement from "@/components/admin/registration-form-management";
 
 type ModuleKey = "members" | "registration" | "sets" | "meetings" | "credentials" | "finance" | "withdrawals" | "elections" | "announcements" | "reports" | "governance";
-type Capability = { user: { name: string; email: string }; positions: { name: string; code: string; scope: string }[]; modules: Record<ModuleKey, boolean> };
+type Capability = { user: { name: string; email: string }; positions: { name: string; code: string; scope: string }[]; modules: Record<ModuleKey, boolean>; permissions: Record<string, boolean> };
 
 const links = [
   { name: "Members", key: "members", icon: Users },
@@ -86,7 +86,7 @@ export default function Admin() {
       <div className="workspace-content">
         {!permitted ? <section className="workspace-panel" role="alert"><ShieldAlert/><h3>This module is not assigned to your active appointment.</h3><p>Only modules covered by your current association or graduating-set permissions are shown here.</p></section>
         : active === "Overview" ? <AdminOverview onNavigate={setActive}/>
-        : active === "Members" ? <MemberManagement/>
+        : active === "Members" ? <MemberManagement canManage={Boolean(capability.permissions["members.manage"])}/>
         : active === "Registration form" ? <RegistrationFormManagement/>
         : active === "Graduating sets" ? <SetManagement/>
         : active === "Credentials" ? <CredentialManagement/>
