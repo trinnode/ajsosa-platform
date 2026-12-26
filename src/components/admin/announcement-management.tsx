@@ -168,16 +168,13 @@ export default function AnnouncementManagement() {
     setStatus("ARCHIVED");
     setBusy(true);
     try {
-      const uploadedMedia = await uploadMedia();
-      const media = [...existingMedia, ...uploadedMedia];
-      if (media.length > 8) throw new Error("An announcement can contain up to 8 attachments.");
       const response = await fetch("/api/admin/announcements", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: item.id, title: item.title, slug: item.slug, summary: item.summary || undefined,
           content: item.content, audience: item.audience, graduatingSetId: item.graduatingSetId || undefined,
-          status: "ARCHIVED", media: item.media || [], media: item.media || [],
+          status: "ARCHIVED", media: item.media || [],
         }),
       });
       const result = await response.json();
