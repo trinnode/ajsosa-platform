@@ -59,7 +59,7 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (section: st
     ...(can["members.read"] || can["members.manage"] ? [{ label: "REGISTERED MEMBERS", value: metrics?.registeredMembers, note: metrics?.awaitingReview === null ? "Member records" : `${metrics?.awaitingReview ?? 0} awaiting review`, icon: Users }] : []),
     ...(can["meetings.manage"] || can["meetings.attendance.manage"] ? [{ label: "ATTENDANCE RECORDS", value: metrics?.attendanceRecords, note: "Confirmed check-ins", icon: CalendarDays }] : []),
     ...(can["finance.read"] || can["finance.manage"] || can["finance.payments.verify"] ? [{ label: "VERIFIED PAYMENTS", value: money, note: metrics?.verifiedPaymentCount === null ? "Verified transactions" : `${metrics?.verifiedPaymentCount ?? 0} verified transactions`, icon: Wallet }] : []),
-    ...(can["finance.withdrawals.manage"] || can["finance.withdrawals.approve"] || can["governance.manage"] ? [{ label: "PENDING APPROVALS", value: metrics?.pendingApprovals, note: metrics?.pendingPayments === null ? "Awaiting authorised review" : `${metrics?.pendingPayments ?? 0} payments pending`, icon: ClipboardCheck }] : []),
+    ...(metrics?.pendingApprovals !== null && (can["finance.withdrawals.manage"] || can["finance.withdrawals.approve"] || can["governance.manage"]) ? [{ label: "PENDING APPROVALS", value: metrics?.pendingApprovals, note: metrics?.pendingPayments === null ? "Awaiting authorised review" : `${metrics?.pendingPayments ?? 0} payments pending`, icon: ClipboardCheck }] : []),
   ];
 
   const actions = [
