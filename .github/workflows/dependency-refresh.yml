@@ -3,7 +3,7 @@ name: Refresh dependencies on Node.js 24
 on:
   push:
     branches:
-      - chore/node24-vercel-dependencies
+      - chore/node26-latest-dependencies
 
 permissions:
   contents: write
@@ -85,9 +85,9 @@ jobs:
             --title "chore: use Vercel-supported Node.js 24 and refresh dependencies" \
             --body "## Runtime and dependency refresh
 
-          - Move CI, Docker and Render images to patched Node.js 24 LTS.
+          - Move CI and Docker builds to the Node.js 24 LTS runtime supported by Vercel.
           - Update all direct npm dependencies and development dependencies to the latest stable releases available at run time.
-          - Regenerate package-lock.json with Node.js 26's bundled npm.
+          - Regenerate package-lock.json with Node.js 24's bundled npm.
           - Run npm audit, Prisma validation/generation, TypeScript checks, unit tests, lint and a production build.
 
           Please review any major-version migration notes and run the full PostgreSQL/browser/Docker CI before merging." \
