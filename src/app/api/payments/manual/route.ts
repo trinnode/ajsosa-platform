@@ -29,9 +29,10 @@ export async function POST(request: Request) {
 
   const member = await prisma.memberProfile.findUnique({
     where: { userId: session.user.id },
-    select: { id: true },
+    select: { id: true, status: true },
   });
   if (!member) return NextResponse.json({ error: "Complete your membership application first." }, { status: 404 });
+  if (member.status !== "ACTIVE") return NextResponse.json({ error: "An approved active membership is required to submit a payment." }, { status: 403 });
 
   const expectedPrefix = `staging/receipts/${member.id}/`;
   if (!parsed.data.receiptObjectKey.startsWith(expectedPrefix)) {
