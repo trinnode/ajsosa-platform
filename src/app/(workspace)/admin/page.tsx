@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Award, Banknote, Bell, CalendarDays, ClipboardEdit, ClipboardList, Fingerprint, LayoutDashboard, LogOut, Settings2, Users, Vote, Wallet } from "lucide-react";
+import { Award, Banknote, Bell, CalendarDays, ClipboardList, Fingerprint, LayoutDashboard, LogOut, Settings2, Users, Vote, Wallet } from "lucide-react";
 import AdminOverview from "@/components/admin/admin-overview";
 import MemberManagement from "@/components/admin/member-management";
 import MeetingManagement from "@/components/admin/meeting-management";
@@ -17,7 +17,7 @@ import RegistrationFormManagement from "@/components/admin/registration-form-man
 
 export default function Admin() {
   const [active,setActive]=useState("Overview");
-  const links=[["Overview",LayoutDashboard],["Members",Users],["Registration form",ClipboardEdit],["Graduating sets",Fingerprint],["Meetings and attendance",CalendarDays],["Credentials",Award],["Finance and dues",Wallet],["Withdrawals",Banknote],["Elections",Vote],["Announcements",Bell],["Reports and exports",ClipboardList],["Governance settings",Settings2]] as const;
+  const links=[["Overview",LayoutDashboard],["Members",Users],["Registration form",ClipboardList],["Graduating sets",Fingerprint],["Meetings and attendance",CalendarDays],["Credentials",Award],["Finance and dues",Wallet],["Withdrawals",Banknote],["Elections",Vote],["Announcements",Bell],["Reports and exports",ClipboardList],["Governance settings",Settings2]] as const;
   return <main className="workspace admin-workspace">
     <aside className="workspace-side">
       <Link href="/" className="workspace-brand"><span className="workspace-brand-mark">A</span><span>AJSOSA<small>ADMINISTRATION</small></span></Link>
