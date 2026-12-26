@@ -36,6 +36,7 @@ export async function POST(request:Request,context:{params:Promise<{electionId:s
 
  const member=await prisma.memberProfile.findUnique({where:{membershipNumber:parsed.data.membershipNumber},select:{id:true}});
  if(!member)return NextResponse.json({error:"No member was found with that membership number."},{status:404});
+ if(actorMember&&actorMember.id===member.id)return NextResponse.json({error:"An election officer cannot record their own physical ballot. Ask another authorised officer to supervise it."},{status:403});
  try{
   const result=await prisma.$transaction(async tx=>{
    const current=await tx.election.findUnique({where:{id:electionId},include:{offices:{select:{id:true,title:true}}}});
