@@ -35,6 +35,6 @@ test("membership lifecycle does not permit issuing a new active state from a pen
 
 test("ClamAV accepts clean content and detects the EICAR test signature", { skip: !process.env.CLAMD_HOST }, async () => {
   assert.equal(await scanBufferWithClamAv(Buffer.from("AJSOSA clean content scanner test")), "CLEAN");
-  const eicar = "X5O!P%@AP[4\\\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
+  const eicar = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
   assert.equal(await scanBufferWithClamAv(Buffer.from(eicar)), "INFECTED");
 });
