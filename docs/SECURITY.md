@@ -56,9 +56,9 @@ openssl pkey -in ajsosa-credential-private.pem -pubout -outform DER | base64 -w0
 
 Set the first encoded value as `CREDENTIAL_PRIVATE_KEY_BASE64`, the second as `CREDENTIAL_PUBLIC_KEY_BASE64`, and set a unique `CREDENTIAL_SIGNING_KEY_ID`. Retain old public keys in `CREDENTIAL_PUBLIC_KEYS_JSON` during rotation so previously issued credentials remain verifiable. Never commit the PEM files or encoded private key.
 
-## First administrator
+## First administrator and credential rotation
 
-Create and verify the intended officer account first. Set `INITIAL_ADMIN_EMAIL` temporarily, run `npm run db:seed` or the documented Compose bootstrap command, confirm the officer can access the administration workspace, then remove the bootstrap email from the runtime environment. The bootstrap script is not a recurring role management mechanism.
+The deployment bootstrap accepts `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optional `ADMIN_NAME` as server-only environment variables. It creates the configured account when absent, uses Better Auth's own scrypt password hashing, and assigns the System Administrator position. On later deployments it compares the supplied password with the stored credential; only a changed password is re-hashed and saved, and all existing sessions for that account are revoked. A changed bootstrap email replaces the previous bootstrap account's system-admin assignment and revokes its sessions. Never expose these variables to client-side code or logs. Restrict their use to the production deployment environment.
 
 ## Abuse controls
 
