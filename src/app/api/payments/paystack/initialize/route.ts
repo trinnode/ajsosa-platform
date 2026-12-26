@@ -96,10 +96,14 @@ export async function POST(request:Request){
 
  if(!providerResponse.ok||!providerData.status){
   if(providerResponse.status>=500)return NextResponse.json({error:"The provider is temporarily unavailable. This payment remains pending while the provider response is reconciled.",reference},{status:503});
-  await markInitialisationFailed(payment.id,reference,session.user.id,providerData.message||"Provider rejected initialisation.").catch(()=>undefined);
+  try{await markInitialisationFailed(payment.id,reference,session.user.id,providerData.message||"Provider rejected initialisation.");}
+  catch{return NextResponse.json({error:"The provider rejected the request, but the local payment state could not be updated. Contact finance before retrying.",reference},{status:503});}
   return NextResponse.json({error:"The payment provider rejected this transaction. The reserved amount has been released.",reference},{status:502});
  }
 
+ if(providerData.data?.reference!==reference){
+  return NextResponse.json({error:"The provider reference did not match the payment record. This payment remains pending for reconciliation.",reference},{status:502});
+ }
  const authorizationUrl=providerData.data?.authorization_url;
  if(!authorizationUrl){
   return NextResponse.json({error:"The provider response did not include a checkout link. This payment remains pending and requires reconciliation.",reference},{status:502});
