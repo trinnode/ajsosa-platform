@@ -24,7 +24,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       clamav:
-        image: clamav/clamav:stable
+        image: clamav/clamav:1.5
         ports:
           - 3310:3310
         options: >-
