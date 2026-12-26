@@ -52,10 +52,14 @@ const ADMIN_WORKSPACE_PERMISSIONS = [
 export async function hasAdminWorkspaceAccess(userId: string): Promise<boolean> {
   if (await hasPermission({ userId, permission: "admin.access" })) return true;
   const now = new Date();
-  const scoped = await prisma.positionAssignment.findFirst({
+  const assigned = await prisma.positionAssignment.findFirst({
     where: {
-      userId, scopeType: "SET", revokedAt: null, startsAt: { lte: now },
+      userId, revokedAt: null, startsAt: { lte: now },
       AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
+      OR: [
+        { scopeType: "ASSOCIATION", scopeId: null },
+        { scopeType: "SET", scopeId: { not: null } },
+      ],
       position: {
         isActive: true,
         permissions: { some: { permission: { key: { in: ADMIN_WORKSPACE_PERMISSIONS } } } },
@@ -63,7 +67,7 @@ export async function hasAdminWorkspaceAccess(userId: string): Promise<boolean> 
     },
     select: { id: true },
   });
-  return Boolean(scoped);
+  return Boolean(assigned);
 }
 
 export async function hasPermissionInAnyScope(userId: string, permission: string): Promise<boolean> {
