@@ -30,6 +30,8 @@ This document separates implemented workflows from release requirements and prod
 - Announcement drafting, publishing, archiving and audience targeting for public, members and graduating sets.
 - Public announcement pages and a member announcement feed.
 - Graduating set administration with registration activation and archive controls.
+- Member portal pages for personal membership records, full attendance history and meeting code check in, graduating set activity, and the alumni directory.
+- Opt in member directory with separate consent for profile, email and phone visibility. Directory results are restricted to active members and private contact details are only returned when the member explicitly enables them.
 - Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, result aggregation and automatic voting window closure.
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
 - Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
@@ -45,7 +47,7 @@ This document separates implemented workflows from release requirements and prod
 - **Receipt storage:** run real S3 upload, download, CORS and access isolation tests; add malware scanning and content signature inspection before accepting high risk documents.
 - **Email operations:** configure production SMTP, verify delivery and bounce handling, and implement notification dispatch for announcements, meeting reminders, payment receipts and approval requests.
 - **Membership documents:** server generated PDF files, bulk printing and downloadable archive packages. Members can currently print the authenticated A4 certificate page to PDF from their browser.
-- **Member directory:** privacy preferences, verified contact sharing, set level directory access and member search.
+
 - **Committee and event management:** committee records, committee membership, event records and scoped meeting eligibility.
 - **Governance:** election rules and policy editor, nomination appeal flow, independent observer workflow and formal results certification.
 - **Additional association services:** welfare cases, mentorship, volunteering, projects and alumni opportunities.
