@@ -15,7 +15,7 @@ type Announcement = {
   graduatingSetId: string | null;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   publishedAt: string | null;
-  updatedAt: string;
+  updatedAt: string;\n  expiresAt: string | null;
 };
 
 function slugify(value: string) {
@@ -30,7 +30,7 @@ export default function AnnouncementManagement() {
   const [slug, setSlug] = useState("");
   const [summary, setSummary] = useState("");
   const [content, setContent] = useState("");
-  const [audience, setAudience] = useState<"PUBLIC" | "MEMBERS" | "SET">("MEMBERS");
+  const [audience, setAudience] = useState<"PUBLIC" | "MEMBERS" | "SET">("MEMBERS");\n  const [canManageAssociation, setCanManageAssociation] = useState(false);\n  const [expiresAt, setExpiresAt] = useState("");
   const [graduatingSetId, setGraduatingSetId] = useState("");
   const [status, setStatus] = useState<"DRAFT" | "PUBLISHED" | "ARCHIVED">("DRAFT");
   const [loading, setLoading] = useState(true);
@@ -128,7 +128,7 @@ export default function AnnouncementManagement() {
         body: JSON.stringify({
           id: item.id, title: item.title, slug: item.slug, summary: item.summary || undefined,
           content: item.content, audience: item.audience, graduatingSetId: item.graduatingSetId || undefined,
-          status: "ARCHIVED",
+          status: "ARCHIVED", expiresAt: item.expiresAt ?? undefined,
         }),
       });
       const result = await response.json();
@@ -154,10 +154,10 @@ export default function AnnouncementManagement() {
         <label>Title<input required minLength={4} maxLength={160} value={title} onChange={event => { setTitle(event.target.value); if (!editingId) setSlug(slugify(event.target.value)); }} /></label>
         <label>Public URL slug<input required minLength={3} maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={event => setSlug(slugify(event.target.value))} /></label>
         <label>Short summary<input maxLength={280} value={summary} onChange={event => setSummary(event.target.value)} placeholder="A short introduction for the announcement list" /></label>
-        <label>Audience<select value={audience} onChange={event => setAudience(event.target.value as typeof audience)}><option value="PUBLIC">Everyone, including the public</option><option value="MEMBERS">Verified members</option><option value="SET">One graduating set</option></select></label>
+        {canManageAssociation ? <label>Audience<select value={audience} onChange={event => setAudience(event.target.value as typeof audience)}><option value="PUBLIC">Everyone, including the public</option><option value="MEMBERS">Verified members</option><option value="SET">One graduating set</option></select></label> : <label>Audience<input value="Graduating set only" readOnly aria-readonly="true"/></label>}
         {audience === "SET" && <label>Graduating set<select required value={graduatingSetId} onChange={event => setGraduatingSetId(event.target.value)}><option value="">Choose a set</option>{sets.map(set => <option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select></label>}
         <label>Announcement content<textarea required minLength={20} maxLength={20000} rows={8} value={content} onChange={event => setContent(event.target.value)} placeholder="Write the full official notice. Plain text is supported." /></label>
-        <label>Publication state<select value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="DRAFT">Save as draft</option><option value="PUBLISHED">Publish now</option><option value="ARCHIVED">Archive</option></select></label>
+        <label>Optional expiry date<input type="datetime-local" value={expiresAt} min={new Date(Date.now() + 60000).toISOString().slice(0,16)} onChange={event => setExpiresAt(event.target.value)}/></label>\n        <label>Publication state<select value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="DRAFT">Save as draft</option><option value="PUBLISHED">Publish now</option><option value="ARCHIVED">Archive</option></select></label>
         <div className="announcement-form-actions"><button className="button button-dark" disabled={busy}><Send size={15}/>{busy ? "Saving…" : status === "PUBLISHED" ? "Publish announcement" : "Save announcement"}</button>{editingId && <button type="button" className="member-return-button" onClick={reset}>Cancel edit</button>}</div>
       </form>
     </section>
