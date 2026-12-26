@@ -61,3 +61,16 @@ export async function hasAnyPermission(input: {
   });
   return Boolean(assignment);
 }
+
+
+export async function requireAnyPermission(input: {
+  userId: string;
+  permissions: string[];
+  scopeType?: string;
+  scopeId?: string | null;
+}) {
+  for (const permission of input.permissions) {
+    if (await hasPermission({ userId: input.userId, permission, scopeType: input.scopeType, scopeId: input.scopeId })) return;
+  }
+  throw new Error("FORBIDDEN");
+}
