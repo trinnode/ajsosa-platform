@@ -80,8 +80,11 @@ export async function GET() {
       permissions: {
         admin: isAdmin,
         members: canMembers,
+        manageMembers: hasAssociation("members.manage"),
         finance: canFinance,
+        manageFinance: hasAssociation("finance.manage") || hasAssociation("dues.manage") || hasAssociation("finance.payments.verify"),
         meetings: canMeetings,
+        manageMeetings: hasAssociation("meetings.manage"),
         announcements: canAnnouncements,
         withdrawals: canWithdrawals,
         reports: canReports,
