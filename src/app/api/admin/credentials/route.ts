@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
+import { verifyCredential, type JsonValue } from "@/server/credentials/signing";
 
 const querySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -41,12 +42,16 @@ export async function GET(request: Request) {
         attendance: { include: { meeting: { select: { title: true, startsAt: true } } } },
       },
     });
-    return NextResponse.json({ credentials: credentials.map((credential) => ({
+    return NextResponse.json({ credentials: credentials.map((credential) => {
+      let signatureValid = false;
+      try { signatureValid = verifyCredential(credential.payload as JsonValue, credential.signature, credential.signingKeyId); } catch { signatureValid = false; }
+      return ({
       id: credential.id,
       publicId: credential.publicId,
       type: credential.type,
       issuedAt: credential.issuedAt,
       revokedAt: credential.revokedAt,
+      signatureValid,
       revocationNote: credential.revocationNote,
       member: {
         name: credential.member.user.name,
@@ -59,7 +64,7 @@ export async function GET(request: Request) {
         meetingTitle: credential.attendance.meeting.title,
         meetingDate: credential.attendance.meeting.startsAt,
       } : null,
-    })) });
+    }); }) });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") return NextResponse.json({ error: "You do not have permission to manage credentials." }, { status: 403 });
     return NextResponse.json({ error: "Credential records could not be loaded." }, { status: 500 });
