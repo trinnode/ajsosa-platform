@@ -10,7 +10,7 @@ export async function settlePaystackPayment(input:{
   const payment=await tx.payment.findUnique({where:{providerReference:input.reference},include:{allocations:true}});
   if(!payment)throw new Error("PAYMENT_NOT_FOUND");
   if(payment.status==="VERIFIED")return {alreadySettled:true};
-  if(payment.status!=="PENDING"||payment.method!=="PAYSTACK")throw new Error("PAYMENT_NOT_PENDING");
+  if(payment.status!=="PENDING"||payment.method!=="PAYSTACK"||payment.provider!=="PAYSTACK")throw new Error("PAYMENT_NOT_PENDING");
   if(payment.amountMinor!==input.amountMinor||payment.currency!==input.currency)throw new Error("PROVIDER_AMOUNT_MISMATCH");
   const allocated=payment.allocations.reduce((sum,row)=>sum+row.amountMinor,0n);
   if(allocated!==payment.amountMinor)throw new Error("PAYMENT_ALLOCATION_MISMATCH");
