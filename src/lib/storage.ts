@@ -208,7 +208,7 @@ export async function checkMalwareScanner(): Promise<boolean> {
       resolve(healthy);
     };
     const timer = setTimeout(() => finish(false), 2500);
-    socket.once("connect", () => socket.write(Buffer.from("zPING\\0", "binary")));
+    socket.once("connect", () => socket.write(Buffer.from("zPING\0", "binary")));
     socket.on("data", chunk => {
       response += chunk.toString("utf8");
       if (response.includes("\\0")) finish(response.replace(/\\0/g, "").trim() === "PONG");
