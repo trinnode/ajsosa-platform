@@ -11,3 +11,20 @@
 .ajsosa-dialog-form select,.ajsosa-dialog-form textarea{width:100%;border:1px solid #e4dce7;border-radius:12px;background:#fff;padding:12px 14px;color:#261b2e;font:inherit;letter-spacing:normal}
 .ajsosa-dialog-form textarea{resize:vertical;line-height:1.5}
 .ajsosa-dialog-form .button{justify-self:start;min-height:46px}
+
+
+.set-management{display:grid;gap:22px}
+.set-create-form{grid-template-columns:1fr 1.5fr auto;align-items:end}
+.set-list{display:grid;gap:12px}
+.set-card{display:grid;grid-template-columns:150px minmax(0,1fr) auto;align-items:center;gap:22px;padding:22px 24px;border:1px solid rgba(66,47,79,.1);border-radius:18px;background:#fffdf9}
+.set-card-year{display:grid;gap:5px;border-right:1px solid #ece5ee}
+.set-card-year span{font-size:9px;letter-spacing:.16em;color:#8b7c91}
+.set-card-year strong{font-family:Georgia,serif;font-size:30px;font-weight:400;color:#2b1d36}
+.set-card-main h3{margin:0 0 9px;font-family:Georgia,serif;font-size:20px;font-weight:400}
+.set-card-main>div{display:flex;flex-wrap:wrap;gap:16px;color:#82768a;font-size:12px}
+.set-card-main>div span{display:inline-flex;align-items:center;gap:6px}
+.set-card-actions{display:grid;justify-items:end;gap:10px}
+.set-card-actions>span{font-size:9px;letter-spacing:.1em;font-weight:700}
+.set-active{color:#287653}.set-inactive{color:#8d6b42}
+.set-card-actions button{display:inline-flex;align-items:center;gap:7px;border:1px solid #e7dfe9;border-radius:10px;background:#fff;padding:9px 12px;color:#4d3d56;font-size:12px}
+@media(max-width:760px){.set-create-form{grid-template-columns:1fr}.set-card{grid-template-columns:1fr;gap:12px}.set-card-year{border-right:0;border-bottom:1px solid #ece5ee;padding-bottom:12px}.set-card-actions{display:flex;justify-content:space-between;justify-items:initial}}
