@@ -13,7 +13,7 @@ test("public journeys render and remain usable on mobile", async () => {
 
     const home = await page.goto(base, { waitUntil: "domcontentloaded" });
     assert.equal(home?.status(), 200);
-    assert.match(await page.locator("body").innerText(), /AJSOSA/i);
+    assert.match(await page.locator("body").innerText(), /MAKING ROOM FOR EVERY STORY/i);
     assert.ok(await page.locator("a[href]").count() > 0, "homepage should expose navigable links");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, "mobile homepage must not overflow horizontally");
