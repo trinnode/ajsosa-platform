@@ -33,6 +33,8 @@ export default function ElectionManagement() {
   const [minimumAttendance, setMinimumAttendance] = useState("0");
   const [requireDuesCurrent, setRequireDuesCurrent] = useState(false);
   const [officeTitles, setOfficeTitles] = useState("President\nVice President\nSecretary\nTreasurer");
+  const [physicalMembers, setPhysicalMembers] = useState<Record<string, string>>({});
+  const [physicalSelections, setPhysicalSelections] = useState<Record<string, Record<string, string>>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -103,6 +105,26 @@ export default function ElectionManagement() {
     }
   }
 
+  async function recordPhysical(event: FormEvent<HTMLFormElement>, election: Election) {
+    event.preventDefault();
+    setBusy("physical:" + election.id);
+    try {
+      const response = await fetch("/api/admin/elections/" + election.id + "/physical-ballot", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ membershipNumber: physicalMembers[election.id], votes: election.offices.map(office => ({ officeId: office.id, candidateId: physicalSelections[election.id]?.[office.id] || null })) }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Physical ballot could not be recorded.");
+      toast.success("Physical ballot recorded", { description: "Receipt " + result.ballot.receipt });
+      setPhysicalMembers(current => ({ ...current, [election.id]: "" }));
+      await load();
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Physical ballot could not be recorded.";
+      setError(message);
+      toast.error("Physical ballot not recorded", { description: message });
+    } finally { setBusy(""); }
+  }
+
   async function review(candidate: Candidate, decision: "APPROVE" | "REJECT") {
     setBusy(candidate.id);
     try {
@@ -152,6 +174,7 @@ export default function ElectionManagement() {
           {candidate.status === "PENDING" && election.status !== "OPEN" && election.status !== "CLOSED" && election.status !== "CANCELLED" && <div><button disabled={busy === candidate.id} onClick={() => void review(candidate, "APPROVE")} title="Approve candidate"><Check size={14}/> Approve</button><button disabled={busy === candidate.id} onClick={() => void review(candidate, "REJECT")} title="Reject candidate"><X size={14}/> Reject</button></div>}
         </div>)}
       </section>)}
+      {election.status === "OPEN" && <form className="physical-ballot-form" onSubmit={event => void recordPhysical(event, election)}><div><span className="workspace-kicker">PAPER BALLOT INTAKE</span><h4>Record a physical vote.</h4><p>Verify the member’s identity separately. The member reference is not stored with the ballot.</p></div><label>Membership number<input required value={physicalMembers[election.id] || ""} onChange={event => setPhysicalMembers(current => ({ ...current, [election.id]: event.target.value.toUpperCase() }))} placeholder="AJSOSA-2026-000001"/></label>{election.offices.map(office => <label key={office.id}>{office.title}<select value={physicalSelections[election.id]?.[office.id] || ""} onChange={event => setPhysicalSelections(current => ({ ...current, [election.id]: { ...(current[election.id] || {}), [office.id]: event.target.value } }))}><option value="">Abstain for this office</option>{office.candidates.filter(candidate => candidate.status === "APPROVED").map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}</select></label>)}<button className="button button-dark" disabled={busy === "physical:" + election.id}>{busy === "physical:" + election.id ? "Recording…" : "Record paper ballot"}</button></form>}
       <div className="election-admin-actions">
         {election.status === "DRAFT" && <button disabled={busy === election.id} onClick={() => void transition(election, "OPEN_NOMINATIONS")}><Send size={14}/> Open nominations</button>}
         {election.status === "NOMINATIONS" && <button disabled={busy === election.id} onClick={() => void transition(election, "OPEN_VOTING")}><Check size={14}/> Open voting</button>}
