@@ -12,7 +12,7 @@ export async function GET() {
   const audience = !member || member.status !== "ACTIVE" ? ["PUBLIC"] : ["PUBLIC", "MEMBERS", "SET"];
   const events = await prisma.associationEvent.findMany({
     where: {
-      status: "PUBLISHED", publishedAt: { lte: now }, startsAt: { gte: new Date(now.getTime() - 86400000) },
+      status: "PUBLISHED", publishedAt: { lte: now }, OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }, { endsAt: null, startsAt: { gte: new Date(now.getTime() - 86400000) } }],
       audience: { in: audience as ("PUBLIC" | "MEMBERS" | "SET")[] },
       ...(member?.status === "ACTIVE" ? { OR: [{ audience: { not: "SET" as const } }, { graduatingSetId: member.graduatingSetId }] } : {}),
     },
