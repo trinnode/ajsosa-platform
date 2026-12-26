@@ -14,7 +14,7 @@ export async function GET() {
     include: {
       user: { select: { name: true } },
       graduatingSet: { select: { graduationYear: true } },
-      _count: { select: { attendance: true, credentials: true } },
+      _count: { select: { attendance: true, credentials: { where: { revokedAt: null } } } },
       attendance: {
         take: 5,
         orderBy: { checkedInAt: "desc" },
@@ -23,7 +23,7 @@ export async function GET() {
           credential: { select: { publicId: true } },
         },
       },
-      credentials: { where: { type: "MEMBERSHIP" }, take: 1, orderBy: { issuedAt: "desc" }, select: { publicId: true } },
+      credentials: { where: { type: "MEMBERSHIP", revokedAt: null }, take: 1, orderBy: { issuedAt: "desc" }, select: { publicId: true } },
       obligations: {
         include: {
           allocations: {
@@ -47,7 +47,11 @@ export async function GET() {
   const duesStatus = dueTotal === 0n ? "Not configured" : paidTotal >= dueTotal ? "Up to date" : "Outstanding";
 
   const upcomingMeeting = await prisma.meeting.findFirst({
-    where: { status: { in: ["SCHEDULED", "OPEN"] }, startsAt: { gte: new Date() } },
+    where: {
+      status: { in: ["SCHEDULED", "OPEN"] },
+      startsAt: { gte: new Date() },
+      OR: [{ scope: "ASSOCIATION" }, { scope: "SET", graduatingSetId: member.graduatingSetId }],
+    },
     orderBy: { startsAt: "asc" },
     select: { title: true, startsAt: true, venue: true },
   });
