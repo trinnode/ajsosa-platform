@@ -31,7 +31,7 @@ export async function GET() {
     const isAdmin = associationPermissions.has("admin.access");
     const hasAssociation = (key: string) => isAdmin || associationPermissions.has(key);
     const canMembers = hasAssociation("members.read") || scopedPermissionSetIds("members.read").length > 0 || scopedPermissionSetIds("members.manage").length > 0;
-    const canFinance = hasAssociation("finance.read") || hasAssociation("finance.manage") || scopedPermissionSetIds("finance.read").length > 0;
+    const canFinance = hasAssociation("finance.read") || hasAssociation("finance.manage") || hasAssociation("dues.manage") || hasAssociation("finance.payments.verify") || scopedPermissionSetIds("finance.read").length > 0;
     const canMeetings = hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage") || scopedPermissionSetIds("meetings.manage").length > 0 || scopedPermissionSetIds("meetings.attendance.manage").length > 0;
     const canAnnouncements = hasAssociation("announcements.manage") || scopedPermissionSetIds("announcements.manage").length > 0;
     const canWithdrawals = hasAssociation("finance.withdrawals.manage") || hasAssociation("finance.withdrawals.approve");
@@ -46,7 +46,7 @@ export async function GET() {
     const memberWhere = isAdmin || hasAssociation("members.read") || hasAssociation("members.manage")
       ? {}
       : memberSetIds.length ? { graduatingSetId: { in: memberSetIds } } : { id: "__no_access__" };
-    const paymentWhere = isAdmin || hasAssociation("finance.read") || hasAssociation("finance.manage")
+    const paymentWhere = isAdmin || hasAssociation("finance.read") || hasAssociation("finance.manage") || hasAssociation("dues.manage") || hasAssociation("finance.payments.verify")
       ? {}
       : financeSetIds.length ? { member: { graduatingSetId: { in: financeSetIds } } } : { id: "__no_access__" };
     const meetingWhere = isAdmin || hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage") || canReports
