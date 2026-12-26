@@ -85,7 +85,7 @@ export default function Admin() {
           active === "Events" ? <EventManagement/> :
           active === "Elections" ? <ElectionManagement/> :
           active === "Meetings and attendance" ? <MeetingManagement/> :
-          active === "Finance and dues" ? <FinanceManagement canManage={Boolean(access?.allowed.financeManage)} canManageDues={Boolean(access?.allowed.duesManage)} canVerifyPayments={Boolean(access?.allowed.financeVerifyPayments)}/> :
+          active === "Finance and dues" ? <FinanceManagement canManage={Boolean(access?.allowed.financeManage)} canManageDues={Boolean(access?.allowed.duesManage)} canVerifyPayments={Boolean(access?.allowed.financeVerifyPayments)} canReadPayments={Boolean(access?.allowed.financeRead)} canReadDestinations={Boolean(access?.allowed.financeDestinationsRead)} canManageGeneralDues={Boolean(access?.allowed.duesManageGeneral)}/> :
           active === "Withdrawals" ? <WithdrawalManagement/> :
           active === "Governance settings" ? <GovernanceManagement/> :
           active === "Reports and exports" ? <AnalyticsDashboard/> :
