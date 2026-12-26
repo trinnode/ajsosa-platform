@@ -30,7 +30,6 @@ export async function GET() {
   const associationPermissions = new Set(active.filter((item) => item.scopeType === "ASSOCIATION" && !item.scopeId).flatMap((item) => item.permissions));
   const scopedPermissions = active.filter((item) => item.scopeType === "SET" && item.scopeId);
   const has = (key: string) => associationPermissions.has("admin.access") || associationPermissions.has(key);
-  const hasAnyScope = (key: string) => associationPermissions.has("admin.access") || active.some(item => item.permissions.includes(key));
   const canManageGeneralAnnouncements = associationPermissions.has("announcements.manage") || associationPermissions.has("admin.access");
   const allowed = {
     overview: active.length > 0,
