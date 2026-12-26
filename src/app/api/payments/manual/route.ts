@@ -46,7 +46,6 @@ export async function POST(request: Request) {
     const payment = await prisma.$transaction(async (tx) => {
       const destination = await tx.bankTransferDestination.findFirst({where:{id:parsed.data.destinationId,isActive:true}});
       if (!destination) throw new Error("BANK_DESTINATION_NOT_FOUND");
-      if (destination.currency !== "NGN") throw new Error("BANK_DESTINATION_CURRENCY_MISMATCH");
       const existingReceipt = await tx.payment.findFirst({ where: { receiptObjectKey: parsed.data.receiptObjectKey }, select: { id: true } });
       if (existingReceipt) throw new Error("RECEIPT_ALREADY_SUBMITTED");
       const obligation = await tx.duesObligation.findFirst({
@@ -59,6 +58,7 @@ export async function POST(request: Request) {
         },
       });
       if (!obligation) throw new Error("OBLIGATION_NOT_FOUND");
+      if (destination.currency !== obligation.currency) throw new Error("BANK_DESTINATION_CURRENCY_MISMATCH");
       const allocated = obligation.allocations.reduce((sum,row)=>sum+row.amountMinor,0n);
       const outstanding = obligation.amountMinor-allocated;
       const amount = BigInt(parsed.data.amountMinor);
