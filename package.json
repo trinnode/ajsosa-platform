@@ -34,7 +34,7 @@
     "motion": "^15.0.3",
     "@aws-sdk/client-s3": "^3.900.0",
     "@aws-sdk/s3-request-presigner": "^3.900.0",
-    "ioredis": "^5.8.2",
+    "ioredis": "^6.2.0",
     "recharts": "^3.5.1",
     "exceljs": "^4.4.0"
   },
