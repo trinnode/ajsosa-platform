@@ -284,3 +284,13 @@
 .member-attendance-row a{color:#6b5874;font-size:10px;text-decoration:underline;text-underline-offset:3px}
 .member-attendance-row>.activity-present{font-size:9px}
 @media(max-width:760px){.membership-profile-card{grid-template-columns:58px minmax(0,1fr);gap:14px;padding:20px}.membership-profile-mark{width:56px;height:56px;font-size:29px}.membership-profile-details{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.membership-profile-main h3{font-size:22px}.membership-contact-grid{grid-template-columns:1fr}.membership-credential-panel{align-items:flex-start;flex-direction:column}.directory-grid{grid-template-columns:1fr}.member-checkin-card form{align-items:stretch;flex-direction:column}.member-checkin-card form button{justify-content:center}.member-attendance-row{align-items:flex-start}}
+
+
+.physical-ballot-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px;padding:18px;border:1px dashed #cfc1d5;border-radius:14px;background:#faf7fb}
+.physical-ballot-form>div{grid-column:1/-1}
+.physical-ballot-form h4{margin:5px 0;font-family:var(--serif);font-size:19px;font-weight:400}
+.physical-ballot-form p{margin:0;color:#82768a;font-size:11px}
+.physical-ballot-form label{display:grid;gap:6px;color:#6b5874;font-size:10px}
+.physical-ballot-form input,.physical-ballot-form select{width:100%;border:1px solid #e4dce7;border-radius:9px;padding:9px 10px;background:#fff;color:#261b2e;font:inherit;font-size:12px}
+.physical-ballot-form button{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:7px}
+@media(max-width:760px){.physical-ballot-form{grid-template-columns:1fr}.physical-ballot-form>div,.physical-ballot-form button{grid-column:1}}
