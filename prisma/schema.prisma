@@ -64,6 +64,33 @@ enum WithdrawalStatus {
   EXPIRED
 }
 
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AnnouncementAudience {
+  PUBLIC
+  MEMBERS
+  SET
+}
+
+enum ElectionStatus {
+  DRAFT
+  NOMINATIONS
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum CandidateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String
@@ -129,6 +156,8 @@ model GraduatingSet {
   createdAt   DateTime        @default(now())
   members     MemberProfile[]
   meetings    Meeting[]
+  announcements Announcement[]
+  elections   Election[]
 }
 
 model MemberProfile {
@@ -150,6 +179,8 @@ model MemberProfile {
   credentials       Credential[]
   obligations       DuesObligation[]
   payments          Payment[]
+  electionCandidates ElectionCandidate[]
+  electionParticipations ElectionParticipation[]
   @@index([graduatingSetId, status])
   @@index([status, createdAt])
 }
@@ -458,6 +489,103 @@ model WithdrawalRequest {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   @@index([status, createdAt])
+}
+
+model Announcement {
+  id              String               @id @default(cuid())
+  title           String
+  slug            String               @unique
+  summary         String?
+  content         String               @db.Text
+  status          AnnouncementStatus   @default(DRAFT)
+  audience        AnnouncementAudience @default(MEMBERS)
+  graduatingSetId String?
+  graduatingSet   GraduatingSet?        @relation(fields: [graduatingSetId], references: [id])
+  publishedAt     DateTime?
+  expiresAt       DateTime?
+  createdById     String
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  @@index([status, audience, publishedAt])
+  @@index([graduatingSetId, publishedAt])
+}
+
+model Election {
+  id                   String         @id @default(cuid())
+  title                String
+  description          String?        @db.Text
+  scopeType            String         @default("ASSOCIATION")
+  graduatingSetId      String?
+  graduatingSet        GraduatingSet? @relation(fields: [graduatingSetId], references: [id])
+  status               ElectionStatus @default(DRAFT)
+  nominationStartsAt   DateTime?
+  nominationEndsAt     DateTime?
+  startsAt             DateTime
+  endsAt               DateTime
+  minimumAttendance    Int            @default(0)
+  requireDuesCurrent   Boolean        @default(false)
+  createdById          String
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  offices              ElectionOffice[]
+  participations       ElectionParticipation[]
+  ballots              ElectionBallot[]
+  @@index([status, startsAt, endsAt])
+  @@index([scopeType, graduatingSetId])
+}
+
+model ElectionOffice {
+  id         String @id @default(cuid())
+  electionId String
+  election   Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  title      String
+  seats      Int    @default(1)
+  candidates ElectionCandidate[]
+  votes      ElectionVote[]
+  @@unique([electionId, title])
+}
+
+model ElectionCandidate {
+  id        String          @id @default(cuid())
+  officeId  String
+  office    ElectionOffice  @relation(fields: [officeId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    MemberProfile   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  manifesto String?         @db.Text
+  status    CandidateStatus @default(PENDING)
+  createdAt DateTime        @default(now())
+  @@unique([officeId, memberId])
+  @@index([memberId, status])
+}
+
+model ElectionParticipation {
+  id        String @id @default(cuid())
+  electionId String
+  election  Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    MemberProfile @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  @@unique([electionId, memberId])
+}
+
+model ElectionBallot {
+  id        String @id @default(cuid())
+  electionId String
+  election  Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  castAt    DateTime @default(now())
+  votes     ElectionVote[]
+  @@index([electionId, castAt])
+}
+
+model ElectionVote {
+  id          String @id @default(cuid())
+  ballotId    String
+  ballot      ElectionBallot @relation(fields: [ballotId], references: [id], onDelete: Cascade)
+  officeId    String
+  office      ElectionOffice @relation(fields: [officeId], references: [id], onDelete: Cascade)
+  candidateId String?
+  candidate   ElectionCandidate? @relation(fields: [candidateId], references: [id])
+  @@unique([ballotId, officeId])
+  @@index([officeId, candidateId])
 }
 
 // Schema baseline for the initial Prisma migration.
