@@ -12,6 +12,7 @@ type Credential = {
   type: string;
   issuedAt: string;
   revokedAt: string | null;
+  signatureValid: boolean;
   revocationNote: string | null;
   member: { name: string; email: string; membershipNumber: string | null; graduationYear: number; status: string };
   attendance: { meetingTitle: string; meetingDate: string } | null;
@@ -87,11 +88,11 @@ export default function CredentialManagement() {
       {loading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading credential records…</p> : credentials.length === 0 ? <p className="workspace-empty">No credentials match these filters.</p> : credentials.map(credential => {
         const inactive = credential.type === "MEMBERSHIP" && credential.member.status !== "ACTIVE";
         const revoked = Boolean(credential.revokedAt);
-        const valid = !revoked && !inactive;
+        const valid = !revoked && !inactive && credential.signatureValid;
         return <article className="credential-admin-row" key={credential.id}>
           <span className="credential-admin-icon">{valid ? <ShieldCheck size={20}/> : <ShieldAlert size={20}/>}</span>
           <div className="credential-admin-main">
-            <div><strong>{credential.member.name}</strong><span className={valid ? "credential-admin-state valid" : "credential-admin-state invalid"}>{revoked ? "REVOKED" : inactive ? "MEMBERSHIP INACTIVE" : "NOT REVOKED"}</span></div>
+            <div><strong>{credential.member.name}</strong><span className={valid ? "credential-admin-state valid" : "credential-admin-state invalid"}>{revoked ? "REVOKED" : inactive ? "MEMBERSHIP INACTIVE" : !credential.signatureValid ? "SIGNATURE INVALID" : "VALID"}</span></div>
             <small>{credential.member.membershipNumber || "No membership number"} · Set {credential.member.graduationYear} · {credential.type}</small>
             <small>{credential.attendance?.meetingTitle || "Membership credential"} · Issued {new Date(credential.issuedAt).toLocaleDateString("en-GB")}</small>
             <code>{credential.publicId}</code>
