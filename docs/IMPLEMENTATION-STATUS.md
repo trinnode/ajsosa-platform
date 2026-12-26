@@ -21,7 +21,7 @@ This document separates implemented workflows from release requirements and prod
 - Association and graduating set meetings, meeting opening, closing and cancellation.
 - Attendance sessions with ten minute codes, dynamic QR, previous code revocation, meeting time enforcement, scope checks, duplicate check in protection and signed attendance credentials.
 - Committee and event meeting scopes fail closed until eligibility models are implemented.
-- Member payment centre, private receipt upload links, bank transfer submissions and Paystack initialisation and signed webhook settlement.
+- Member payment centre, private receipt upload links, bank transfer submissions, Paystack initialisation, signed webhook settlement and officer initiated provider reconciliation for ambiguous pending charges.
 - Atomic manual payment verification and rejection, duplicate receipt prevention, obligation allocation controls and balanced double entry ledger posting.
 - Configurable bank destinations, association and set dues generation, finance exports and audited report downloads.
 - Configurable executive positions, scoped appointments, privilege escalation protection and audited revocation.
