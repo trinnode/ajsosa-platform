@@ -36,7 +36,8 @@ This document separates implemented workflows from release requirements and prod
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
 - Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
 - Configurable member registration fields with type, required, options and ordering controls; applicant answers are validated server side and visible only in the member and authorised administration views.
-- In app notifications for published announcements, scheduled meetings and meeting opening, membership approval, verified payments and election nomination/voting windows. Notification reads are private to the owning account and deduplicated.\n- Officer dashboards with permission scoped member, attendance, finance, approval and meeting workload metrics, recent activity for authorised association administrators, and role specific quick actions.
+- In app notifications for published announcements, scheduled meetings and meeting opening, membership approval, verified payments and election nomination/voting windows. Notification reads are private to the owning account and deduplicated.
+- Officer dashboards with permission scoped member, attendance, finance, approval and meeting workload metrics, recent activity for authorised association administrators, and role specific quick actions.
 - CI checks for zero npm dependency advisories, Prisma validation and clean PostgreSQL migrations, type checking, unit tests, lint, production build, public route and unauthenticated access control smoke tests, live database/Redis/signing readiness checks, Docker Compose validation, and web plus migration image builds.
 - Architecture, security, design, operations and implementation documentation.
 
@@ -66,3 +67,10 @@ The platform must not be described as 9/10 production ready until all critical r
 - Association events: association-wide public/member events and graduating-set events have separate audience scopes, schedules, venue information, registration windows, optional capacity, media and publication states. President and Secretary association appointments can manage general events; active set appointments with meeting-management permission can manage only their assigned sets.
 - Event discovery and registration: public events appear on /events and have shareable detail pages; member-only and set-only events are filtered in the member portal. Registration requires an active membership, enforces event audience and registration windows, prevents duplicate registrations, uses serializable transactions for capacity and waitlist decisions, and promotes the next waitlisted member when a confirmed place is cancelled.
 - Event publication creates in-app notifications for the matching active member audience. Event registrations and cancellations are recorded against the member and event.
+
+
+- Event operations for authorised officers: edit published or scheduled events with optimistic concurrency, cancel events with notifications to registrants, inspect registration counts and view a privacy-conscious attendee register. Set-scoped officers are restricted to events within their assigned graduating sets.
+- Payment receipt, announcement and event media upload pipeline: private staging prefixes, MIME and file-signature checks, ClamAV scanning, fail-closed scanner outages, quarantine of infected/invalid files and promotion of clean files into approved private prefixes.
+- Readiness endpoint actively pings ClamAV in addition to checking database, Redis and critical configuration.
+- Daily content storage cleanup command removes stale staging objects, unreferenced approved content after a grace period and aged quarantine objects.
+- Granular member and finance dashboard controls hide approval, payment verification, dues and bank destination management actions unless the active appointment grants the relevant permission.

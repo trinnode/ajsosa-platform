@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { inspectPrivateObject } from "@/lib/storage";
+import { verifyAndPromoteContentMedia } from "@/server/media/verify";
 import { hasPermission } from "@/server/governance/permissions";
 import { createNotifications } from "@/server/notifications/create";
 
@@ -16,7 +16,6 @@ const mediaSchema = z.array(z.object({
 })).max(8).default([]);
 
 const schema = z.object({
-  id: z.string().optional(),
   title: z.string().trim().min(4).max(160),
   slug: z.string().trim().min(3).max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   summary: z.string().trim().max(280).optional(),
@@ -31,7 +30,7 @@ const schema = z.object({
   registrationOpensAt: z.string().datetime().optional(),
   registrationClosesAt: z.string().datetime().optional(),
   capacity: z.number().int().positive().max(100000).optional(),
-  status: z.enum(["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"]).default("DRAFT"),
+  status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
   media: mediaSchema,
 }).superRefine((value, ctx) => {
   if (value.audience === "SET" && !value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "Choose a graduating set." });
@@ -42,19 +41,11 @@ const schema = z.object({
   if (value.registrationClosesAt && new Date(value.registrationClosesAt) > new Date(value.startsAt)) ctx.addIssue({ code: "custom", path: ["registrationClosesAt"], message: "Registration must close no later than the event start." });
 });
 
-async function verifyMedia(userId: string, media: z.infer<typeof mediaSchema>) {
-  for (const asset of media) {
-    if (!asset.objectKey.startsWith("private/content/" + userId + "/")) throw new Error("INVALID_MEDIA_OWNER");
-    const actual = await inspectPrivateObject(asset.objectKey);
-    if (actual.contentType !== asset.contentType || actual.contentLength !== asset.fileSize || !actual.signatureValid) throw new Error("MEDIA_MISMATCH");
-  }
-}
-
 async function hasEventPermissionInTransaction(tx: Prisma.TransactionClient, userId: string, audience: "PUBLIC" | "MEMBERS" | "SET", setId?: string) {
   const scopeType = audience === "SET" ? "SET" : "ASSOCIATION";
   if (audience === "SET" && !setId) return false;
   const assignment = await tx.positionAssignment.findFirst({
-    where: { userId, revokedAt: null, startsAt: { lte: new Date() }, AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }], OR: [{ scopeType: "ASSOCIATION", scopeId: null }, { scopeType, scopeId: audience === "SET" ? setId : null }], position: { isActive: true, permissions: { some: { permission: { key: "meetings.manage" } } } } },
+    where: { userId, revokedAt: null, startsAt: { lte: new Date() }, AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }], OR: [{ scopeType: "ASSOCIATION", scopeId: null }, { scopeType, scopeId: audience === "SET" ? setId : null }], position: { isActive: true, permissions: { some: { permission: { key: { in: ["meetings.manage", "admin.access"] } } } } } },
     select: { id: true },
   });
   return Boolean(assignment);
@@ -95,7 +86,7 @@ export async function POST(request: Request) {
   const data = parsed.data;
   if (!(await canManage(session.user.id, data.audience, data.graduatingSetId))) return NextResponse.json({ error: "You do not have permission for this event audience." }, { status: 403 });
   try {
-    await verifyMedia(session.user.id, data.media);
+    const verifiedMedia = await verifyAndPromoteContentMedia(session.user.id, data.media);
     const event = await prisma.$transaction(async tx => {
       if (!(await hasEventPermissionInTransaction(tx, session.user.id, data.audience, data.graduatingSetId))) throw new Error("FORBIDDEN");
       if (data.audience === "SET") {
@@ -110,7 +101,7 @@ export async function POST(request: Request) {
           venue: data.venue, venueAddress: data.venueAddress, registrationRequired: data.registrationRequired,
           registrationOpensAt: data.registrationOpensAt ? new Date(data.registrationOpensAt) : null,
           registrationClosesAt: data.registrationClosesAt ? new Date(data.registrationClosesAt) : null,
-          capacity: data.capacity, media: data.media as Prisma.InputJsonValue,
+          capacity: data.capacity, media: verifiedMedia as Prisma.InputJsonValue,
           status: data.status, publishedAt: data.status === "PUBLISHED" ? new Date() : null, createdById: session.user.id,
         },
       });
@@ -120,13 +111,16 @@ export async function POST(request: Request) {
         await createNotifications(tx, members.map(member => member.userId), { type: "MEETING", title: "New event: " + created.title, body: created.summary || "A new association event is available.", href: "/events/" + created.slug, dedupeKey: "event:" + created.id });
       }
       return created;
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ success: true, event }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") return NextResponse.json({ error: "Your event publishing permission changed. Reload and try again." }, { status: 403 });
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return NextResponse.json({ error: "Another event action was completed at the same time. Reload and retry." }, { status: 409 });
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is not active." }, { status: 409 });
     if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });
-    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification." }, { status: 400 });
+    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification and was quarantined." }, { status: 400 });
+    if (error instanceof Error && error.message === "MEDIA_INFECTED") return NextResponse.json({ error: "A file was detected as malicious and moved to private quarantine." }, { status: 422 });
+    if (error instanceof Error && ["MALWARE_SCANNER_UNAVAILABLE", "MALWARE_SCANNER_TIMEOUT", "MALWARE_SCANNER_ERROR"].includes(error.message)) return NextResponse.json({ error: "Malware scanning is unavailable. Files cannot be published until the scanner is healthy." }, { status: 503 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "An event already uses this URL slug." }, { status: 409 });
     return NextResponse.json({ error: "The event could not be created." }, { status: 500 });
   }

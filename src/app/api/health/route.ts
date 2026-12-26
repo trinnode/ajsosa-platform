@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkRedisConnection } from "@/lib/redis";
 import { signCredential, verifyCredential } from "@/server/credentials/signing";
+import { checkMalwareScanner } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +17,10 @@ function checkCredentialKeys(): boolean {
 }
 
 export async function GET() {
-  const [database, redis] = await Promise.all([
+  const [database, redis, malwareScanner] = await Promise.all([
     prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
     checkRedisConnection(),
+    checkMalwareScanner(),
   ]);
 
   const configuration = {
@@ -26,6 +28,7 @@ export async function GET() {
     credentialSigning: checkCredentialKeys(),
     privateStorage: Boolean(process.env.S3_ENDPOINT && process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY),
     emailDelivery: Boolean(process.env.SMTP_HOST && process.env.SMTP_PORT && process.env.SMTP_USER && process.env.SMTP_PASSWORD && process.env.SMTP_FROM),
+    malwareScanning: malwareScanner,
   };
   const ready = database && redis && Object.values(configuration).every(Boolean);
 

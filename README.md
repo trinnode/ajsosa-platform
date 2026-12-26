@@ -51,14 +51,14 @@ Copy the environment template to the Compose environment file:
 
 ```sh
 cp .env.example .env
-docker compose up -d postgres redis
+docker compose up -d postgres redis clamav
 npm install
 npm run db:generate
 npm run db:push
 docker compose up --build
 ```
 
-The PostgreSQL port is bound to loopback for local schema initialisation. Remove or override that port mapping in production. The web container, PostgreSQL and Redis run as separate services. Configure SMTP, credential keys and private object storage before enabling their respective workflows.
+The PostgreSQL and ClamAV ports are bound to loopback for local development; never expose ClamAV port 3310 publicly. The web container, PostgreSQL, Redis and ClamAV run as separate services. Uploaded payment receipts, announcement attachments and event media are staged privately, scanned by ClamAV, then promoted into their approved private prefixes. Run `npm run storage:cleanup` daily in production to remove abandoned, unreferenced and expired quarantined objects. Configure SMTP, credential keys and private object storage before enabling their respective workflows.
 
 ## Quality checks
 

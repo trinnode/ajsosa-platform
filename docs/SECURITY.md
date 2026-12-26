@@ -34,11 +34,11 @@ Verify provider webhook signatures and idempotency. A screenshot is not settleme
 
 ## Files and exports
 
-Validate file type and size, store objects privately outside the web root and serve them through short lived authorised links. Receipt malware scanning and file signature inspection are not yet implemented. Generate exports after permission checks and record export actor, filters and time.
+Validate file type and size, store objects privately outside the web root and serve them through short lived authorised links. Payment receipts, announcement attachments and event media are uploaded to private staging prefixes, checked for MIME and file signature, scanned by ClamAV, and promoted only after a clean result. Infected or signature-invalid files are moved into private quarantine prefixes and are never attached to payments, public pages or member content. Scanner outages and timeouts fail closed. Generate exports after permission checks and record export actor, filters and time.
 
 ## Operations
 
-Use TLS, security headers, dependency updates, shared rate limits, encrypted backups and tested restore procedures. Keep production secrets out of source control. The readiness endpoint checks database and Redis connectivity plus the presence of critical configuration; it does not replace live provider tests or penetration testing.
+Use TLS, security headers, dependency updates, shared rate limits, encrypted backups and tested restore procedures. Keep production secrets out of source control. The readiness endpoint checks database and Redis connectivity, the active ClamAV daemon and the presence of critical configuration; it does not replace live provider tests or penetration testing.
 
 ## Credential key setup
 
@@ -70,8 +70,10 @@ Create and verify the intended officer account first. Set `INITIAL_ADMIN_EMAIL` 
 The current build records and approves withdrawal requests but does not execute payouts. A future payout adapter must be explicitly enabled, use an idempotent provider reference, verify transfer webhooks and post a balanced ledger transaction only after provider confirmation. No withdrawal should be sent merely because a user interface displays 100 percent approval.
 
 
-## Announcement and event media
+## Payment receipts, announcements and event media
 
-Announcement and event attachments are stored in the private S3-compatible bucket. Upload URLs are short lived, limited by content type and size, and scoped to the authenticated uploader. Before an asset is attached to a published record, the server checks object ownership, stored content type, stored length and the leading file signature for JPEG, PNG, WebP or PDF. Public/member pages receive expiring signed download URLs only after the page's audience checks pass.
+Payment receipts, announcement attachments and event media are stored in private S3-compatible storage. Upload URLs are short lived, size-limited, scoped to the authenticated uploader and point to untrusted staging prefixes. Before an object is attached to a payment, announcement or event, the server verifies ownership, stored content type, stored length and file signature, then scans the bytes with ClamAV. Only clean files are promoted into approved private prefixes. Infected and signature-invalid files are moved to private quarantine, recorded in the audit log and never exposed through application download routes. Scanner outages and timeouts fail closed. Public/member pages receive expiring signed download URLs only after audience and permission checks pass.
 
-File signature checks are not malware scanning. Before accepting unrestricted public uploads at production scale, add an asynchronous malware scanning/quarantine service, object lifecycle cleanup for abandoned uploads, and an operational review process for reported files. Configure bucket CORS for the exact application origins; do not make the bucket public.
+ClamAV is reached only over a trusted private network. Its TCP protocol has no authentication or encryption; do not publish port 3310 to the public internet. The Docker Compose host mapping is loopback-only for local development. The scanner container uses the official image health check and requires substantial memory; plan approximately 4 GiB for the scanner service.
+
+The daily cleanup workflow runs at 03:17 UTC and can be manually triggered. It removes staging objects older than 24 hours, approved objects not referenced by payment, announcement or event records after a 24-hour grace period, and quarantine objects older than 30 days. It skips until the required database and S3 repository secrets are configured. Verify storage-provider support for copy, list, delete and tagging operations before production. Configure bucket CORS for exact application origins; do not make the bucket public.

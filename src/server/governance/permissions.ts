@@ -20,7 +20,7 @@ export async function hasPermission(input: {
       ],
       position: {
         isActive: true,
-        permissions: { some: { permission: { key: input.permission } } },
+        permissions: { some: { permission: { key: { in: input.permission === "admin.access" ? ["admin.access"] : [input.permission, "admin.access"] } } } },
       },
     },
     select: { id: true },
@@ -54,10 +54,23 @@ export async function hasAnyPermission(input: {
       AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
       position: {
         isActive: true,
-        permissions: { some: { permission: { key: { in: input.permissions } } } },
+        permissions: { some: { permission: { key: { in: [...input.permissions, "admin.access"] } } } },
       },
     },
     select: { id: true },
   });
   return Boolean(assignment);
+}
+
+
+export async function requireAnyPermission(input: {
+  userId: string;
+  permissions: string[];
+  scopeType?: string;
+  scopeId?: string | null;
+}) {
+  for (const permission of input.permissions) {
+    if (await hasPermission({ userId: input.userId, permission, scopeType: input.scopeType, scopeId: input.scopeId })) return;
+  }
+  throw new Error("FORBIDDEN");
 }

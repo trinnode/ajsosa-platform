@@ -29,6 +29,7 @@ test("readiness reports healthy database, Redis and configured signing", async (
   assert.equal(health.checks.database, "connected");
   assert.equal(health.checks.redis, "connected");
   assert.equal(health.checks.configuration.credentialSigning, "configured");
+  assert.equal(health.checks.configuration.malwareScanning, "configured");
 });
 
 test("public registration form definitions are served safely", async () => {
@@ -92,11 +93,16 @@ test("public events page and event feed are served", async () => {
 test("event administration and content uploads reject unauthenticated requests", async () => {
   const requests = [
     ["/api/admin/events", "GET"],
+    ["/api/admin/events", "POST"],
+    ["/api/admin/events/not-a-real-event", "PATCH"],
+    ["/api/admin/events/not-a-real-event/registrations", "GET"],
     ["/api/uploads/content/presign", "POST"],
+    ["/api/uploads/receipt/presign", "POST"],
+    ["/api/payments/manual", "POST"],
     ["/api/events/not-a-real-event/register", "POST"],
   ];
   for (const [path, method] of requests) {
-    const response = await fetch(new URL(path, base), { method, headers: { "Content-Type": "application/json" }, body: method === "POST" ? JSON.stringify({}) : undefined });
+    const response = await fetch(new URL(path, base), { method, headers: { "Content-Type": "application/json" }, body: ["POST", "PATCH"].includes(method) ? JSON.stringify({}) : undefined });
     assert.equal(response.status, 401, path + " must require authentication");
   }
 });
