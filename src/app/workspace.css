@@ -353,3 +353,8 @@
 .member-custom-details{display:grid;gap:4px;margin-top:6px;color:#786b80;font-size:10px}
 .member-custom-details summary{cursor:pointer;color:#71577d;font-size:9px}
 .member-custom-details small{display:block;color:#82768a;font-size:9px}
+
+
+.registration-field-edit{display:grid;gap:6px;min-width:min(100%,360px)}
+.registration-field-edit input,.registration-field-edit textarea{width:100%;border:1px solid #e9e1eb;border-radius:8px;padding:7px 9px;background:#fff;color:#33273b;font:inherit;font-size:11px}
+.registration-field-edit input:first-child{font-family:var(--serif);font-size:16px}
