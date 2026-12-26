@@ -21,6 +21,8 @@ export async function GET(request: Request) {
 
   try {
     await requirePermission({ userId: session.user.id, permission: "members.read" });
+    let canReadCustomFields = false;
+    try { await requirePermission({ userId: session.user.id, permission: "members.manage" }); canReadCustomFields = true; } catch { canReadCustomFields = false; }
     const { q, status, graduationYear, limit } = parsed.data;
     const members = await prisma.memberProfile.findMany({
       where: {
@@ -42,7 +44,7 @@ export async function GET(request: Request) {
         status: true,
         membershipNumber: true,
         phone: true,
-        customFields: true,
+        ...(canReadCustomFields ? { customFields: true } : {}),
         createdAt: true,
         approvedAt: true,
         user: { select: { name: true, email: true } },
@@ -56,7 +58,7 @@ export async function GET(request: Request) {
         name: member.user.name,
         email: member.user.email,
         phone: member.phone,
-        customFields: member.customFields,
+        ...(canReadCustomFields ? { customFields: member.customFields } : {}),
         status: member.status,
         membershipNumber: member.membershipNumber,
         graduationYear: member.graduatingSet.graduationYear,
