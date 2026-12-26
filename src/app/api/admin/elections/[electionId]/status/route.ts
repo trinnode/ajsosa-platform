@@ -14,13 +14,13 @@ export async function POST(request: Request, context: { params: Promise<{ electi
   if (!parsed.success) return NextResponse.json({ error: "Choose a valid election action." }, { status: 400 });
 
   try {
-    await requirePermission({ userId: session.user.id, permission: "elections.manage" });
     const { electionId } = await context.params;
     const election = await prisma.election.findUnique({
       where: { id: electionId },
-      select: { id: true, status: true, startsAt: true, endsAt: true, nominationEndsAt: true },
+      select: { id: true, status: true, scopeType: true, graduatingSetId: true, startsAt: true, endsAt: true, nominationEndsAt: true },
     });
     if (!election) return NextResponse.json({ error: "Election not found." }, { status: 404 });
+    await requirePermission({ userId: session.user.id, permission: "elections.manage", scopeType: election.scopeType, scopeId: election.graduatingSetId });
 
     const action = parsed.data.action;
     let nextStatus: "NOMINATIONS" | "OPEN" | "CLOSED" | "CANCELLED";
