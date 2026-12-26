@@ -29,6 +29,7 @@ export default function EventManagement() {
   const [registrationClosesAt, setRegistrationClosesAt] = useState("");
   const [capacity, setCapacity] = useState("");
   const [registrationRequired, setRegistrationRequired] = useState(true);
+  const [eventStatus, setEventStatus] = useState<"DRAFT" | "PUBLISHED">("PUBLISHED");
   const [files, setFiles] = useState<File[]>([]);
   const [existingMedia, setExistingMedia] = useState<Asset[]>([]);
   const [editingId, setEditingId] = useState("");
@@ -67,7 +68,7 @@ export default function EventManagement() {
   function resetForm() {
     setEditingId(""); setExpectedUpdatedAt(""); setTitle(""); setSlug(""); setSummary(""); setDescription("");
     setStartsAt(""); setEndsAt(""); setVenue(""); setVenueAddress(""); setRegistrationOpensAt(""); setRegistrationClosesAt("");
-    setCapacity(""); setRegistrationRequired(true); setFiles([]); setExistingMedia([]);
+    setCapacity(""); setRegistrationRequired(true); setEventStatus("PUBLISHED"); setFiles([]); setExistingMedia([]);
     setAudience(canManageGeneral ? "PUBLIC" : "SET"); setSetId(canManageGeneral ? "" : sets[0]?.id || "");
   }
 
@@ -77,7 +78,7 @@ export default function EventManagement() {
     setStartsAt(toLocalInput(item.startsAt)); setEndsAt(toLocalInput(item.endsAt)); setVenue(item.venue || "");
     setVenueAddress(item.venueAddress || ""); setRegistrationRequired(item.registrationRequired);
     setRegistrationOpensAt(toLocalInput(item.registrationOpensAt)); setRegistrationClosesAt(toLocalInput(item.registrationClosesAt));
-    setCapacity(item.capacity ? String(item.capacity) : ""); setExistingMedia(item.media || []); setFiles([]);
+    setCapacity(item.capacity ? String(item.capacity) : ""); setEventStatus(item.status === "DRAFT" ? "DRAFT" : "PUBLISHED"); setExistingMedia(item.media || []); setFiles([]);
     setError(""); window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -140,7 +141,7 @@ export default function EventManagement() {
         venue: venue || undefined, venueAddress: venueAddress || undefined, registrationRequired,
         registrationOpensAt: registrationOpensAt ? new Date(registrationOpensAt).toISOString() : undefined,
         registrationClosesAt: registrationClosesAt ? new Date(registrationClosesAt).toISOString() : undefined,
-        capacity: capacity ? Number(capacity) : undefined, status: "PUBLISHED", media,
+        capacity: capacity ? Number(capacity) : undefined, status: eventStatus, media,
       };
       const response = await fetch(editingId ? "/api/admin/events/" + encodeURIComponent(editingId) : "/api/admin/events", {
         method: editingId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
@@ -167,13 +168,14 @@ export default function EventManagement() {
         <div className="form-grid-two"><label>Starts (local time)<input required type="datetime-local" disabled={busy} value={startsAt} onChange={e => setStartsAt(e.target.value)}/></label><label>Ends (optional)<input type="datetime-local" disabled={busy} value={endsAt} onChange={e => setEndsAt(e.target.value)}/></label></div>
         <label>Venue<input maxLength={180} disabled={busy} value={venue} onChange={e => setVenue(e.target.value)} placeholder="Venue name"/></label>
         <label>Venue address<input maxLength={300} disabled={busy} value={venueAddress} onChange={e => setVenueAddress(e.target.value)} placeholder="Address or location details"/></label>
+        <label>Publication state<select disabled={busy} value={eventStatus} onChange={e => setEventStatus(e.target.value as typeof eventStatus)}><option value="DRAFT">Save as draft</option><option value="PUBLISHED">Publish now</option></select></label>
         <label className="event-checkbox"><input type="checkbox" checked={registrationRequired} disabled={busy} onChange={e => setRegistrationRequired(e.target.checked)}/> Require member registration</label>
         {registrationRequired && <><div className="form-grid-two"><label>Registration opens<input type="datetime-local" disabled={busy} value={registrationOpensAt} onChange={e => setRegistrationOpensAt(e.target.value)}/></label><label>Registration closes<input type="datetime-local" disabled={busy} value={registrationClosesAt} onChange={e => setRegistrationClosesAt(e.target.value)}/></label></div><label>Capacity (optional)<input type="number" min="1" max="100000" disabled={busy} value={capacity} onChange={e => setCapacity(e.target.value)}/><small className="registration-field-help">When capacity is reached, additional eligible members are placed on a waitlist.</small></label></>}
         <label>Event media and attachments<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy} onChange={e => setFiles(Array.from(e.target.files || []).slice(0, Math.max(0, 8 - existingMedia.length)))}/><small className="registration-field-help">Up to 8 JPG, PNG, WebP or PDF files, 10 MB each. Files are stored privately and delivered through expiring links.</small></label>
         {existingMedia.length > 0 && <div className="event-selected-files">{existingMedia.map((file, index) => <span key={file.objectKey}><FileText size={14}/>{file.name}<button type="button" aria-label={"Remove " + file.name} disabled={busy} onClick={() => setExistingMedia(current => current.filter((_, i) => i !== index))}><X size={13}/></button></span>)}</div>}
         {files.length > 0 && <div className="event-selected-files">{files.map(file => <span key={file.name}><FileText size={14}/>{file.name}</span>)}</div>}
         {error && <p className="auth-error" role="alert">{error}</p>}
-        <div className="announcement-form-actions"><button className="button button-dark" disabled={busy || loading || (audience === "SET" && !setId)}><CalendarPlus size={16}/>{busy ? "Saving event…" : editingId ? "Save event changes" : "Publish event"}</button>{editingId && <button type="button" className="member-return-button" disabled={busy} onClick={resetForm}>Cancel edit</button>}</div>
+        <div className="announcement-form-actions"><button className="button button-dark" disabled={busy || loading || (audience === "SET" && !setId)}><CalendarPlus size={16}/>{busy ? "Saving event…" : editingId ? "Save event changes" : eventStatus === "DRAFT" ? "Save draft" : "Publish event"}</button>{editingId && <button type="button" className="member-return-button" disabled={busy} onClick={resetForm}>Cancel edit</button>}</div>
       </form>
     </section>
     <section className="announcement-admin-list"><h3>Published and scheduled events</h3>{loading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading events…</p> : error && events.length === 0 ? <p className="workspace-empty">{error} <button onClick={() => void load()}>Retry</button></p> : events.length === 0 ? <p className="workspace-empty">No events have been created yet.</p> : events.map(item => <article className="announcement-admin-row" key={item.id}><div><span className={"announcement-status "+item.status.toLowerCase()}>{item.status}</span><h3>{item.title}</h3><p>{item.startsAt ? new Date(item.startsAt).toLocaleString("en-GB") : ""} · {item.venue || "Venue to be confirmed"}</p><small>{item.audience === "SET" ? "Set " + (item.graduatingSet?.graduationYear || "") : item.audience === "PUBLIC" ? "Public" : "Members"} · {item._count.registrations} registrations{item.capacity ? " / " + item.capacity + " places" : ""}</small></div><div className="event-row-actions"><a className="underlined-link" href={"/events/"+item.slug} target="_blank" rel="noreferrer">View ↗</a><button type="button" disabled={busy || item.status === "CANCELLED" || item.status === "COMPLETED"} onClick={() => editEvent(item)}><Edit3 size={14}/> Edit</button><button type="button" disabled={busy} onClick={() => void loadRegistrations(item)}><Users size={14}/> Attendees</button>{item.status !== "CANCELLED" && item.status !== "COMPLETED" && <button type="button" disabled={busy} onClick={() => setCancelTarget(item)}><Ban size={14}/> Cancel</button>}</div></article>)}</section>
