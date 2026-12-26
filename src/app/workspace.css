@@ -300,3 +300,21 @@
 .election-voting-methods>span{width:100%;color:#6b5874;font-size:10px;font-weight:700}
 .election-voting-methods label{display:flex!important;align-items:center;gap:7px;font-size:11px!important}
 .election-voting-methods input{accent-color:#62466e}
+
+
+.notification-centre{display:grid;gap:20px}
+.notification-count{display:grid;justify-items:center;gap:3px;padding:12px 18px;border:1px solid #e8dfe9;border-radius:14px;color:#62466e}
+.notification-count strong{font-family:var(--serif);font-size:26px;font-weight:400}
+.notification-count small{font-size:8px;letter-spacing:.15em;color:#8b7c91}
+.notification-list{display:grid}
+.notification-item{display:flex;align-items:flex-start;gap:13px;width:100%;padding:16px 4px;border:0;border-bottom:1px solid #eee7f0;background:transparent;text-align:left;cursor:pointer}
+.notification-item:hover{background:#fbf8fc}
+.notification-item.is-unread .notification-copy>strong{color:#34263c}
+.notification-item.is-read .notification-copy>strong{color:#82768a;font-weight:500}
+.notification-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:#f1eaf3;color:#62466e}
+.notification-copy{display:grid;gap:6px;flex:1;min-width:0}
+.notification-copy>strong{font-family:var(--serif);font-size:17px;font-weight:400}
+.notification-copy>span{color:#6f6376;font-size:12px;line-height:1.55}
+.notification-copy>small{display:flex;align-items:center;gap:5px;color:#918598;font-size:9px;text-transform:capitalize}
+.notification-trailing{display:flex;align-items:center;gap:10px;padding-top:9px;color:#887891}
+.notification-trailing i{width:7px;height:7px;border-radius:50%;background:#8b68a0}
