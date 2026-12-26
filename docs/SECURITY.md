@@ -34,7 +34,7 @@ Verify provider webhook signatures and idempotency. A screenshot is not settleme
 
 ## Files and exports
 
-Validate file type and size, store objects privately outside the web root and serve them through short lived authorised links. Payment receipts, announcement attachments and event media are uploaded to private staging prefixes, checked for MIME and file signature, scanned by ClamAV, and promoted only after a clean result. Infected or signature-invalid files are moved into private quarantine prefixes and are never attached to payments, public pages or member content. Scanner outages and timeouts fail closed. Generate exports after permission checks and record export actor, filters and time.
+Validate file type and size, store objects privately outside the web root and serve them through short lived authorised links. Payment receipts, announcement attachments and event media are uploaded to private staging prefixes, checked for MIME and file signature, scanned by ClamAV, and promoted only after a clean result. Infected or signature-invalid files are moved into private quarantine prefixes and are never attached to payments, public pages or member content. Scanner outages and timeouts fail closed. Generate exports after permission checks and record export actor, filters and time. Event attendee CSV exports are limited to the officer's event scope, omit contact details, escape CSV fields and neutralise spreadsheet formula prefixes; each export is recorded in the audit log.
 
 ## Operations
 
