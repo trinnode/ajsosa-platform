@@ -58,7 +58,7 @@ export async function PATCH(request: Request) {
       });
       if (!parsed.data.enabled) {
         await tx.emailDelivery.updateMany({
-          where: { userId: session.user.id, status: { in: ["PENDING", "FAILED"] } },
+          where: { userId: session.user.id, status: { in: ["PENDING", "FAILED", "SENDING"] } },
           data: { status: "CANCELLED", lockedAt: null },
         });
       }
