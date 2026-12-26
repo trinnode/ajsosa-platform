@@ -129,3 +129,6 @@
 .election-admin-candidate button,.election-admin-actions button,.election-admin-actions a{display:inline-flex;align-items:center;gap:6px;border:1px solid #e7dfe9;border-radius:9px;background:#fff;padding:8px 10px;color:#4d3d56;font-size:11px;text-decoration:none}
 .election-admin-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
 @media(max-width:760px){.election-create-form{grid-template-columns:1fr}.election-create-form label,.election-create-form .election-dues-toggle{grid-column:1}.election-admin-candidate{flex-direction:column}.election-admin-candidate>div:last-child{justify-content:flex-start}}
+
+
+.credential-art-placeholder{display:grid;place-content:center;justify-items:center;gap:9px;min-height:170px;color:#927f98;background:linear-gradient(135deg,#f4eff5,#faf7f1);font-size:11px;letter-spacing:.06em}
