@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, CalendarDays, Fingerprint, ShieldCheck, Users, Wallet, Vote, Bell, ClipboardCheck } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, CalendarDays, Fingerprint, ShieldCheck, Users, Wallet, Vote, Bell, ClipboardCheck, Banknote } from "lucide-react";
 
 type Overview = {
   officer: { name: string; positions: string[]; scopes: string[] };
@@ -67,7 +67,7 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (section: st
     { label: "Manage meetings", target: "Meetings and attendance", icon: CalendarDays, allowed: can["meetings.manage"] || can["meetings.attendance.manage"] },
     { label: "Review payments", target: "Finance and dues", icon: Wallet, allowed: can["finance.read"] || can["finance.manage"] || can["finance.payments.verify"] },
     { label: "Manage announcements", target: "Announcements", icon: Bell, allowed: can["announcements.manage"] },
-    { label: "Manage elections", target: "Elections", icon: Vote, allowed: can["elections.manage"] },
+    { label: "Review withdrawals", target: "Withdrawals", icon: Banknote, allowed: can["finance.withdrawals.manage"] || can["finance.withdrawals.approve"] },\n    { label: "Manage elections", target: "Elections", icon: Vote, allowed: can["elections.manage"] },
     { label: "Manage credentials", target: "Credentials", icon: Fingerprint, allowed: can["credentials.manage"] },
     { label: "Review reports", target: "Reports and exports", icon: ArrowDownToLine, allowed: can["reports.read"] && can["reports.export"] },
   ].filter(action => action.allowed);
