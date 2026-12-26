@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -75,10 +74,10 @@ export async function POST(request: Request, context: { params: Promise<{ electi
           action: "ELECTION_BALLOT_CAST",
           entityType: "ElectionBallot",
           entityId: ballot.id,
-          metadata: { electionId, officeCount: parsed.data.votes.length, receipt: randomBytes(12).toString("hex") },
+          metadata: { electionId, officeCount: parsed.data.votes.length },
         },
       });
-      return { receipt: randomBytes(12).toString("hex"), castAt: ballot.castAt };
+      return { receipt: ballot.id, castAt: ballot.castAt };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     return NextResponse.json({ success: true, ballot: result }, { status: 201 });
