@@ -37,7 +37,7 @@ export async function GET() {
     ...item,
     media: Array.isArray(item.media) ? await Promise.all(item.media.map(async asset => {
       if (!asset || typeof asset !== "object" || !("objectKey" in asset) || typeof asset.objectKey !== "string" || !("name" in asset) || typeof asset.name !== "string" || !("contentType" in asset) || typeof asset.contentType !== "string") return null;
-      try { return { name: asset.name, contentType: asset.contentType, url: await createPrivateDownloadUrl(asset.objectKey) }; } catch { return null; }
+      try { return { name: asset.name, contentType: asset.contentType, url: await createPrivateDownloadUrl(asset.objectKey, 900) }; } catch { return null; }
     })) : [],
   })));
   return NextResponse.json({ announcements: withMedia });
