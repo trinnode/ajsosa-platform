@@ -126,7 +126,7 @@ export async function PATCH(request: Request) {
           publishedAt: data.status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt,
           expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
         },
-        select: { id: true, title: true, slug: true, status: true, audience: true, publishedAt: true },
+        select: { id: true, title: true, slug: true, summary: true, status: true, audience: true, graduatingSetId: true, publishedAt: true },
       });
       await tx.auditLog.create({ data: {
         actorId: session.user.id,
