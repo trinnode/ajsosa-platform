@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-export default function EventRegistrationButton({ slug, registrationRequired }: { slug: string; registrationRequired: boolean }) {
+export default function EventRegistrationButton({ slug, registrationRequired, registrationStatus }: { slug: string; registrationRequired: boolean; registrationStatus?: string | null }) {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   async function register() {
@@ -20,6 +20,6 @@ export default function EventRegistrationButton({ slug, registrationRequired }: 
       toast.error("Registration unsuccessful", { description: error instanceof Error ? error.message : "Please try again." });
     } finally { setBusy(false); }
   }
-  if (!registrationRequired) return <p>Registration is not required for this event.</p>;
+  if (registrationStatus === "CONFIRMED") return <p className="event-registration-status">You are registered for this event.</p>;\n  if (registrationStatus === "WAITLISTED") return <p className="event-registration-status">You are on the event waitlist.</p>;\n  if (!registrationRequired) return <p>Registration is not required for this event.</p>;
   return <button className="button button-dark" type="button" disabled={busy} onClick={() => void register()}>{busy ? "Processing…" : "Register for this event"}</button>;
 }
