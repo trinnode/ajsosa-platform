@@ -17,9 +17,11 @@ export async function POST(request: Request, context: { params: Promise<{ member
     await requirePermission({ userId: session.user.id, permission: "members.manage" });
     const { memberId } = await context.params;
     const member = await prisma.$transaction(async (tx) => {
-      const current = await tx.memberProfile.findUnique({ where: { id: memberId } });
+      const current = await tx.memberProfile.findUnique({ where: { id: memberId }, include: { user: { select: { emailVerified: true } } } });
       if (!current) throw new Error("MEMBER_NOT_FOUND");
       if (current.approvedAt) throw new Error("ALREADY_APPROVED");
+      if (current.status !== "PENDING") throw new Error("APPLICATION_NOT_PENDING");
+      if (!current.user.emailVerified) throw new Error("EMAIL_NOT_VERIFIED");
       const updated = await tx.memberProfile.update({
         where: { id: memberId },
         data: { approvedAt: new Date() },
@@ -42,6 +44,8 @@ export async function POST(request: Request, context: { params: Promise<{ member
     if (code === "FORBIDDEN") return NextResponse.json({ error: "You do not have permission to approve members." }, { status: 403 });
     if (code === "MEMBER_NOT_FOUND") return NextResponse.json({ error: "Member application not found." }, { status: 404 });
     if (code === "ALREADY_APPROVED") return NextResponse.json({ error: "This application has already been approved." }, { status: 409 });
+    if (code === "APPLICATION_NOT_PENDING") return NextResponse.json({ error: "Only pending membership applications can be approved." }, { status: 409 });
+    if (code === "EMAIL_NOT_VERIFIED") return NextResponse.json({ error: "The applicant must verify their email address before approval." }, { status: 409 });
     return NextResponse.json({ error: "Membership approval failed." }, { status: 500 });
   }
 }
