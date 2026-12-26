@@ -1,0 +1,73 @@
+name: SMTP delivery contract
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Confirm that one test email may be sent to the supplied address"
+        type: choice
+        options: ["NO", "YES"]
+        default: "NO"
+        required: true
+      recipient:
+        description: "An inbox controlled by the release operator"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: inputs.confirm == 'YES'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required SMTP secrets
+        id: gate
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: |
+          if [[ -n "$SMTP_HOST" && -n "$SMTP_PORT" && -n "$SMTP_USER" && -n "$SMTP_PASSWORD" && -n "$SMTP_FROM" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "SMTP test skipped: configure SMTP secrets."
+          fi
+      - name: Check out source
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+      - name: Set up Node
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        if: steps.gate.outputs.enabled == 'true'
+        run: npm ci
+      - name: Verify SMTP connection and authentication
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: npm run email:verify
+      - name: Send one explicitly authorised test message
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SMTP_SEND_TEST: YES
+          SMTP_TEST_TO: ${{ inputs.recipient }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: npm run email:test-send
