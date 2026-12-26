@@ -37,9 +37,13 @@ export async function POST(request: Request, context: { params: Promise<{ member
         throw new Error("ACTIVE_MEMBER_REQUIRED");
       }
 
-      const updated = await tx.memberProfile.update({
-        where: { id: memberId },
+      const changed = await tx.memberProfile.updateMany({
+        where: { id: memberId, status: current.status },
         data: { status: target },
+      });
+      if (changed.count !== 1) throw new Error("MEMBERSHIP_STATE_CHANGED");
+      const updated = await tx.memberProfile.findUniqueOrThrow({
+        where: { id: memberId },
         select: { id: true, status: true, membershipNumber: true },
       });
       await tx.auditLog.create({
@@ -61,9 +65,10 @@ export async function POST(request: Request, context: { params: Promise<{ member
       FORBIDDEN: "You do not have permission to manage membership status.",
       MEMBER_NOT_FOUND: "Member record not found.",
       ACTIVE_MEMBER_REQUIRED: "Only active members with an issued membership number can be suspended, resigned or marked deceased.",
+      MEMBERSHIP_STATE_CHANGED: "The membership status changed in another session. Refresh and try again.",
       REINSTATEMENT_NOT_ALLOWED: "Only a suspended member with an existing membership number can be reinstated.",
     };
-    const status = code === "FORBIDDEN" ? 403 : code === "MEMBER_NOT_FOUND" ? 404 : code === "ACTIVE_MEMBER_REQUIRED" || code === "REINSTATEMENT_NOT_ALLOWED" ? 409 : 500;
+    const status = code === "FORBIDDEN" ? 403 : code === "MEMBER_NOT_FOUND" ? 404 : code === "ACTIVE_MEMBER_REQUIRED" || code === "REINSTATEMENT_NOT_ALLOWED" || code === "MEMBERSHIP_STATE_CHANGED" ? 409 : 500;
     return NextResponse.json({ error: messages[code] || "Membership status could not be updated." }, { status });
   }
 }
