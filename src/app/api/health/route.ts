@@ -17,9 +17,10 @@ function checkCredentialKeys(): boolean {
 }
 
 export async function GET() {
-  const [database, redis] = await Promise.all([
+  const [database, redis, malwareScanner] = await Promise.all([
     prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
     checkRedisConnection(),
+    checkMalwareScanner(),
   ]);
 
   const configuration = {
