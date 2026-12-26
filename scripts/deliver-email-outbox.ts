@@ -46,6 +46,9 @@ async function main() {
       continue;
     }
 
+    const deliveryState = await prisma.emailDelivery.findUnique({ where: { id: candidate.id }, select: { status: true } });
+    if (deliveryState?.status !== "SENDING") continue;
+
     try {
       const result = await sendTransactionalEmail({
         to: candidate.toEmail,
@@ -75,7 +78,8 @@ async function main() {
         },
       });
       failed += 1;
-      process.stderr.write(JSON.stringify({ event: "email_delivery_failed", deliveryId: candidate.id, attempt, terminal: retry.terminal, error: message }) + "\n");
+      const errorCode = error && typeof error === "object" && "code" in error ? String(error.code).slice(0, 80) : error instanceof Error ? error.name : "UNKNOWN";
+      process.stderr.write(JSON.stringify({ event: "email_delivery_failed", deliveryId: candidate.id, attempt, terminal: retry.terminal, errorCode }) + "\n");
     }
   }
 
