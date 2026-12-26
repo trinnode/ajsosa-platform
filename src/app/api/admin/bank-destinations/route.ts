@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { requireAnyPermission } from "@/server/governance/permissions";
+import { requireAnyPermission, requirePermission } from "@/server/governance/permissions";
 
 const schema=z.object({
  name:z.string().trim().min(2).max(80),
