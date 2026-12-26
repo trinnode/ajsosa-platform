@@ -111,7 +111,7 @@ Redis is required for production request rate limits. The Compose stack starts R
 
 Uploaded announcement and event files are written to the private `staging/content/<user-id>/` prefix. A file is not attached to a record or served to a visitor until the server has checked its declared size, stored MIME type and file signature, scanned the bytes with ClamAV, and promoted a clean object into `private/content/<user-id>/`.
 
-The ClamAV daemon is a private service. In Docker Compose the web service connects to `clamav:3310`; the host mapping is bound to loopback only for local development. Never publish port 3310 to the public internet or allow untrusted workloads to reach it. The clamd TCP protocol has no authentication or transport encryption, so keep it on a trusted private network.
+The ClamAV daemon is a private service pinned to the 1.5 feature release. In Docker Compose the web service connects to `clamav:3310`; the host mapping is bound to loopback only for local development. Never publish port 3310 to the public internet or allow untrusted workloads to reach it. The clamd TCP protocol has no authentication or transport encryption, so keep it on a trusted private network. ClamAV is memory intensive: plan for approximately 4 GiB of RAM for the scanner service and allow time for its signature database to load before readiness checks pass.
 
 The upload path fails closed. If ClamAV is unavailable, times out, or returns an unexpected response, the application refuses to attach the file. A detected threat is moved to the private `quarantine/content/` prefix and is never added to an announcement or event. Do not create public download links for quarantine objects. Review quarantined objects only through a restricted incident-response process.
 
