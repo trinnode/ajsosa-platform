@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { hasAdminWorkspaceAccess, hasPermissionInAnyScope } from "@/server/governance/permissions";
+import { hasAdminWorkspaceAccess, hasPermission, hasPermissionInAnyScope } from "@/server/governance/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +39,10 @@ export async function GET() {
         orderBy: { startsAt: "desc" },
       }),
       Promise.all(modules.map(async module => {
-        const checks = await Promise.all(module.permissions.map(permission =>
-          hasPermissionInAnyScope(session.user.id, permission)
-        ));
+        const checks = await Promise.all(module.permissions.map(permission => {
+          if (module.key === "announcements") return hasPermissionInAnyScope(session.user.id, permission);
+          return hasPermission({ userId: session.user.id, permission, scopeType: "ASSOCIATION" });
+        }));
         return [module.key, checks.some(Boolean)] as const;
       })),
     ]);
