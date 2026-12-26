@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Enforce dependency security audit
         run: npm audit --audit-level=high
       - name: Validate database schema
