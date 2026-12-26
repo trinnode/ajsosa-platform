@@ -1,0 +1,62 @@
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { hasPermission } from "@/server/governance/permissions";
+
+export const dynamic = "force-dynamic";
+
+const modules = [
+  { key: "members", permissions: ["members.read", "members.manage"] },
+  { key: "registration", permissions: ["members.manage"] },
+  { key: "sets", permissions: ["sets.manage"] },
+  { key: "meetings", permissions: ["meetings.manage", "meetings.attendance.manage"] },
+  { key: "credentials", permissions: ["credentials.manage"] },
+  { key: "finance", permissions: ["finance.read", "finance.manage", "dues.manage", "finance.payments.verify"] },
+  { key: "withdrawals", permissions: ["finance.withdrawals.manage", "finance.withdrawals.approve"] },
+  { key: "elections", permissions: ["elections.manage"] },
+  { key: "announcements", permissions: ["announcements.manage"] },
+  { key: "reports", permissions: ["reports.read", "reports.export"] },
+  { key: "governance", permissions: ["governance.manage"] },
+] as const;
+
+export async function GET() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+
+  const adminAccess = await hasPermission({ userId: session.user.id, permission: "admin.access" });
+  if (!adminAccess) return NextResponse.json({ error: "Administration access is not assigned to this account." }, { status: 403 });
+
+  try {
+    const [assignments, capabilities] = await Promise.all([
+      prisma.positionAssignment.findMany({
+        where: {
+          userId: session.user.id, revokedAt: null, startsAt: { lte: new Date() },
+          AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }],
+          position: { isActive: true },
+        },
+        select: { position: { select: { name: true, code: true } }, scopeType: true, scopeId: true },
+        orderBy: { startsAt: "desc" },
+      }),
+      Promise.all(modules.map(async module => {
+        const checks = await Promise.all(module.permissions.map(permission =>
+          hasPermission({ userId: session.user.id, permission })
+        ));
+        return [module.key, checks.some(Boolean)] as const;
+      })),
+    ]);
+
+    const permissions = Object.fromEntries(capabilities);
+    return NextResponse.json({
+      user: { name: session.user.name, email: session.user.email },
+      positions: assignments.map(item => ({
+        name: item.position.name, code: item.position.code,
+        scope: item.scopeType === "SET" ? "Graduating set" : "Association",
+      })),
+      modules: permissions,
+      canManageAnnouncements: permissions.announcements,
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Administration permissions could not be loaded." }, { status: 500 });
+  }
+}
