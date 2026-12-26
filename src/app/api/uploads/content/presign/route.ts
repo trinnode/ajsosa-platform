@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Content upload limit reached. Try again later." }, { status: 429 });
     }
     const extension = data.contentType === "image/jpeg" ? "jpg" : data.contentType === "image/png" ? "png" : data.contentType === "image/webp" ? "webp" : "pdf";
-    const objectKey = "private/content/" + session.user.id + "/" + randomUUID() + "." + extension;
+    const objectKey = "staging/content/" + session.user.id + "/" + randomUUID() + "." + extension;
     const signed = await createPrivateUploadUrl({ objectKey, contentType: data.contentType, contentLength: data.fileSize });
     return NextResponse.json({ ...signed, objectKey, fileSizeLimit: 10 * 1024 * 1024 });
   } catch {
