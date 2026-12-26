@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
+import { createNotifications } from "@/server/notifications/create";
 
 const schema = z.object({ note: z.string().trim().max(500).optional() });
 
@@ -39,6 +40,13 @@ export async function POST(request: Request, context: { params: Promise<{ member
           entityId: memberId,
           metadata: { note: parsed.data.note ?? null },
         },
+      });
+      await createNotifications(tx, [current.userId], {
+        type: "MEMBERSHIP",
+        title: "Your membership application has been approved",
+        body: "Your application has been approved. Complete any outstanding registration payment to activate your membership.",
+        href: "/portal",
+        dedupeKey: "membership-approval:" + memberId,
       });
       return updated;
     });
