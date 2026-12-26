@@ -190,3 +190,30 @@ export async function cleanupContentStorage(referencedKeys: Set<string>, options
   }
   return { deletedCount: deleted.length };
 }
+
+
+export async function checkMalwareScanner(): Promise<boolean> {
+  const host = process.env.CLAMD_HOST;
+  const port = Number(process.env.CLAMD_PORT || 3310);
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535) return false;
+  return new Promise(resolve => {
+    const socket = createConnection({ host, port });
+    let response = "";
+    let settled = false;
+    const finish = (healthy: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(healthy);
+    };
+    const timer = setTimeout(() => finish(false), 2500);
+    socket.once("connect", () => socket.write(Buffer.from("zPING\\0", "binary")));
+    socket.on("data", chunk => {
+      response += chunk.toString("utf8");
+      if (response.includes("\\0")) finish(response.replace(/\\0/g, "").trim() === "PONG");
+    });
+    socket.once("error", () => finish(false));
+    socket.once("close", () => { if (!settled) finish(false); });
+  });
+}
