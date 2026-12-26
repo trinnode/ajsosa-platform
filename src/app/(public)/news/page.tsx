@@ -22,7 +22,7 @@ export default async function NewsPage() {
     const media = Array.isArray(item.media) ? item.media : [];
     const cover = media.find(value => value && typeof value === "object" && "objectKey" in value && typeof value.objectKey === "string" && "contentType" in value && typeof value.contentType === "string" && value.contentType.startsWith("image/"));
     let coverUrl: string | null = null;
-    if (cover && typeof cover === "object" && "objectKey" in cover && typeof cover.objectKey === "string") { try { coverUrl = await createPrivateDownloadUrl(cover.objectKey); } catch { coverUrl = null; } }
+    if (cover && typeof cover === "object" && "objectKey" in cover && typeof cover.objectKey === "string") { try { coverUrl = await createPrivateDownloadUrl(cover.objectKey, 900); } catch { coverUrl = null; } }
     return { ...item, coverUrl };
   }));
 
