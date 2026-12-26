@@ -11,7 +11,7 @@ export default async function AdministrationLayout({
 
   const allowed = await hasAnyPermission({
     userId: session.user.id,
-    permissions: ["admin.access", "members.read", "members.manage", "meetings.manage", "meetings.attendance.manage", "finance.read", "finance.manage", "finance.payments.verify", "finance.withdrawals.manage", "finance.withdrawals.approve", "elections.manage", "announcements.manage", "reports.read", "governance.manage", "credentials.manage", "sets.manage"],
+    permissions: ["admin.access", "members.read", "members.manage", "meetings.manage", "meetings.attendance.manage", "finance.read", "finance.manage", "dues.manage", "finance.payments.verify", "finance.withdrawals.manage", "finance.withdrawals.approve", "elections.manage", "announcements.manage", "reports.read", "reports.export", "governance.manage", "credentials.manage", "sets.manage"],
   });
 
   if (!allowed) redirect("/portal");
