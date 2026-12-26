@@ -148,7 +148,7 @@ export async function POST(request: Request) {
         });
       }
       return created;
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ success: true, announcement }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });
