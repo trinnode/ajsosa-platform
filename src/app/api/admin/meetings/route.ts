@@ -58,6 +58,7 @@ export async function POST(request:Request) {
   const parsed=createSchema.safeParse(await request.json().catch(()=>null));
   if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message||"Check the meeting details."},{status:400});
   const data=parsed.data;
+  if(data.scope==="COMMITTEE"||data.scope==="EVENT")return NextResponse.json({error:"Committee and event scoped meetings are not enabled until their membership eligibility records are configured."},{status:409});
   try {
     await requirePermission({
       userId:session.user.id,
