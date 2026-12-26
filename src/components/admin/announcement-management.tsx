@@ -34,6 +34,7 @@ export default function AnnouncementManagement() {
   const [graduatingSetId, setGraduatingSetId] = useState("");
   const [status, setStatus] = useState<"DRAFT" | "PUBLISHED" | "ARCHIVED">("DRAFT");
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [canManageGeneral, setCanManageGeneral] = useState(false);
@@ -49,6 +50,7 @@ export default function AnnouncementManagement() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Announcements could not be loaded.");
       if (sequence !== requestSequence.current) return;
+      setLoaded(true);
       setItems(result.announcements);
       setSets(result.sets);
       setCanManageGeneral(Boolean(result.canManageGeneral));
@@ -167,7 +169,7 @@ export default function AnnouncementManagement() {
       <span className="workspace-kicker">{editingId ? "EDIT ANNOUNCEMENT" : "NEW ANNOUNCEMENT"}</span>
       <h3>{editingId ? "Update the notice." : "Prepare an official notice."}</h3>
       <form className="finance-form announcement-form" onSubmit={submit}>
-        <label>Title<input disabled={busy || loading || Boolean(error)} required minLength={4} maxLength={160} value={title} onChange={event => { setTitle(event.target.value); if (!editingId) setSlug(slugify(event.target.value)); }} /></label>
+        <label>Title<input disabled={busy || loading || !loaded} required minLength={4} maxLength={160} value={title} onChange={event => { setTitle(event.target.value); if (!editingId) setSlug(slugify(event.target.value)); }} /></label>
         <label>Public URL slug<input disabled={busy || loading || Boolean(error)} required minLength={3} maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={event => setSlug(slugify(event.target.value))} /></label>
         <label>Short summary<input disabled={busy || loading || Boolean(error)} maxLength={280} value={summary} onChange={event => setSummary(event.target.value)} placeholder="A short introduction for the announcement list" /></label>
         <label>Audience<select disabled={busy || loading || Boolean(error)} value={audience} onChange={event => { setAudience(event.target.value as typeof audience); setGraduatingSetId(""); }}><option value="SET">Graduating set notice</option>{canManageGeneral && <><option value="MEMBERS">All verified members</option><option value="PUBLIC">Everyone, including the public</option></>}</select></label>
