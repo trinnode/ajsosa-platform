@@ -1,9 +1,9 @@
-name: Refresh dependencies on Node.js 26
+name: Refresh dependencies on Node.js 24
 
 on:
   push:
     branches:
-      - chore/node26-latest-dependencies
+      - chore/node24-vercel-dependencies
 
 permissions:
   contents: write
@@ -23,16 +23,16 @@ jobs:
         with:
           ref: chore/node26-latest-dependencies
           persist-credentials: true
-      - name: Set up Node.js 26 LTS
+      - name: Set up Node.js 24 LTS
         uses: actions/setup-node@v7
         with:
-          node-version: 26.15.1
+          node-version: 24
           cache: npm
       - name: Verify runtime
         run: |
           node --version
           npm --version
-          test "$(node -p 'Number(process.versions.node.split(".")[0])')" -eq 26
+          test "$(node -p 'Number(process.versions.node.split(".")[0])')" -eq 24
       - name: Update every direct dependency to its latest stable release
         run: |
           npx --yes npm-check-updates@latest --upgrade --target latest
@@ -82,10 +82,10 @@ jobs:
           gh pr create \
             --base main \
             --head chore/node26-latest-dependencies \
-            --title "chore: move to Node.js 26 and refresh dependencies" \
+            --title "chore: use Vercel-supported Node.js 24 and refresh dependencies" \
             --body "## Runtime and dependency refresh
 
-          - Move CI, Docker and Render images to patched Node.js 26 LTS.
+          - Move CI, Docker and Render images to patched Node.js 24 LTS.
           - Update all direct npm dependencies and development dependencies to the latest stable releases available at run time.
           - Regenerate package-lock.json with Node.js 26's bundled npm.
           - Run npm audit, Prisma validation/generation, TypeScript checks, unit tests, lint and a production build.
