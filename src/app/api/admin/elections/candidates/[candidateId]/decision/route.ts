@@ -18,7 +18,7 @@ export async function POST(request: Request, context: { params: Promise<{ candid
 
   try {
     const { candidateId } = await context.params;
-    const candidateScope = await prisma.electionCandidate.findUnique({ where: { id: candidateId }, select: { office: { select: { election: { select: { scopeType: true, graduatingSetId: true } } } } } });
+    const candidateScope = await prisma.electionCandidate.findUnique({ where: { id: candidateId }, select: { office: { select: { electionId: true, election: { select: { scopeType: true, graduatingSetId: true } } } } } });
     if (!candidateScope) return NextResponse.json({ error: "Candidate record not found." }, { status: 404 });
     await requirePermission({ userId: session.user.id, permission: "elections.manage", scopeType: candidateScope.office.election.scopeType, scopeId: candidateScope.office.election.graduatingSetId });
     const actorMember = await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
