@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Archive, Edit3, LoaderCircle, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 
@@ -36,20 +36,30 @@ export default function AnnouncementManagement() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [canManageGeneral, setCanManageGeneral] = useState(false);
+  const requestSequence = useRef(0);
+  const mutationLock = useRef(false);
 
   const load = useCallback(async () => {
+    const sequence = ++requestSequence.current;
     setLoading(true);
     setError("");
     try {
       const response = await fetch("/api/admin/announcements", { cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Announcements could not be loaded.");
+      if (sequence !== requestSequence.current) return;
       setItems(result.announcements);
       setSets(result.sets);
+      setCanManageGeneral(Boolean(result.canManageGeneral));
+      if (!result.canManageGeneral) {
+        setAudience("SET");
+        setGraduatingSetId((current) => current || result.sets[0]?.id || "");
+      }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Announcements could not be loaded.");
+      if (sequence === requestSequence.current) setError(reason instanceof Error ? reason.message : "Announcements could not be loaded.");
     } finally {
-      setLoading(false);
+      if (sequence === requestSequence.current) setLoading(false);
     }
   }, []);
 
@@ -79,6 +89,8 @@ export default function AnnouncementManagement() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mutationLock.current) return;
+    mutationLock.current = true;
     setBusy(true);
     setError("");
     const payload = {
@@ -107,11 +119,14 @@ export default function AnnouncementManagement() {
       setError(message);
       toast.error("Announcement not saved", { description: message });
     } finally {
+      mutationLock.current = false;
       setBusy(false);
     }
   }
 
   async function archive(item: Announcement) {
+    if (mutationLock.current) return;
+    mutationLock.current = true;
     setEditingId(item.id);
     setTitle(item.title);
     setSlug(item.slug);
@@ -141,12 +156,13 @@ export default function AnnouncementManagement() {
       setError(message);
       toast.error("Announcement not archived", { description: message });
     } finally {
+      mutationLock.current = false;
       setBusy(false);
     }
   }
 
   return <section className="announcement-management">
-    <div className="member-management-heading"><div><span className="workspace-kicker">OFFICIAL COMMUNICATIONS</span><h2>One trusted place for association notices.</h2><p>Publish public updates, member notices or graduating set announcements.</p></div><span className="member-result-count">{items.length} RECORDS</span></div>
+    <div className="member-management-heading"><div><span className="workspace-kicker">OFFICIAL COMMUNICATIONS</span><h2>One trusted place for association notices.</h2><p>{canManageGeneral ? "Publish public updates, association wide member notices or graduating set announcements." : "You can publish notices only to the graduating sets covered by your active appointment."}</p></div><span className="member-result-count">{items.length} RECORDS</span></div>
     <section className="finance-panel">
       <span className="workspace-kicker">{editingId ? "EDIT ANNOUNCEMENT" : "NEW ANNOUNCEMENT"}</span>
       <h3>{editingId ? "Update the notice." : "Prepare an official notice."}</h3>
@@ -154,8 +170,8 @@ export default function AnnouncementManagement() {
         <label>Title<input required minLength={4} maxLength={160} value={title} onChange={event => { setTitle(event.target.value); if (!editingId) setSlug(slugify(event.target.value)); }} /></label>
         <label>Public URL slug<input required minLength={3} maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={event => setSlug(slugify(event.target.value))} /></label>
         <label>Short summary<input maxLength={280} value={summary} onChange={event => setSummary(event.target.value)} placeholder="A short introduction for the announcement list" /></label>
-        <label>Audience<select value={audience} onChange={event => setAudience(event.target.value as typeof audience)}><option value="PUBLIC">Everyone, including the public</option><option value="MEMBERS">Verified members</option><option value="SET">One graduating set</option></select></label>
-        {audience === "SET" && <label>Graduating set<select required value={graduatingSetId} onChange={event => setGraduatingSetId(event.target.value)}><option value="">Choose a set</option>{sets.map(set => <option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select></label>}
+        <label>Audience<select value={audience} onChange={event => { setAudience(event.target.value as typeof audience); setGraduatingSetId(""); }}><option value="SET">Graduating set notice</option>{canManageGeneral && <><option value="MEMBERS">All verified members</option><option value="PUBLIC">Everyone, including the public</option></>}</select></label>
+        {audience === "SET" && <label>Graduating set<select required value={graduatingSetId} onChange={event => setGraduatingSetId(event.target.value)}><option value="">Choose a set</option>{sets.map(set => <option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select>{!canManageGeneral && <small className="registration-field-help">Only sets assigned to your officer appointment are available.</small>}</label>}
         <label>Announcement content<textarea required minLength={20} maxLength={20000} rows={8} value={content} onChange={event => setContent(event.target.value)} placeholder="Write the full official notice. Plain text is supported." /></label>
         <label>Publication state<select value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="DRAFT">Save as draft</option><option value="PUBLISHED">Publish now</option><option value="ARCHIVED">Archive</option></select></label>
         <div className="announcement-form-actions"><button className="button button-dark" disabled={busy}><Send size={15}/>{busy ? "Saving…" : status === "PUBLISHED" ? "Publish announcement" : "Save announcement"}</button>{editingId && <button type="button" className="member-return-button" onClick={reset}>Cancel edit</button>}</div>
