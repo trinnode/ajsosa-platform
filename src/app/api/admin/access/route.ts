@@ -37,6 +37,7 @@ export async function GET() {
     registration: has("members.manage"),
     sets: has("sets.manage"),
     meetings: has("meetings.manage"),
+    events: has("meetings.manage") || scopedPermissions.some((item) => item.permissions.includes("meetings.manage")),
     credentials: has("credentials.manage"),
     finance: has("finance.manage") || has("dues.manage") || has("finance.payments.verify"),
     withdrawals: has("finance.withdrawals.manage") || has("finance.withdrawals.approve"),
