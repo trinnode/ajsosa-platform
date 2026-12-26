@@ -61,22 +61,25 @@ test("concurrent election expiry workers close once and write one audit event", 
   skip: process.env.ELECTION_DB_TESTS !== "true",
 }, async () => {
   const now = new Date();
-  const election = await prisma.election.create({
-    data: {
-      title: "CI expiry race " + crypto.randomUUID(),
-      scopeType: "ASSOCIATION",
-      status: "OPEN",
-      startsAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
-      endsAt: new Date(now.getTime() - 60 * 60 * 1000),
-      minimumAttendance: 0,
-      requireDuesCurrent: false,
-      allowOnlineVoting: true,
-      allowPhysicalVoting: false,
-      createdById: "ci-election-closure-test",
-    },
-    select: { id: true },
-  });
+  let electionId: string | undefined;
   try {
+    const election = await prisma.election.create({
+      data: {
+        title: "CI expiry race " + crypto.randomUUID(),
+        scopeType: "ASSOCIATION",
+        status: "OPEN",
+        startsAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+        endsAt: new Date(now.getTime() - 60 * 60 * 1000),
+        minimumAttendance: 0,
+        requireDuesCurrent: false,
+        allowOnlineVoting: true,
+        allowPhysicalVoting: false,
+        createdById: "ci-election-closure-test",
+      },
+      select: { id: true },
+    });
+    electionId = election.id;
+
     const closed = await Promise.all([closeExpiredElections(now), closeExpiredElections(now)]);
     assert.equal(closed.reduce((sum, count) => sum + count, 0), 1);
     const current = await prisma.election.findUnique({ where: { id: election.id }, select: { status: true } });
@@ -86,7 +89,13 @@ test("concurrent election expiry workers close once and write one audit event", 
     });
     assert.equal(auditCount, 1);
   } finally {
-    await prisma.auditLog.deleteMany({ where: { entityType: "Election", entityId: election.id } });
-    await prisma.election.delete({ where: { id: election.id } });
+    try {
+      if (electionId) {
+        await prisma.auditLog.deleteMany({ where: { entityType: "Election", entityId: electionId } });
+        await prisma.election.delete({ where: { id: electionId } });
+      }
+    } finally {
+      await prisma.$disconnect();
+    }
   }
 });
