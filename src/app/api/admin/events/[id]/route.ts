@@ -126,6 +126,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return NextResponse.json({ success: true, status: "CANCELLED" });
     }
 
+    if (current.status === "CANCELLED" || current.status === "COMPLETED") return NextResponse.json({ error: "Cancelled or completed events cannot be edited." }, { status: 409 });
+
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Check the event details." }, { status: 400 });
     const data = parsed.data;
