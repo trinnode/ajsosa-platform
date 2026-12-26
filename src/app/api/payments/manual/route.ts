@@ -1,10 +1,11 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/redis";
 import { prisma } from "@/lib/prisma";
-import { inspectPrivateObject } from "@/lib/storage";
+import { inspectPrivateObject, scanPrivateObject, quarantinePrivateObject, promotePrivateObject } from "@/lib/storage";
 
 const schema = z.object({
   obligationId: z.string().min(1),
@@ -32,21 +33,37 @@ export async function POST(request: Request) {
   });
   if (!member) return NextResponse.json({ error: "Complete your membership application first." }, { status: 404 });
 
-  const expectedPrefix = `private/members/${member.id}/receipts/`;
+  const expectedPrefix = `staging/receipts/${member.id}/`;
   if (!parsed.data.receiptObjectKey.startsWith(expectedPrefix)) {
     return NextResponse.json({ error: "The receipt does not belong to this member account." }, { status: 403 });
   }
 
+  let approvedReceiptObjectKey: string;
   try {
     const object = await inspectPrivateObject(parsed.data.receiptObjectKey);
-    if (!["image/jpeg","image/png","application/pdf"].includes(object.contentType || "") || object.contentLength > 5 * 1024 * 1024 || object.contentLength === 0) {
-      return NextResponse.json({ error: "The uploaded receipt is invalid or exceeds the permitted size." }, { status: 400 });
+    if (!["image/jpeg","image/png","application/pdf"].includes(object.contentType || "") || object.contentLength > 5 * 1024 * 1024 || object.contentLength === 0 || !object.signatureValid) {
+      await quarantinePrivateObject(parsed.data.receiptObjectKey, member.id).catch(() => undefined);
+      return NextResponse.json({ error: "The uploaded receipt is invalid or exceeds the permitted size. The file has been quarantined." }, { status: 400 });
     }
+    const scan = await scanPrivateObject(parsed.data.receiptObjectKey);
+    if (scan === "INFECTED") {
+      await quarantinePrivateObject(parsed.data.receiptObjectKey, member.id);
+      return NextResponse.json({ error: "The receipt was detected as malicious and moved to private quarantine." }, { status: 422 });
+    }
+    approvedReceiptObjectKey = await promotePrivateObject(parsed.data.receiptObjectKey, member.id);
+  } catch (error) {
+    if (error instanceof Error && ["MALWARE_SCANNER_UNAVAILABLE", "MALWARE_SCANNER_TIMEOUT", "MALWARE_SCANNER_ERROR"].includes(error.message)) {
+      return NextResponse.json({ error: "Malware scanning is unavailable. Receipts cannot be submitted until the scanner is healthy." }, { status: 503 });
+    }
+    if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "The receipt does not belong to this member account." }, { status: 403 });
+    return NextResponse.json({ error: "The uploaded receipt could not be verified." }, { status: 400 });
+  }
 
+  try {
     const payment = await prisma.$transaction(async (tx) => {
       const destination = await tx.bankTransferDestination.findFirst({where:{id:parsed.data.destinationId,isActive:true}});
       if (!destination) throw new Error("BANK_DESTINATION_NOT_FOUND");
-      const existingReceipt = await tx.payment.findFirst({ where: { receiptObjectKey: parsed.data.receiptObjectKey }, select: { id: true } });
+      const existingReceipt = await tx.payment.findFirst({ where: { receiptObjectKey: approvedReceiptObjectKey }, select: { id: true } });
       if (existingReceipt) throw new Error("RECEIPT_ALREADY_SUBMITTED");
       const obligation = await tx.duesObligation.findFirst({
         where: { id: parsed.data.obligationId, memberId: member.id },
@@ -74,7 +91,7 @@ export async function POST(request: Request) {
           status: "UNDER_REVIEW",
           method: "BANK_TRANSFER",
           provider: "MANUAL_BANK_TRANSFER",
-          receiptObjectKey: parsed.data.receiptObjectKey,
+          receiptObjectKey: approvedReceiptObjectKey,
           bankTransferDestinationId: destination.id,
           allocations: {
             create: { obligationId: obligation.id, amountMinor: amount },
@@ -100,7 +117,7 @@ export async function POST(request: Request) {
       message: "Your transfer receipt has been submitted for association verification.",
     }, { status: 201 });
   } catch (error) {
-    const code = error instanceof Error ? error.message : "PAYMENT_SUBMISSION_FAILED";
+    const code = error instanceof Error ? error.message : "PAYMENT_SUBMISSION_FAILED";\n    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return NextResponse.json({ error: "Another payment submission changed the outstanding balance. Refresh and try again." }, { status: 409 });
     if (code === "BANK_DESTINATION_NOT_FOUND") return NextResponse.json({ error: "The selected association bank destination is unavailable." }, { status: 400 });
     if (code === "BANK_DESTINATION_CURRENCY_MISMATCH") return NextResponse.json({ error: "The selected bank destination cannot receive this payment currency." }, { status: 400 });
     if (code === "RECEIPT_ALREADY_SUBMITTED") return NextResponse.json({ error: "This receipt has already been submitted for review." }, { status: 409 });
