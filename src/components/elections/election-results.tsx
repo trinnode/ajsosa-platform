@@ -6,7 +6,7 @@ import { LoaderCircle, Trophy } from "lucide-react";
 
 type Result = {
   election: { id: string; title: string; scopeType: string; startsAt: string; endsAt: string };
-  turnout: { ballots: number; participants: number };
+  turnout: { ballots: number; participants: number; onlineBallots: number; physicalBallots: number };
   results: { officeId: string; title: string; totalSelections: number; candidates: { candidateId: string; name: string; manifesto: string | null; votes: number }[]; winners: string[] }[];
 };
 
@@ -27,7 +27,7 @@ export default function ElectionResults({ electionId }: { electionId: string }) 
     {loading ? <p><LoaderCircle className="spin-icon" size={18}/> Loading results…</p> : error ? <><h1>Results are <em>not available.</em></h1><p>{error}</p></> : data ? <>
       <h1>{data.election.title}</h1>
       <p>Voting has closed. Results are presented as aggregated counts. Individual ballots are not linked to member identities.</p>
-      <div className="election-turnout"><strong>{data.turnout.ballots}</strong><span>anonymous ballots recorded</span><strong>{data.turnout.participants}</strong><span>eligible member participations</span></div>
+      <div className="election-turnout"><strong>{data.turnout.ballots}</strong><span>anonymous ballots recorded</span><strong>{data.turnout.participants}</strong><span>eligible member participations</span><strong>{data.turnout.onlineBallots}</strong><span>online ballots</span><strong>{data.turnout.physicalBallots}</strong><span>physical ballots</span></div>
       {data.results.map(office => <section className="election-result-office" key={office.officeId}>
         <h2>{office.title}</h2>
         {office.candidates.map(candidate => <article key={candidate.candidateId} className={office.winners.includes(candidate.candidateId) ? "election-result-candidate winner" : "election-result-candidate"}>
