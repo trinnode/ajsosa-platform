@@ -294,3 +294,9 @@
 .physical-ballot-form input,.physical-ballot-form select{width:100%;border:1px solid #e4dce7;border-radius:9px;padding:9px 10px;background:#fff;color:#261b2e;font:inherit;font-size:12px}
 .physical-ballot-form button{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:7px}
 @media(max-width:760px){.physical-ballot-form{grid-template-columns:1fr}.physical-ballot-form>div,.physical-ballot-form button{grid-column:1}}
+
+
+.election-voting-methods{grid-column:1/-1;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:13px;border:1px solid #eee7f0;border-radius:11px}
+.election-voting-methods>span{width:100%;color:#6b5874;font-size:10px;font-weight:700}
+.election-voting-methods label{display:flex!important;align-items:center;gap:7px;font-size:11px!important}
+.election-voting-methods input{accent-color:#62466e}
