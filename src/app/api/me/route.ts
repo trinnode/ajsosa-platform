@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { verifyCredential, type JsonValue } from "@/server/credentials/signing";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export async function GET() {
         orderBy: { checkedInAt: "desc" },
         include: {
           meeting: { select: { title: true, startsAt: true, scope: true } },
-          credential: { select: { publicId: true } },
+          credential: { select: { publicId: true, payload: true, signature: true, signingKeyId: true } },
         },
       },
       credentials: { where: { type: "MEMBERSHIP", revokedAt: null }, take: 1, orderBy: { issuedAt: "desc" }, select: { publicId: true } },
@@ -37,6 +38,12 @@ export async function GET() {
 
   if (!member) {
     return NextResponse.json({ error: "Complete your membership application first." }, { status: 404 });
+  }
+
+  const membershipCredential = member.credentials[0];
+  let membershipCredentialValid = false;
+  if (membershipCredential && member.status === "ACTIVE") {
+    try { membershipCredentialValid = verifyCredential(membershipCredential.payload as JsonValue, membershipCredential.signature, membershipCredential.signingKeyId); } catch { membershipCredentialValid = false; }
   }
 
   const dueTotal = member.obligations.reduce((sum, item) => sum + item.amountMinor, 0n);
@@ -71,7 +78,7 @@ export async function GET() {
       joinedAt: member.joinedAt,
       meetingsAttended: member._count.attendance,
       credentialsEarned: member._count.credentials,
-      membershipCredentialReference: member.credentials[0]?.publicId ?? null,
+      membershipCredentialReference: membershipCredentialValid ? membershipCredential.publicId : null,
       duesStatus,
       dueTotalMinor: dueTotal.toString(),
       paidTotalMinor: paidTotal.toString(),
