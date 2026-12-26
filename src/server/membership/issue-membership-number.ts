@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { signCredential } from "@/server/credentials/signing";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { createNotifications } from "@/server/notifications/create";
 
 export async function issueMembershipNumber(memberId: string, issuerUserId: string): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -73,6 +74,13 @@ export async function issueMembershipNumber(memberId: string, issuerUserId: stri
               entityId: member.id,
               metadata: { membershipNumber, credentialPublicId: publicId },
             },
+          });
+          await createNotifications(tx, [member.userId], {
+            type: "MEMBERSHIP",
+            title: "Your AJSOSA membership is now active",
+            body: "Your membership number has been issued and your digital membership certificate is ready to verify and print.",
+            href: "/portal",
+            dedupeKey: "membership-issued:" + member.id,
           });
 
           return membershipNumber;
