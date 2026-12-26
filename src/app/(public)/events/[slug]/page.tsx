@@ -21,7 +21,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
     const member = await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { status: true, graduatingSetId: true } });
     if (!member || member.status !== "ACTIVE" || (event.audience === "SET" && member.graduatingSetId !== event.graduatingSetId)) notFound();
   }
-  const media = Array.isArray(event.media) ? await Promise.all(event.media.map(async (item) => {
+  const currentMember = session ? await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } }) : null;\n  const registration = currentMember ? await prisma.eventRegistration.findUnique({ where: { eventId_memberId: { eventId: event.id, memberId: currentMember.id } }, select: { status: true } }) : null;\n  const media = Array.isArray(event.media) ? await Promise.all(event.media.map(async (item) => {
     if (!item || typeof item !== "object" || !("objectKey" in item) || typeof item.objectKey !== "string" || !("name" in item) || typeof item.name !== "string" || !("contentType" in item) || typeof item.contentType !== "string") return null;
     try { return { name: item.name, contentType: item.contentType, url: await createPrivateDownloadUrl(item.objectKey) }; } catch { return null; }
   })) : [];
@@ -37,7 +37,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
       <h2>{event.registrationRequired ? "Reserve your place." : "Join the gathering."}</h2>
       {event.audience === "SET" && <p>Available to active members of graduating set {event.graduatingSet?.graduationYear}.</p>}
       {event.registrationClosesAt && <p>Registration closes {event.registrationClosesAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: event.timezone })}.</p>}
-      <EventRegistrationButton slug={event.slug} registrationRequired={event.registrationRequired}/>
+      <EventRegistrationButton slug={event.slug} registrationRequired={event.registrationRequired} registrationStatus={registration?.status ?? null}/>
       {!session && <p>Sign in or create a member account to register.</p>}
     </section>
     <Link className="underlined-link" href="/events">← All events</Link>
