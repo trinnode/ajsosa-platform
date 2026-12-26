@@ -26,6 +26,7 @@ export default function AnnouncementManagement() {
   const [items, setItems] = useState<Announcement[]>([]);
   const [sets, setSets] = useState<SetOption[]>([]);
   const [editingId, setEditingId] = useState("");
+  const [expectedUpdatedAt, setExpectedUpdatedAt] = useState("");
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [summary, setSummary] = useState("");
@@ -57,6 +58,7 @@ export default function AnnouncementManagement() {
 
   function reset() {
     setEditingId("");
+    setExpectedUpdatedAt("");
     setTitle("");
     setSlug("");
     setSummary("");
@@ -68,6 +70,7 @@ export default function AnnouncementManagement() {
 
   function edit(item: Announcement) {
     setEditingId(item.id);
+    setExpectedUpdatedAt(item.updatedAt);
     setTitle(item.title);
     setSlug(item.slug);
     setSummary(item.summary || "");
@@ -82,7 +85,7 @@ export default function AnnouncementManagement() {
     setBusy(true);
     setError("");
     const payload = {
-      ...(editingId ? { id: editingId } : {}),
+      ...(editingId ? { id: editingId, expectedUpdatedAt } : {}),
       title: title.trim(),
       slug: slugify(slug || title),
       summary: summary.trim() || undefined,
@@ -113,6 +116,7 @@ export default function AnnouncementManagement() {
 
   async function archive(item: Announcement) {
     setEditingId(item.id);
+    setExpectedUpdatedAt(item.updatedAt);
     setTitle(item.title);
     setSlug(item.slug);
     setSummary(item.summary || "");
@@ -126,7 +130,7 @@ export default function AnnouncementManagement() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: item.id, title: item.title, slug: item.slug, summary: item.summary || undefined,
+          id: item.id, expectedUpdatedAt: item.updatedAt, title: item.title, slug: item.slug, summary: item.summary || undefined,
           content: item.content, audience: item.audience, graduatingSetId: item.graduatingSetId || undefined,
           status: "ARCHIVED", expiresAt: item.expiresAt ?? undefined,
         }),
