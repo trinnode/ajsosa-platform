@@ -30,7 +30,7 @@ export async function POST(request:Request,context:{params:Promise<{electionId:s
   if(conflict)return NextResponse.json({error:"Candidates cannot record physical ballots in the election in which they are standing."},{status:403});
  }
  try{
-  const allowed=await enforceRateLimit({key:"election:physical-ballot:"+session.user.id+":"+electionId,limit:30,windowSeconds:3600});
+  const allowed=await enforceRateLimit({key:"election:physical-ballot:"+session.user.id+":"+electionId,limit:300,windowSeconds:3600});
   if(!allowed)return NextResponse.json({error:"Physical ballot entry limit reached for this officer."},{status:429});
  }catch{return NextResponse.json({error:"Election protection is temporarily unavailable."},{status:503});}
 
