@@ -168,6 +168,9 @@ export default function AnnouncementManagement() {
     setStatus("ARCHIVED");
     setBusy(true);
     try {
+      const uploadedMedia = await uploadMedia();
+      const media = [...existingMedia, ...uploadedMedia];
+      if (media.length > 8) throw new Error("An announcement can contain up to 8 attachments.");
       const response = await fetch("/api/admin/announcements", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -202,7 +205,7 @@ export default function AnnouncementManagement() {
         <label>Notice reference slug<input disabled={busy || loading} required minLength={3} maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={event => setSlug(slugify(event.target.value))} /></label>
         <label>Short summary<input disabled={busy || loading || false} maxLength={280} value={summary} onChange={event => setSummary(event.target.value)} placeholder="A short introduction for the announcement list" /></label>
         <label>Audience<select disabled={busy || loading} value={audience} onChange={event => { setAudience(event.target.value as typeof audience); setGraduatingSetId(""); }}><option value="SET">Graduating set notice</option>{canManageGeneral && <><option value="MEMBERS">All verified members</option><option value="PUBLIC">Everyone, including the public</option></>}</select></label>
-        {audience === "SET" && <label>Graduating set<select disabled={busy || loading || Boolean(error)} required value={graduatingSetId} onChange={event => setGraduatingSetId(event.target.value)}><option value="">Choose a set</option>{sets.map(set => <option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select>{!canManageGeneral && <small className="registration-field-help">Only sets assigned to your officer appointment are available.</small>}{sets.length === 0 && <small className="auth-error">No active graduating set is assigned to your appointment. Ask an administrator to review your scope.</small>}</label>}
+        {audience === "SET" && <label>Graduating set<select disabled={busy || loading} required value={graduatingSetId} onChange={event => setGraduatingSetId(event.target.value)}><option value="">Choose a set</option>{sets.map(set => <option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select>{!canManageGeneral && <small className="registration-field-help">Only sets assigned to your officer appointment are available.</small>}{sets.length === 0 && <small className="auth-error">No active graduating set is assigned to your appointment. Ask an administrator to review your scope.</small>}</label>}
         <label>Media and supporting documents<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy || loading} onChange={event => setFiles(Array.from(event.target.files || []).slice(0, Math.max(0, 8 - existingMedia.length)))} /><small className="registration-field-help">Up to 8 images or PDFs, 10 MB each. Files are stored privately and served with expiring links.</small></label>
         {existingMedia.length > 0 && <p className="registration-field-help">Already attached: {existingMedia.map(file => file.name).join(", ")}. These remain attached unless removed in a future edit.</p>}
         {files.length > 0 && <p className="registration-field-help">Selected: {files.map(file => file.name).join(", ")}</p>}
