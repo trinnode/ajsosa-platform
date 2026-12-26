@@ -30,7 +30,7 @@ const schema = z.object({
   registrationOpensAt: z.string().datetime().optional(),
   registrationClosesAt: z.string().datetime().optional(),
   capacity: z.number().int().positive().max(100000).optional(),
-  status: z.enum(["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"]).default("DRAFT"),
+  status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
   media: mediaSchema,
 }).superRefine((value, ctx) => {
   if (value.audience === "SET" && !value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "Choose a graduating set." });
