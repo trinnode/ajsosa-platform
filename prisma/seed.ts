@@ -85,6 +85,29 @@ async function main() {
     ),
   );
 
+  const announcementPermission = permissions.find((permission) => permission.key === "announcements.manage");
+  if (!announcementPermission) throw new Error("Announcement management permission was not created.");
+
+  const generalPublishers = approverPositions.filter((item) => item.code === "PRESIDENT" || item.code === "SECRETARY");
+  await Promise.all(generalPublishers.map((item) =>
+    prisma.positionPermission.upsert({
+      where: { positionId_permissionId: { positionId: item.id, permissionId: announcementPermission.id } },
+      update: {},
+      create: { positionId: item.id, permissionId: announcementPermission.id },
+    }),
+  ));
+
+  const setSecretary = await prisma.associationPosition.upsert({
+    where: { code: "SET_SECRETARY" },
+    update: { name: "Graduating Set Secretary", scope: "SET", isActive: true },
+    create: { code: "SET_SECRETARY", name: "Graduating Set Secretary", scope: "SET" },
+  });
+  await prisma.positionPermission.upsert({
+    where: { positionId_permissionId: { positionId: setSecretary.id, permissionId: announcementPermission.id } },
+    update: {},
+    create: { positionId: setSecretary.id, permissionId: announcementPermission.id },
+  });
+
   await Promise.all(
     approverPositions.map((item) =>
       prisma.positionPermission.upsert({
@@ -99,6 +122,23 @@ async function main() {
       }),
     ),
   );
+
+  const rolePermissionGrants: Record<string, string[]> = {
+    PRESIDENT: ["reports.read", "members.read", "finance.read", "meetings.manage", "announcements.manage", "finance.withdrawals.approve"],
+    SECRETARY: ["reports.read", "members.read", "meetings.manage", "meetings.attendance.manage", "announcements.manage"],
+    TREASURER: ["reports.read", "finance.read", "finance.manage", "dues.manage", "finance.payments.verify", "finance.withdrawals.manage", "finance.withdrawals.approve"],
+  };
+  for (const item of approverPositions) {
+    for (const key of rolePermissionGrants[item.code] ?? []) {
+      const permission = permissions.find((candidate) => candidate.key === key);
+      if (!permission) throw new Error("Missing default permission: " + key);
+      await prisma.positionPermission.upsert({
+        where: { positionId_permissionId: { positionId: item.id, permissionId: permission.id } },
+        update: {},
+        create: { positionId: item.id, permissionId: permission.id },
+      });
+    }
+  }
 
   const withdrawalPolicy = await prisma.approvalPolicy.findFirst({
     where: { actionKey: "WITHDRAWAL", scope: "ASSOCIATION" },

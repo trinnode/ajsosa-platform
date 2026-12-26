@@ -23,13 +23,15 @@ export default function AnalyticsDashboard(){
  const [setId,setSetId]=useState("");
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
+ const [canExport,setCanExport]=useState(false);
  const load=useCallback(async()=>{
   setLoading(true);setError("");
   try{
-   const [analyticsResponse,setResponse]=await Promise.all([fetch("/api/admin/analytics",{cache:"no-store"}),fetch("/api/admin/dues/sets",{cache:"no-store"})]);
-   const [analyticsData,setResponseData]=await Promise.all([analyticsResponse.json(),setResponse.json()]);
+   const [analyticsResponse,setResponse,accessResponse]=await Promise.all([fetch("/api/admin/analytics",{cache:"no-store"}),fetch("/api/admin/dues/sets",{cache:"no-store"}),fetch("/api/admin/access",{cache:"no-store"})]);
+   const [analyticsData,setResponseData,accessData]=await Promise.all([analyticsResponse.json(),setResponse.json(),accessResponse.json()]);
    if(!analyticsResponse.ok)throw new Error(analyticsData.error||"Analytics unavailable.");
-   setData(analyticsData);if(setResponse.ok)setSets(setResponseData.sets);
+   if(!accessResponse.ok)throw new Error(accessData.error||"Officer permissions could not be loaded.");
+   setData(analyticsData);if(setResponse.ok)setSets(setResponseData.sets);setCanExport(Boolean(accessData.allowed?.reportsExport));
   }catch(reason){setError(reason instanceof Error?reason.message:"Analytics could not be loaded.");}
   finally{setLoading(false);}
  },[]);
@@ -47,7 +49,7 @@ export default function AnalyticsDashboard(){
    <section className="analytics-panel"><div className="analytics-panel-heading"><div><span className="workspace-kicker">GRADUATING SETS</span><h3>Member distribution.</h3></div></div><div className="analytics-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={data.setDistribution} layout="vertical" margin={{top:8,right:12,left:4,bottom:0}}><CartesianGrid stroke="#eae4eb" strokeDasharray="3 5" horizontal={false}/><XAxis type="number" tick={{fontSize:8,fill:"#8e8291"}} axisLine={false} tickLine={false}/><YAxis type="category" dataKey="year" tick={{fontSize:8,fill:"#6c5a72"}} axisLine={false} tickLine={false} width={42}/><Tooltip contentStyle={{border:"1px solid #e4dce6",borderRadius:0,fontSize:11}}/><Bar dataKey="members" name="Members" fill="#74548b" radius={[0,4,4,0]} barSize={12}/></BarChart></ResponsiveContainer></div></section>
    <section className="analytics-panel"><div className="analytics-panel-heading"><div><span className="workspace-kicker">VERIFIED FINANCE</span><h3>Contributions by category.</h3></div></div><div className="analytics-chart analytics-donut"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={data.paymentsByCategory} dataKey="amount" nameKey="category" innerRadius={56} outerRadius={86} paddingAngle={3} stroke="none">{data.paymentsByCategory.map((entry,index)=><Cell key={entry.category} fill={chartColours[index%chartColours.length]}/>)}</Pie><Tooltip formatter={(value)=>money(String(Number(value)))} contentStyle={{border:"1px solid #e4dce6",borderRadius:0,fontSize:11}}/><Legend verticalAlign="bottom" height={42} iconType="circle" wrapperStyle={{fontSize:8}}/></PieChart></ResponsiveContainer></div></section>
    <section className="analytics-panel analytics-panel-wide"><div className="analytics-panel-heading"><div><span className="workspace-kicker">MEETING REGISTER</span><h3>Recent association activity.</h3></div><Link href="/admin">Administration <ArrowUpRight size={13}/></Link></div>{data.recentMeetings.length?data.recentMeetings.map(meeting=><div className="analytics-meeting-row" key={meeting.id}><div><strong>{meeting.title}</strong><small>{meeting.scope} · {new Date(meeting.startsAt).toLocaleDateString("en-GB")}</small></div><b>{meeting.attendance} <small>present</small></b></div>):<p className="workspace-empty">No meetings recorded in this period.</p>}</section></div>
-   <section className="analytics-export-panel"><div><span className="workspace-kicker">DATA THAT TRAVELS WITH YOU</span><h3>Association reports.</h3><p>Generate Excel workbooks from current records. Exports are permission checked and generated on request.</p></div><label>Filter by graduating set<select value={setId} onChange={e=>setSetId(e.target.value)}><option value="">All graduating sets</option>{sets.map(set=><option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select></label><div className="analytics-export-links"><Link href={membersUrl}><ArrowDownToLine size={14}/> Members workbook</Link><Link href={attendanceUrl}><ArrowDownToLine size={14}/> Attendance workbook</Link><Link href={paymentsUrl}><ArrowDownToLine size={14}/> Payments workbook</Link></div></section>
+   {canExport&&<section className="analytics-export-panel"><div><span className="workspace-kicker">DATA THAT TRAVELS WITH YOU</span><h3>Association reports.</h3><p>Generate Excel workbooks from current records. Exports are permission checked and generated on request.</p></div><label>Filter by graduating set<select value={setId} onChange={e=>setSetId(e.target.value)}><option value="">All graduating sets</option>{sets.map(set=><option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select></label><div className="analytics-export-links"><Link href={membersUrl}><ArrowDownToLine size={14}/> Members workbook</Link><Link href={attendanceUrl}><ArrowDownToLine size={14}/> Attendance workbook</Link><Link href={paymentsUrl}><ArrowDownToLine size={14}/> Payments workbook</Link></div></section>}
   </>}
  </section>;
 }

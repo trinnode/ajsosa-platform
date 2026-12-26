@@ -26,6 +26,7 @@ export async function GET(){
   }),
  ]);
  return NextResponse.json({
+  onlinePaymentAvailable: Boolean(process.env.PAYSTACK_SECRET_KEY),
   obligations:obligations.map(item=>{
    const allocated=item.allocations.reduce((sum,row)=>sum+row.amountMinor,0n);
    const remaining=item.amountMinor>allocated?item.amountMinor-allocated:0n;

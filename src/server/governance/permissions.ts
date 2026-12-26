@@ -39,3 +39,25 @@ export async function requirePermission(input: {
     throw new Error("FORBIDDEN");
   }
 }
+
+export async function hasAnyPermission(input: {
+  userId: string;
+  permissions: string[];
+}): Promise<boolean> {
+  if (input.permissions.length === 0) return false;
+  const now = new Date();
+  const assignment = await prisma.positionAssignment.findFirst({
+    where: {
+      userId: input.userId,
+      revokedAt: null,
+      startsAt: { lte: now },
+      AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
+      position: {
+        isActive: true,
+        permissions: { some: { permission: { key: { in: input.permissions } } } },
+      },
+    },
+    select: { id: true },
+  });
+  return Boolean(assignment);
+}

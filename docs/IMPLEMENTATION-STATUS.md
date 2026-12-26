@@ -6,7 +6,7 @@ This document separates implemented workflows from release requirements and prod
 
 - Private repository and Next.js TypeScript application.
 - Responsive public website with custom typography, scroll motion, parallax storytelling, set carousel and lazy loaded Three.js sculpture.
-- Member and administration workspaces with permission protected API routes.
+- Member portal and role aware officer workspaces with permission protected API routes, navigation visibility based on active appointments and scope, and separate member facing notices.
 - Better Auth email and password authentication with mandatory email verification and SMTP delivery integration.
 - PostgreSQL Prisma schema and committed initial migration for accounts, members, graduating sets, meetings, attendance, credentials, payments, finance, governance, announcements and elections.
 - Docker multi stage build and Compose services for PostgreSQL, Redis, one shot Prisma migration and web startup.
@@ -27,7 +27,7 @@ This document separates implemented workflows from release requirements and prod
 - Configurable executive positions, scoped appointments, privilege escalation protection and audited revocation.
 - Versioned withdrawal approval policies, distinct signatories, approval threshold validation, automatic expiry reconciliation and audit history.
 - Withdrawal approval is separate from payout execution; the current system does not transfer funds.
-- Announcement drafting, publishing, archiving and audience targeting for public, members and graduating sets.
+- Announcement drafting, publishing, archiving and audience targeting for public, members and graduating sets. Association wide publication is limited to authorised association appointments; set notices are limited to active appointments scoped to that graduating set. The editor exposes only the audiences and sets the current officer can publish to.
 - Public announcement pages and a member announcement feed.
 - Graduating set administration with registration activation and archive controls.
 - Member portal pages for personal membership records, full attendance history and meeting code check in, graduating set activity, and the alumni directory.
@@ -36,7 +36,7 @@ This document separates implemented workflows from release requirements and prod
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
 - Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
 - Configurable member registration fields with type, required, options and ordering controls; applicant answers are validated server side and visible only in the member and authorised administration views.
-- In app notifications for published announcements, scheduled meetings and meeting opening, membership approval, verified payments and election nomination/voting windows. Notification reads are private to the owning account and deduplicated.
+- In app notifications for published announcements, scheduled meetings and meeting opening, membership approval, verified payments and election nomination/voting windows. Notification reads are private to the owning account and deduplicated.\n- Officer dashboards with permission scoped member, attendance, finance, approval and meeting workload metrics, recent activity for authorised association administrators, and role specific quick actions.
 - CI checks for zero npm dependency advisories, Prisma validation and clean PostgreSQL migrations, type checking, unit tests, lint, production build, public route and unauthenticated access control smoke tests, live database/Redis/signing readiness checks, Docker Compose validation, and web plus migration image builds.
 - Architecture, security, design, operations and implementation documentation.
 

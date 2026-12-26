@@ -10,7 +10,7 @@ function getStorageClient() {
   return new S3Client({
     region: process.env.S3_REGION || "auto",
     endpoint: S3_ENDPOINT,
-    forcePathStyle: true,
+    forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
     credentials: { accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY },
   });
 }
