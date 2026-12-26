@@ -40,7 +40,9 @@ async function main() {
   const sourceKey = prefix + runId + "/source.txt";
   const copyKey = prefix + runId + "/copy.txt";
   const sourceVersions: string[] = [];
+  let sourceTouched = false;
   let copyVersion: string | undefined;
+  let copyTouched = false;
 
   try {
     const [versioning, cors, publicAccess] = await Promise.all([
@@ -71,6 +73,7 @@ async function main() {
       Bucket: bucket, Key: sourceKey, Body: payload, ContentType: "text/plain",
       Metadata: { "release-validation": "true" },
     }));
+    sourceTouched = true;
     if (!put.VersionId) throw new Error("Bucket did not return a version ID for the uploaded test object");
     sourceVersions.push(put.VersionId);
     const head = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: sourceKey }));
@@ -82,6 +85,7 @@ async function main() {
     if (downloaded !== payload) throw new Error("S3 download content did not match the uploaded object");
 
     const overwrite = await client.send(new PutObjectCommand({ Bucket: bucket, Key: sourceKey, Body: payload + " version two", ContentType: "text/plain" }));
+    sourceTouched = true;
     if (!overwrite.VersionId) throw new Error("Bucket did not retain the overwritten object version");
     sourceVersions.push(overwrite.VersionId);
     const restored = await client.send(new GetObjectCommand({ Bucket: bucket, Key: sourceKey, VersionId: put.VersionId }));
@@ -91,6 +95,7 @@ async function main() {
       Bucket: bucket, Key: copyKey, CopySource: bucket + "/" + sourceKey,
       MetadataDirective: "COPY",
     }));
+    copyTouched = true;
     copyVersion = copy.VersionId;
     if (!copyVersion) throw new Error("Bucket did not return a version ID for the copied object");
     const copied = await client.send(new GetObjectCommand({ Bucket: bucket, Key: copyKey }));
@@ -114,12 +119,14 @@ async function main() {
       operations: ["put", "head", "get", "version-restore", "copy", "tag", "delete"],
     }) + "\n");
   } finally {
-    const removals = sourceVersions.length
-      ? sourceVersions.map(VersionId => client.send(new DeleteObjectCommand({ Bucket: bucket, Key: sourceKey, VersionId })))
-      : [client.send(new DeleteObjectCommand({ Bucket: bucket, Key: sourceKey }))];
+    const removals = sourceVersions.map(VersionId => client.send(new DeleteObjectCommand({ Bucket: bucket, Key: sourceKey, VersionId })));
+    if (sourceTouched && sourceVersions.length < 2) removals.push(client.send(new DeleteObjectCommand({ Bucket: bucket, Key: sourceKey })));
     if (copyVersion) removals.push(client.send(new DeleteObjectCommand({ Bucket: bucket, Key: copyKey, VersionId: copyVersion })));
-    await Promise.allSettled(removals);
+    else if (copyTouched) removals.push(client.send(new DeleteObjectCommand({ Bucket: bucket, Key: copyKey })));
+    const cleanup = await Promise.allSettled(removals);
     client.destroy();
+    const cleanupFailures = cleanup.filter(result => result.status === "rejected");
+    if (cleanupFailures.length) throw new Error("S3 contract test could not remove every temporary object version");
   }
 }
 
