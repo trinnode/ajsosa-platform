@@ -25,7 +25,8 @@ export default async function EventsPage() {
     <p>Discover association gatherings, reunions and community activities. Event registration is available to eligible members.</p>
     <div className="news-list">
       {cards.length ? cards.map(event => <article className="news-card" key={event.slug}>
-        {event.coverUrl && <img className="content-cover-image" src={event.coverUrl} alt="" loading="lazy"/>}\n        <span>{event.startsAt.toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}</span>
+        {event.coverUrl && <img className="content-cover-image" src={event.coverUrl} alt="" loading="lazy"/>}
+        <span>{event.startsAt.toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}</span>
         <h2><Link href={"/events/" + event.slug}>{event.title}</Link></h2>
         <p>{event.summary || event.venue || "A new AJSOSA community event."}</p>
         <Link className="underlined-link" href={"/events/" + event.slug}>View event and registration ↗</Link>
