@@ -18,6 +18,7 @@ type MemberSummary = {
   email: string;
   phone: string | null;
   dateOfBirth: string | null;
+  customFields: Record<string, string | number | boolean> | null;
   directoryVisible: boolean;
   directoryEmailVisible: boolean;
   directoryPhoneVisible: boolean;
