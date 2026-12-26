@@ -46,7 +46,7 @@ ARG DATABASE_URL=postgresql://build:build@localhost:5432/build
 ENV DATABASE_URL=$DATABASE_URL
 COPY . .
 RUN npx prisma generate
-RUN npx tsc scripts/deliver-email-outbox.ts src/lib/prisma.ts src/lib/mailer.ts src/server/notifications/retry.ts --outDir /tmp/worker-dist --module commonjs --moduleResolution node --target ES2022 --esModuleInterop --skipLibCheck --types node
+RUN npx tsc scripts/deliver-email-outbox.ts src/lib/prisma.ts src/lib/mailer.ts src/server/notifications/retry.ts src/server/elections/close-expired.ts --outDir /tmp/worker-dist --module commonjs --moduleResolution node --target ES2022 --esModuleInterop --skipLibCheck --types node
 RUN npm prune --omit=dev
 
 FROM base AS email-worker
