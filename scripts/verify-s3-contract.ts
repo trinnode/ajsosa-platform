@@ -109,7 +109,9 @@ async function main() {
       operations: ["put", "head", "get", "version-restore", "copy", "tag", "delete"],
     }) + "\n");
   } finally {
-    const removals = sourceVersions.map(VersionId => client.send(new DeleteObjectCommand({ Bucket: bucket, Key: sourceKey, VersionId })));
+    const removals = sourceVersions.length
+      ? sourceVersions.map(VersionId => client.send(new DeleteObjectCommand({ Bucket: bucket, Key: sourceKey, VersionId })))
+      : [client.send(new DeleteObjectCommand({ Bucket: bucket, Key: sourceKey }))];
     if (copyVersion) removals.push(client.send(new DeleteObjectCommand({ Bucket: bucket, Key: copyKey, VersionId: copyVersion })));
     await Promise.allSettled(removals);
     client.destroy();
