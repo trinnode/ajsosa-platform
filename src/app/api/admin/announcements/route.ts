@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       } });
       if (data.status === "PUBLISHED") {
         const recipients = await tx.memberProfile.findMany({
-          where: { status: "ACTIVE", ...(data.audience === "SET" ? { graduatingSetId: data.graduatingSetId } : {}) },
+          where: { status: "ACTIVE", ...(data.audience === "SET" ? { graduatingSetId: data.graduatingSetId ?? null } : {}) },
           select: { userId: true },
         });
         await createNotifications(tx, recipients.map(member => member.userId), {
@@ -137,7 +137,7 @@ export async function PATCH(request: Request) {
       } });
       if (data.status === "PUBLISHED" && current.status !== "PUBLISHED") {
         const recipients = await tx.memberProfile.findMany({
-          where: { status: "ACTIVE", ...(announcement.audience === "SET" ? { graduatingSetId: announcement.graduatingSetId ?? undefined } : {}) },
+          where: { status: "ACTIVE", ...(announcement.audience === "SET" ? { graduatingSetId: announcement.graduatingSetId ?? null } : {}) },
           select: { userId: true },
         });
         await createNotifications(tx, recipients.map(member => member.userId), {
