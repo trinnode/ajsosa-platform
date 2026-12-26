@@ -23,7 +23,7 @@ export async function POST(request:Request,context:{params:Promise<{paymentId:st
    const updated=await tx.payment.updateMany({where:{id:paymentId,status:"UNDER_REVIEW"},data:{status:"REJECTED",rejectionReason:parsed.data.reason}});
    if(updated.count!==1)throw new Error("PAYMENT_STATE_CHANGED");
    await tx.auditLog.create({data:{actorId:session.user.id,action:"MANUAL_PAYMENT_REJECTED",entityType:"Payment",entityId:paymentId,metadata:{reason:parsed.data.reason}}});
-   return {id:updated.id,status:updated.status};
+   return {id:payment.id,status:"REJECTED"};
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   return NextResponse.json({success:true,payment:result});
  }catch(error){
