@@ -105,3 +105,21 @@ The application currently limits receipt submissions to JPEG, PNG and PDF files 
 ## Redis
 
 Redis is required for production request rate limits. The Compose stack starts Redis and passes `REDIS_URL=redis://redis:6379` to the web service. Protected attendance and payment operations fail closed if production Redis is unavailable. The health endpoint also checks Redis connectivity.
+
+
+## Uploaded content scanning and retention
+
+Uploaded announcement and event files are written to the private `staging/content/<user-id>/` prefix. A file is not attached to a record or served to a visitor until the server has checked its declared size, stored MIME type and file signature, scanned the bytes with ClamAV, and promoted a clean object into `private/content/<user-id>/`.
+
+The ClamAV daemon is a private service. In Docker Compose the web service connects to `clamav:3310`; the host mapping is bound to loopback only for local development. Never publish port 3310 to the public internet or allow untrusted workloads to reach it. The clamd TCP protocol has no authentication or transport encryption, so keep it on a trusted private network.
+
+The upload path fails closed. If ClamAV is unavailable, times out, or returns an unexpected response, the application refuses to attach the file. A detected threat is moved to the private `quarantine/content/` prefix and is never added to an announcement or event. Do not create public download links for quarantine objects. Review quarantined objects only through a restricted incident-response process.
+
+Run `npm run storage:cleanup` daily using a scheduler with the same database and S3 credentials as the application. It removes:
+- Unattached staging uploads older than 24 hours.
+- Unreferenced approved content objects older than 24 hours, after checking announcement and event records.
+- Quarantined objects older than 30 days.
+
+The cleanup job is safe to rerun. Monitor its exit status and alert on failures. Configure an additional bucket lifecycle rule for the `staging/content/` prefix as a backstop, not as the only cleanup mechanism. Keep a retention policy for quarantine aligned with the association's incident-response and privacy requirements.
+
+Before production, verify that the configured S3-compatible provider supports object copy, delete, list and object tags. Test a clean image, a clean PDF, the standard EICAR antivirus test file, scanner-unavailable behaviour, and cleanup against a disposable bucket. Never test malware samples against real member data or a production bucket.
