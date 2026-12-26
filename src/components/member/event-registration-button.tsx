@@ -22,7 +22,8 @@ export default function EventRegistrationButton({ slug, registrationRequired, re
       const result = await response.json();
       if (response.status === 401) { router.push(result.signInUrl || "/login?callbackURL=" + encodeURIComponent("/events/" + slug)); return; }
       if (!response.ok) throw new Error(result.error || "Registration could not be completed.");
-      setStatus(result.registration.status);\n      toast.success(result.registration.status === "WAITLISTED" ? "Added to the event waitlist" : "Event registration confirmed");
+      setStatus(result.registration.status);
+      toast.success(result.registration.status === "WAITLISTED" ? "Added to the event waitlist" : "Event registration confirmed");
       router.refresh();
     } catch (error) {
       toast.error("Registration unsuccessful", { description: error instanceof Error ? error.message : "Please try again." });
