@@ -1,9 +1,14 @@
 name: Transactional email outbox
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Confirm processing one batch of pending transactional emails"
+        type: choice
+        options: ["NO", "YES"]
+        default: "NO"
+        required: true
 
 permissions:
   contents: read
@@ -14,6 +19,7 @@ concurrency:
 
 jobs:
   deliver:
+    if: inputs.confirm == 'YES'
     runs-on: ubuntu-latest
     steps:
       - name: Check required secrets
