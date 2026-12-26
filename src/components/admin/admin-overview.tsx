@@ -50,7 +50,7 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (section: st
 
   const roles = data?.roles.map(role => role.name + (role.scopeType === "SET" ? " · Set officer" : "")).filter((value, index, array) => array.indexOf(value) === index) ?? [];
   const can = data?.permissions;
-  const metrics = data?.metrics;
+  const metrics = data?.metrics ?? { registeredMembers: 0, activeMembers: 0, awaitingReview: 0, attendanceRecords: 0, verifiedPaymentsMinor: "0", verifiedPaymentCount: 0, pendingPayments: 0, pendingApprovals: 0, upcomingMeetings: 0 };
   const quickActions = [
     ...(can?.manageMembers ? [["Review members", Users, "Members"] as const] : []),
     ...(can?.manageMeetings ? [["Manage meetings", CalendarDays, "Meetings and attendance"] as const] : []),
