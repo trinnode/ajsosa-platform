@@ -125,6 +125,7 @@ enum EmailDeliveryStatus {
   SENT
   FAILED
   DEAD
+  CANCELLED
 }
 
 enum RegistrationFieldType {
@@ -143,6 +144,7 @@ model User {
   name          String
   email         String    @unique
   emailVerified Boolean   @default(false)
+  emailNotificationsEnabled Boolean @default(false)
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
