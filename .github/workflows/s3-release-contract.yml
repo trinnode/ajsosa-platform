@@ -1,0 +1,63 @@
+name: S3 release contract
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Confirm isolated tests against the configured S3 bucket"
+        type: choice
+        options: ["NO", "YES"]
+        default: "NO"
+        required: true
+      origin:
+        description: "Exact HTTPS origin allowed by the bucket CORS policy"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    if: inputs.confirm == 'YES'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required storage secrets
+        id: gate
+        env:
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+        run: |
+          if [[ -n "$S3_ENDPOINT" && -n "$S3_BUCKET" && -n "$S3_ACCESS_KEY_ID" && -n "$S3_SECRET_ACCESS_KEY" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "S3 contract skipped: configure S3 credentials as repository secrets."
+          fi
+      - name: Check out source
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+      - name: Set up Node
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        if: steps.gate.outputs.enabled == 'true'
+        run: npm ci
+      - name: Run isolated storage contract
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          S3_ACCEPT_RELEASE_TESTS: YES
+          S3_TEST_ORIGIN: ${{ inputs.origin }}
+          S3_TEST_PREFIX: release-validation/
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_REGION: ${{ secrets.S3_REGION }}
+          S3_FORCE_PATH_STYLE: ${{ secrets.S3_FORCE_PATH_STYLE }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+        run: npm run storage:contract
