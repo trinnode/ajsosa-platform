@@ -118,6 +118,7 @@ export async function POST(request: Request) {
   const data = parsed.data;
   try {
     if (!(await canManageAudience(session.user.id, data.audience, data.graduatingSetId))) return denied();
+    await verifyMedia(session.user.id, data.media);
     if (data.audience === "SET") {
       const set = await prisma.graduatingSet.findFirst({ where: { id: data.graduatingSetId, isActive: true }, select: { id: true } });
       if (!set) return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
@@ -173,6 +174,7 @@ export async function PATCH(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Check the announcement details." }, { status: 400 });
   const data = parsed.data;
   try {
+    await verifyMedia(session.user.id, data.media);
     const current = await prisma.announcement.findUnique({
       where: { id: data.id },
       select: { id: true, status: true, audience: true, graduatingSetId: true, publishedAt: true, updatedAt: true },
@@ -194,6 +196,7 @@ export async function PATCH(request: Request) {
           audience: data.audience, graduatingSetId: data.audience === "SET" ? data.graduatingSetId : null,
           status: data.status, publishedAt: data.status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt,
           expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+          media: data.media as Prisma.InputJsonValue,
         },
       });
       if (changed.count !== 1) throw new Error("ANNOUNCEMENT_CONFLICT");
@@ -222,6 +225,8 @@ export async function PATCH(request: Request) {
     });
     return NextResponse.json({ success: true, announcement: updated });
   } catch (error) {
+    if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });
+    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification." }, { status: 400 });
     if (error instanceof Error && error.message === "FORBIDDEN") return denied();
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     if (error instanceof Error && error.message === "ANNOUNCEMENT_CONFLICT") return NextResponse.json({ error: "This announcement was changed by another officer. Reload the list and review the latest version." }, { status: 409 });
