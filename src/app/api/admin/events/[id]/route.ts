@@ -62,7 +62,7 @@ async function hasEventPermissionInTransaction(tx: Prisma.TransactionClient, use
       userId, revokedAt: null, startsAt: { lte: now },
       AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
       OR: [{ scopeType: "ASSOCIATION", scopeId: null }, { scopeType, scopeId: audience === "SET" ? setId : null }],
-      position: { isActive: true, permissions: { some: { permission: { key: "meetings.manage" } } } },
+      position: { isActive: true, permissions: { some: { permission: { key: { in: ["meetings.manage", "admin.access"] } } } } },
     },
     select: { id: true },
   });
