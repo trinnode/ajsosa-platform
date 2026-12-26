@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default async function EventsPage() {
   const now = new Date();
   const events = await prisma.associationEvent.findMany({
-    where: { status: "PUBLISHED", audience: "PUBLIC", publishedAt: { lte: now }, startsAt: { gte: new Date(now.getTime() - 86400000) } },
+    where: { status: "PUBLISHED", audience: "PUBLIC", publishedAt: { lte: now }, OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }, { endsAt: null, startsAt: { gte: new Date(now.getTime() - 86400000) } }] },
     orderBy: { startsAt: "asc" },
     take: 30,
     select: { title: true, slug: true, summary: true, startsAt: true, venue: true, media: true },
