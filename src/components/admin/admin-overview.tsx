@@ -4,7 +4,7 @@ import { ArrowDownToLine, ArrowUpRight, CalendarDays, Fingerprint, ShieldCheck, 
 
 type Overview = {
   roles: { name: string; code: string; scopeType: string; scopeId: string | null; permissions: string[] }[];
-  permissions: { admin: boolean; members: boolean; finance: boolean; meetings: boolean; announcements: boolean; withdrawals: boolean; reports: boolean; governance: boolean };
+  permissions: { admin: boolean; members: boolean; manageMembers: boolean; finance: boolean; manageFinance: boolean; meetings: boolean; manageMeetings: boolean; announcements: boolean; withdrawals: boolean; reports: boolean; governance: boolean };
   metrics: { registeredMembers: number; activeMembers: number; awaitingReview: number; attendanceRecords: number; verifiedPaymentsMinor: string; verifiedPaymentCount: number; pendingPayments: number; pendingApprovals: number; upcomingMeetings: number };
   upcomingMeetings: { id: string; title: string; startsAt: string; scope: string; graduationYear: number | null; attendance: number }[];
   recentMeetings: { id: string; title: string; startsAt: string; scope: string; graduationYear: number | null; attendance: number }[];
@@ -52,9 +52,9 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (section: st
   const can = data?.permissions;
   const metrics = data?.metrics;
   const quickActions = [
-    ...(can?.members ? [["Review members", Users, "Members"] as const] : []),
-    ...(can?.meetings ? [["Manage meetings", CalendarDays, "Meetings and attendance"] as const] : []),
-    ...(can?.finance ? [["Review payments", Wallet, "Finance and dues"] as const] : []),
+    ...(can?.manageMembers ? [["Review members", Users, "Members"] as const] : []),
+    ...(can?.manageMeetings ? [["Manage meetings", CalendarDays, "Meetings and attendance"] as const] : []),
+    ...(can?.manageFinance ? [["Review payments", Wallet, "Finance and dues"] as const] : []),
     ...(can?.announcements ? [["Publish notices", Bell, "Announcements"] as const] : []),
     ...(can?.withdrawals ? [["Review withdrawal approvals", Wallet, "Withdrawals"] as const] : []),
     ...(can?.governance ? [["Officer permissions", Fingerprint, "Governance settings"] as const] : []),
