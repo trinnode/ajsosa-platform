@@ -49,6 +49,19 @@ test("member and officer APIs reject unauthenticated requests", async () => {
   }
 });
 
+test("member and officer write endpoints reject unauthenticated requests", async () => {
+  const requests = [
+    ["/api/me/privacy", "PATCH", { directoryVisible: false, directoryEmailVisible: false, directoryPhoneVisible: false }],
+    ["/api/elections/not-a-real-election/ballot", "POST", { votes: [] }],
+    ["/api/admin/elections/not-a-real-election/physical-ballot", "POST", { membershipNumber: "AJSOSA-0001", votes: [] }],
+    ["/api/payments/paystack/initialize", "POST", { obligationId: "not-real", amountMinor: 100 }],
+  ];
+  for (const [path, method, body] of requests) {
+    const response = await fetch(new URL(path, base), { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    assert.equal(response.status, 401, path + " must require authentication");
+  }
+});
+
 test("public election results do not expose non-existent elections", async () => {
   const response = await get("/api/elections/not-a-real-election/results");
   assert.equal(response.status, 404);
