@@ -19,8 +19,9 @@ export async function POST(request:Request,context:{params:Promise<{electionId:s
  const parsed=schema.safeParse(await request.json().catch(()=>null));
  if(!parsed.success)return NextResponse.json({error:"Enter a valid membership number and one selection for each office."},{status:400});
  const {electionId}=await context.params;
- const election=await prisma.election.findUnique({where:{id:electionId},select:{id:true,status:true,scopeType:true,graduatingSetId:true,startsAt:true,endsAt:true}});
+ const election=await prisma.election.findUnique({where:{id:electionId},select:{id:true,status:true,scopeType:true,graduatingSetId:true,allowPhysicalVoting:true,startsAt:true,endsAt:true}});
  if(!election)return NextResponse.json({error:"Election not found."},{status:404});
+ if(!election.allowPhysicalVoting)return NextResponse.json({error:"Physical ballot intake is disabled for this election."},{status:409});
  try{await requirePermission({userId:session.user.id,permission:"elections.manage",scopeType:election.scopeType,scopeId:election.graduatingSetId});}
  catch{return NextResponse.json({error:"You do not have permission to record physical ballots for this election."},{status:403});}
  try{
@@ -34,6 +35,7 @@ export async function POST(request:Request,context:{params:Promise<{electionId:s
   const result=await prisma.$transaction(async tx=>{
    const current=await tx.election.findUnique({where:{id:electionId},include:{offices:{select:{id:true,title:true}}}});
    if(!current)throw new Error("ELECTION_NOT_FOUND");
+   if(!current.allowPhysicalVoting)throw new Error("PHYSICAL_VOTING_DISABLED");
    const now=new Date();
    if(current.status!=="OPEN"||now<current.startsAt||now>=current.endsAt)throw new Error("VOTING_NOT_OPEN");
    const eligibility=await checkElectionEligibility(tx,current,member.id);
@@ -64,6 +66,7 @@ export async function POST(request:Request,context:{params:Promise<{electionId:s
  }catch(error){
   const code=error instanceof Error?error.message:"PHYSICAL_BALLOT_FAILED";
   if(code==="ELECTION_NOT_FOUND")return NextResponse.json({error:"Election not found."},{status:404});
+  if(code==="PHYSICAL_VOTING_DISABLED")return NextResponse.json({error:"Physical ballot intake is disabled for this election."},{status:409});
   if(code==="VOTING_NOT_OPEN")return NextResponse.json({error:"Voting is not currently open for this election."},{status:409});
   if(code.startsWith("NOT_ELIGIBLE:"))return NextResponse.json({error:code.slice("NOT_ELIGIBLE:".length)},{status:403});
   if(code==="DUPLICATE_OFFICE_SELECTION"||code==="BALLOT_MUST_COVER_EVERY_OFFICE"||code==="CANDIDATE_NOT_APPROVED_FOR_OFFICE")return NextResponse.json({error:"The physical ballot selections are invalid."},{status:400});
