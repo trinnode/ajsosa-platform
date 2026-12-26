@@ -22,9 +22,9 @@ The review covered the current election API and data model:
 3. Online and physical ballot paths check election state and configured time bounds inside their database transactions.
 4. A unique `ElectionParticipation(electionId, memberId)` constraint prevents a member from participating twice in the same election. Ballot writes use serializable transactions and translate duplicate/serialization conflicts into a conflict response.
 5. Ballot selections must cover every office exactly once; candidate IDs must refer to approved candidates in the selected office.
-6. Physical ballot intake requires scoped `elections.manage` permission, prevents an officer from recording their own ballot, and applies an officer rate limit.
-7. Participation records are stored separately from ballot and vote records. Online ballot audit entries intentionally omit the voter actor ID.
-8. Candidate recusal is checked again inside serializable status, nomination-decision and physical-ballot transactions.
+6. Physical ballot intake requires scoped `elections.manage` permission, prevents an officer from recording their own ballot, and applies an officer rate limit. Candidate recusal is rechecked inside serializable transactions for status changes, nomination decisions and physical ballot intake.
+7. Election lifecycle windows are checked inside the serializable status transaction: nominations cannot open outside their configured window, voting cannot open before its configured start or after its end, and an election cannot be closed early to expose results. Early termination must use cancellation.
+8. Participation records are stored separately from ballot and vote records. Online ballot audit entries intentionally omit the voter actor ID.
 9. Expiry closure and its audit entry are now committed together. The public results GET no longer performs a state-changing closure operation; the private maintenance worker and authorised election management view perform closure.
 10. Results are withheld until the election is closed.
 
