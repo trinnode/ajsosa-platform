@@ -52,7 +52,7 @@ export async function POST(request: Request, context: { params: Promise<{ electi
       const now = new Date();
       if (action === "OPEN_NOMINATIONS") {
         if (current.nominationStartsAt && now < current.nominationStartsAt) throw new Error("NOMINATIONS_NOT_OPEN");
-        if (current.nominationEndsAt && now >= current.nominationEndsAt) throw new Error("NOMINATIONS_CLOSED");
+        if ((current.nominationEndsAt && now >= current.nominationEndsAt) || now >= current.startsAt) throw new Error("NOMINATIONS_CLOSED");
       }
       if (action === "OPEN_VOTING") {
         if (now < current.startsAt || now >= current.endsAt) throw new Error("VOTING_NOT_OPEN");
