@@ -9,7 +9,7 @@ type Candidate = { id: string; memberId: string; name: string; manifesto: string
 type Election = {
   id: string; title: string; description: string | null; scopeType: string; graduatingYear: number | null;
   status: string; nominationStartsAt: string | null; nominationEndsAt: string | null; startsAt: string; endsAt: string;
-  minimumAttendance: number; requireDuesCurrent: boolean; turnout: number;
+  minimumAttendance: number; requireDuesCurrent: boolean; allowOnlineVoting: boolean; allowPhysicalVoting: boolean; turnout: number;
   offices: { id: string; title: string; candidates: Candidate[] }[];
 };
 type SetOption = { id: string; graduationYear: number };
@@ -32,6 +32,8 @@ export default function ElectionManagement() {
   const [endsAt, setEndsAt] = useState("");
   const [minimumAttendance, setMinimumAttendance] = useState("0");
   const [requireDuesCurrent, setRequireDuesCurrent] = useState(false);
+  const [allowOnlineVoting, setAllowOnlineVoting] = useState(true);
+  const [allowPhysicalVoting, setAllowPhysicalVoting] = useState(false);
   const [officeTitles, setOfficeTitles] = useState("President\nVice President\nSecretary\nTreasurer");
   const [physicalMembers, setPhysicalMembers] = useState<Record<string, string>>({});
   const [physicalSelections, setPhysicalSelections] = useState<Record<string, Record<string, string>>>({});
@@ -68,7 +70,7 @@ export default function ElectionManagement() {
           graduatingSetId: scopeType === "SET" ? graduatingSetId : undefined,
           nominationStartsAt: dateValue(nominationStartsAt), nominationEndsAt: dateValue(nominationEndsAt),
           startsAt: dateValue(startsAt), endsAt: dateValue(endsAt),
-          minimumAttendance: Number(minimumAttendance), requireDuesCurrent,
+          minimumAttendance: Number(minimumAttendance), requireDuesCurrent, allowOnlineVoting, allowPhysicalVoting,
           offices: offices.map(officeTitle => ({ title: officeTitle })),
         }),
       });
@@ -160,6 +162,7 @@ export default function ElectionManagement() {
         <label>Minimum qualifying meetings<input type="number" min="0" max="1000" value={minimumAttendance} onChange={event => setMinimumAttendance(event.target.value)}/></label>
         <label>Election offices<textarea required rows={5} value={officeTitles} onChange={event => setOfficeTitles(event.target.value)} placeholder="One office per line"/></label>
         <label className="election-dues-toggle"><input type="checkbox" checked={requireDuesCurrent} onChange={event => setRequireDuesCurrent(event.target.checked)}/> Require all dues to be settled</label>
+        <div className="election-voting-methods"><span>Voting methods</span><label><input type="checkbox" checked={allowOnlineVoting} onChange={event => setAllowOnlineVoting(event.target.checked)}/> Online member voting</label><label><input type="checkbox" checked={allowPhysicalVoting} onChange={event => setAllowPhysicalVoting(event.target.checked)}/> Supervised physical ballots</label></div>
         <button className="button button-dark" disabled={busy === "create"}><Plus size={15}/>{busy === "create" ? "Creating election…" : "Create election draft"}</button>
       </form>
     </section>
@@ -174,7 +177,7 @@ export default function ElectionManagement() {
           {candidate.status === "PENDING" && election.status !== "OPEN" && election.status !== "CLOSED" && election.status !== "CANCELLED" && <div><button disabled={busy === candidate.id} onClick={() => void review(candidate, "APPROVE")} title="Approve candidate"><Check size={14}/> Approve</button><button disabled={busy === candidate.id} onClick={() => void review(candidate, "REJECT")} title="Reject candidate"><X size={14}/> Reject</button></div>}
         </div>)}
       </section>)}
-      {election.status === "OPEN" && <form className="physical-ballot-form" onSubmit={event => void recordPhysical(event, election)}><div><span className="workspace-kicker">PAPER BALLOT INTAKE</span><h4>Record a physical vote.</h4><p>Verify the member’s identity separately. The member reference is not stored with the ballot.</p></div><label>Membership number<input required value={physicalMembers[election.id] || ""} onChange={event => setPhysicalMembers(current => ({ ...current, [election.id]: event.target.value.toUpperCase() }))} placeholder="AJSOSA-2026-000001"/></label>{election.offices.map(office => <label key={office.id}>{office.title}<select value={physicalSelections[election.id]?.[office.id] || ""} onChange={event => setPhysicalSelections(current => ({ ...current, [election.id]: { ...(current[election.id] || {}), [office.id]: event.target.value } }))}><option value="">Abstain for this office</option>{office.candidates.filter(candidate => candidate.status === "APPROVED").map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}</select></label>)}<button className="button button-dark" disabled={busy === "physical:" + election.id}>{busy === "physical:" + election.id ? "Recording…" : "Record paper ballot"}</button></form>}
+      {election.status === "OPEN" && election.allowPhysicalVoting && <form className="physical-ballot-form" onSubmit={event => void recordPhysical(event, election)}><div><span className="workspace-kicker">PAPER BALLOT INTAKE</span><h4>Record a physical vote.</h4><p>Verify the member’s identity separately. The member reference is not stored with the ballot.</p></div><label>Membership number<input required value={physicalMembers[election.id] || ""} onChange={event => setPhysicalMembers(current => ({ ...current, [election.id]: event.target.value.toUpperCase() }))} placeholder="AJSOSA-2026-000001"/></label>{election.offices.map(office => <label key={office.id}>{office.title}<select value={physicalSelections[election.id]?.[office.id] || ""} onChange={event => setPhysicalSelections(current => ({ ...current, [election.id]: { ...(current[election.id] || {}), [office.id]: event.target.value } }))}><option value="">Abstain for this office</option>{office.candidates.filter(candidate => candidate.status === "APPROVED").map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}</select></label>)}<button className="button button-dark" disabled={busy === "physical:" + election.id}>{busy === "physical:" + election.id ? "Recording…" : "Record paper ballot"}</button></form>}
       <div className="election-admin-actions">
         {election.status === "DRAFT" && <button disabled={busy === election.id} onClick={() => void transition(election, "OPEN_NOMINATIONS")}><Send size={14}/> Open nominations</button>}
         {election.status === "NOMINATIONS" && <button disabled={busy === election.id} onClick={() => void transition(election, "OPEN_VOTING")}><Check size={14}/> Open voting</button>}
