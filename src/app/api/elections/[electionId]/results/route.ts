@@ -39,7 +39,7 @@ export async function GET(_request: Request, context: { params: Promise<{ electi
     const ranked = [...candidates].sort((a, b) => b.votes - a.votes);
     const top = ranked[0]?.votes ?? 0;
     const winners = top > 0 ? ranked.filter(candidate => candidate.votes === top) : [];
-    return { officeId: office.id, title: office.title, totalSelections: candidates.reduce((sum, candidate) => sum + candidate.votes, 0), candidates: ranked, winners: winners.map(candidate => candidate.candidateId) };
+    return { officeId: office.id, title: office.title, candidateVotes: candidates.reduce((sum, candidate) => sum + candidate.votes, 0), candidates: ranked, winners: winners.map(candidate => candidate.candidateId) };
   }));
 
   return NextResponse.json({
