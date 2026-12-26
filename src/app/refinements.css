@@ -94,3 +94,21 @@
  .admin-stats{grid-template-columns:minmax(0,1fr)}
  .admin-stats article{min-height:112px}
 }
+
+
+/* Workspace typography: retain the editorial hierarchy without undersized operational text */
+.workspace{font-size:14px}
+.workspace .workspace-kicker,.workspace .workspace-overline,.workspace .workspace-label{font-size:max(9px,.72em);line-height:1.5}
+.workspace .workspace-nav{font-size:12px;line-height:1.35}
+.workspace small,.workspace .workspace-help small,.workspace .workspace-footnote{font-size:max(10px,.72em);line-height:1.55}
+.workspace .workspace-content p,.workspace .workspace-content label{line-height:1.65}
+.workspace input,.workspace select,.workspace textarea{font-size:13px;min-height:42px}
+.workspace textarea{min-height:120px}
+.workspace button{touch-action:manipulation}
+@media(max-width:640px){
+ .workspace{font-size:14px}
+ .workspace .workspace-kicker,.workspace .workspace-overline,.workspace .workspace-label{font-size:9px}
+ .workspace small,.workspace .workspace-help small,.workspace .workspace-footnote{font-size:10px}
+ .workspace .workspace-nav{font-size:12px;min-height:44px}
+ .workspace input,.workspace select,.workspace textarea{font-size:16px}
+}
