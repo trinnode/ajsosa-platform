@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   }
   const media = Array.isArray(event.media) ? await Promise.all(event.media.map(async item => {
     if (!item || typeof item !== "object" || !("objectKey" in item) || typeof item.objectKey !== "string" || !("name" in item) || typeof item.name !== "string" || !("contentType" in item) || typeof item.contentType !== "string") return null;
-    try { return { name: item.name, contentType: item.contentType, url: await createPrivateDownloadUrl(item.objectKey) }; } catch { return null; }
+    try { return { name: item.name, contentType: item.contentType, url: await createPrivateDownloadUrl(item.objectKey, 900) }; } catch { return null; }
   })) : [];
   return NextResponse.json({ event: {
     id: event.id, title: event.title, slug: event.slug, summary: event.summary, description: event.description,
