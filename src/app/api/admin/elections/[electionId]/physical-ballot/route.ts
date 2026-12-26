@@ -26,7 +26,7 @@ export async function POST(request:Request,context:{params:Promise<{electionId:s
  catch{return NextResponse.json({error:"You do not have permission to record physical ballots for this election."},{status:403});}
  const actorMember=await prisma.memberProfile.findUnique({where:{userId:session.user.id},select:{id:true}});
  if(actorMember){
-  const conflict=await prisma.electionCandidate.findFirst({where:{memberId:actorMember.id,office:{electionId}},select:{id:true}});
+  const conflict=await prisma.electionCandidate.findFirst({where:{memberId:actorMember.id,status:{in:["PENDING","APPROVED"]},office:{electionId}},select:{id:true}});
   if(conflict)return NextResponse.json({error:"Candidates cannot record physical ballots in the election in which they are standing."},{status:403});
  }
  try{
