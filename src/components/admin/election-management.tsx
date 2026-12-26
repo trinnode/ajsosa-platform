@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, LoaderCircle, Plus, RefreshCw, Send, X } from "lucide-react";
+import { Check, LoaderCircle, Plus, Send, X } from "lucide-react";
 import { toast } from "sonner";
 
 type Candidate = { id: string; memberId: string; name: string; manifesto: string | null; status: string };
