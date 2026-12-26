@@ -38,6 +38,8 @@ Validate file type and size, store objects privately outside the web root and se
 
 ## Operations
 
+Server request failures are written as structured JSON with a request correlation ID and route context. Keep log access restricted, redact personal and authentication data, and apply retention limits. Centralised alerting is an operator deployment responsibility until an approved monitoring provider is configured.
+
 Transactional notification emails are written to a durable outbox only for verified addresses. Workers claim jobs with conditional updates, retry transient SMTP failures with capped backoff, and retain exhausted jobs in a dead-letter state. Review dead-letter records through a restricted operator process; do not expose message bodies, addresses or SMTP responses in general application logs. SMTP credentials must be stored only in the deployment secret manager.
 
 Use TLS, security headers, dependency updates, shared rate limits, encrypted backups and tested restore procedures. Keep production secrets out of source control. The readiness endpoint checks database and Redis connectivity, the active ClamAV daemon and the presence of critical configuration; it does not replace live provider tests or penetration testing.
