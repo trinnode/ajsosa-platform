@@ -27,12 +27,6 @@ jobs:
         image: clamav/clamav:1.5
         ports:
           - 3310:3310
-        options: >-
-          --health-cmd "clamdscan --ping 3"
-          --health-interval 30s
-          --health-timeout 10s
-          --health-retries 10
-          --health-start-period 120s
       postgres:
         image: postgres:17-alpine
         env:
