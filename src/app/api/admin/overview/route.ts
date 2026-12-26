@@ -31,28 +31,28 @@ export async function GET() {
     const isAdmin = associationPermissions.has("admin.access");
     const hasAssociation = (key: string) => isAdmin || associationPermissions.has(key);
     const canMembers = hasAssociation("reports.read") || hasAssociation("members.read") || scopedPermissionSetIds("members.read").length > 0 || scopedPermissionSetIds("members.manage").length > 0;
-    const canFinance = hasAssociation("reports.read") || hasAssociation("finance.read") || hasAssociation("finance.manage") || hasAssociation("dues.manage") || hasAssociation("finance.payments.verify") || scopedPermissionSetIds("finance.read").length > 0;
+    const canFinance = hasAssociation("reports.read") || hasAssociation("reports.export") || hasAssociation("finance.read") || hasAssociation("finance.manage") || hasAssociation("dues.manage") || hasAssociation("finance.payments.verify") || scopedPermissionSetIds("finance.read").length > 0 || scopedPermissionSetIds("finance.manage").length > 0 || scopedPermissionSetIds("dues.manage").length > 0 || scopedPermissionSetIds("finance.payments.verify").length > 0;
     const canMeetings = hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage") || scopedPermissionSetIds("meetings.manage").length > 0 || scopedPermissionSetIds("meetings.attendance.manage").length > 0;
     const canAnnouncements = hasAssociation("announcements.manage") || scopedPermissionSetIds("announcements.manage").length > 0;
     const canWithdrawals = hasAssociation("finance.withdrawals.manage") || hasAssociation("finance.withdrawals.approve");
-    const canReports = hasAssociation("reports.read");
+    const canReports = hasAssociation("reports.read") || hasAssociation("reports.export");
     if (!roles.length || (!isAdmin && !canMembers && !canFinance && !canMeetings && !canAnnouncements && !canWithdrawals && !canReports && !hasAssociation("governance.manage"))) {
       return NextResponse.json({ error: "No active officer permissions are assigned to this account." }, { status: 403 });
     }
 
     const memberSetIds = [...new Set([...scopedPermissionSetIds("members.read"), ...scopedPermissionSetIds("members.manage")])];
-    const financeSetIds = scopedPermissionSetIds("finance.read");
+    const financeSetIds = [...new Set([...scopedPermissionSetIds("finance.read"), ...scopedPermissionSetIds("finance.manage"), ...scopedPermissionSetIds("dues.manage"), ...scopedPermissionSetIds("finance.payments.verify")])];
     const meetingSetIds = [...new Set([...scopedPermissionSetIds("meetings.manage"), ...scopedPermissionSetIds("meetings.attendance.manage")])];
-    const memberWhere = isAdmin || hasAssociation("reports.read") || hasAssociation("members.read") || hasAssociation("members.manage")
+    const memberWhere = isAdmin || hasAssociation("reports.read") || hasAssociation("reports.export") || hasAssociation("members.read") || hasAssociation("members.manage")
       ? {}
       : memberSetIds.length ? { graduatingSetId: { in: memberSetIds } } : { id: "__no_access__" };
-    const paymentWhere = isAdmin || hasAssociation("reports.read") || hasAssociation("finance.read") || hasAssociation("finance.manage") || hasAssociation("dues.manage") || hasAssociation("finance.payments.verify")
+    const paymentWhere = isAdmin || hasAssociation("reports.read") || hasAssociation("reports.export") || hasAssociation("finance.read") || hasAssociation("finance.manage") || hasAssociation("dues.manage") || hasAssociation("finance.payments.verify")
       ? {}
       : financeSetIds.length ? { member: { graduatingSetId: { in: financeSetIds } } } : { id: "__no_access__" };
     const meetingWhere = isAdmin || hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage") || canReports
       ? {}
       : meetingSetIds.length ? { meeting: { graduatingSetId: { in: meetingSetIds } } } : { id: "__no_access__" };
-    const upcomingMeetingWhere = isAdmin || hasAssociation("reports.read") || hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage")
+    const upcomingMeetingWhere = isAdmin || hasAssociation("reports.read") || hasAssociation("reports.export") || hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage")
       ? { startsAt: { gte: now }, status: { not: "CANCELLED" as const } }
       : meetingSetIds.length ? { startsAt: { gte: now }, status: { not: "CANCELLED" as const }, graduatingSetId: { in: meetingSetIds } } : { id: "__no_access__" };
 
@@ -70,7 +70,7 @@ export async function GET() {
       isAdmin || hasAssociation("approvals.read") ? prisma.approvalRequest.count({ where: { status: "PENDING" } }) : canWithdrawals ? prisma.approvalRequest.count({ where: { status: "PENDING", actionKey: "WITHDRAWAL" } }) : Promise.resolve(0),
       isAdmin || canReports ? prisma.auditLog.findMany({ take: 8, orderBy: { createdAt: "desc" }, include: { actor: { select: { name: true } } } }) : Promise.resolve([]),
       canMeetings ? prisma.meeting.findMany({ where: upcomingMeetingWhere, orderBy: { startsAt: "asc" }, take: 5, include: { _count: { select: { attendance: true } }, graduatingSet: { select: { graduationYear: true } } } }) : Promise.resolve([]),
-      canMeetings ? prisma.meeting.findMany({ where: { ...((isAdmin || hasAssociation("reports.read") || hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage")) ? {} : meetingSetIds.length ? { graduatingSetId: { in: meetingSetIds } } : { id: "__no_access__" }), startsAt: { lte: now } }, orderBy: { startsAt: "desc" }, take: 5, include: { _count: { select: { attendance: true } }, graduatingSet: { select: { graduationYear: true } } } }) : Promise.resolve([]),
+      canMeetings ? prisma.meeting.findMany({ where: { ...((isAdmin || hasAssociation("reports.read") || hasAssociation("reports.export") || hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage")) ? {} : meetingSetIds.length ? { graduatingSetId: { in: meetingSetIds } } : { id: "__no_access__" }), startsAt: { lte: now } }, orderBy: { startsAt: "desc" }, take: 5, include: { _count: { select: { attendance: true } }, graduatingSet: { select: { graduationYear: true } } } }) : Promise.resolve([]),
     ]);
 
     const verifiedPaymentsMinor = (verifiedPayments._sum.amountMinor ?? 0n).toString();
