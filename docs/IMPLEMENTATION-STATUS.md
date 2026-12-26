@@ -31,6 +31,7 @@ This document separates implemented workflows from release requirements and prod
 - Public announcement pages and a member announcement feed.
 - Graduating set administration with registration activation and archive controls.
 - Member portal pages for personal membership records, full attendance history and meeting code check in, graduating set activity, and the alumni directory.
+- Capability-aware administration navigation and officer dashboards. Summary metrics, financial totals, audit activity and quick actions are returned only when the officer has the corresponding active association or graduating-set permission. Server-side module APIs remain the enforcement boundary.
 - Opt in member directory with separate consent for profile, email and phone visibility. Directory results are restricted to active members and private contact details are only returned when the member explicitly enables them.
 - Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, online voting, supervised physical ballot intake, separate turnout counts, result aggregation and automatic voting window closure.
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
@@ -53,7 +54,7 @@ This document separates implemented workflows from release requirements and prod
 - **Committee and event management:** committee records, committee membership, event records and scoped meeting eligibility.
 - **Governance:** election rules and policy editor, nomination appeal flow, independent observer workflow and formal results certification.
 - **Additional association services:** welfare cases, mentorship, volunteering, projects and alumni opportunities.
-- **Role-specific dashboards:** the current administration overview is an association-wide summary. Dedicated President, Secretary, Treasurer and set-officer dashboards with permission-filtered metrics and quick actions are not yet implemented. The administration navigation also needs capability-aware filtering so officers do not see modules they cannot open.
+- **Role-specific analytics:** the shared officer dashboard is permission-filtered and identifies active appointments. Distinct President, Secretary, Treasurer and set-officer analytical layouts, trend comparisons, configurable date ranges and set-by-set drill-down reports remain to be built.
 - **Reporting:** PDF layouts, field selection, large asynchronous exports and scheduled reports.
 - **Testing:** browser based end to end tests for all critical member, officer, payment, attendance, credential, election and governance journeys; scoped announcement permission tests; accessibility, mobile performance and penetration testing.
 - **Operations:** production hosting, domain and TLS, monitored logs and alerts, database and object storage backups, tested restore, incident drills and rollback.
