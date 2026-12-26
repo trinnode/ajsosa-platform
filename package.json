@@ -13,7 +13,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:push": "prisma db push",
-    "test": "tsx --test tests/core.test.ts"
+    "test": "tsx --test tests/core.test.ts",
+    "storage:cleanup": "tsx scripts/cleanup-content-uploads.ts"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",
