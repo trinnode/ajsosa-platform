@@ -52,7 +52,7 @@ export async function GET() {
 
     return NextResponse.json({
       officer: { name: session.user.name, positions: assignments.map(item => item.position.name), scopes: [...new Set(assignments.map(item => item.scopeType))] },
-      permissions: Object.fromEntries([...assignedKeys].map(key => [key, can(key)])),
+      permissions: { ...Object.fromEntries([...assignedKeys].map(key => [key, can(key)])), "audit.read.global": associationKeys.has("reports.read") || associationKeys.has("governance.manage") },
       metrics: {
         registeredMembers: members,
         awaitingReview: pendingMembers,
