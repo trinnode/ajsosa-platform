@@ -8,7 +8,7 @@ Sensitive governance operations use conditional state transitions and database t
 
 ## Member privacy
 
-Public credential verification exposes only signed credential claims and validity state. It does not expose email, phone, home address, date of birth, receipt images or private documents. The member directory and per-field profile privacy controls are not yet implemented; do not publish member contact details until those controls exist and have been reviewed.
+Public credential verification exposes only signed credential claims and validity state. It does not expose email, phone, home address, date of birth, receipt images or private documents. The member directory is opt in. Email and phone visibility require separate member consent and are returned only to authenticated active members. Other profile fields do not have independent visibility controls and must not be added to directory responses without a privacy review.
 
 Membership status changes affect public membership credential validity. Historical attendance credentials remain verifiable as records of past participation, unless individually revoked.
 
