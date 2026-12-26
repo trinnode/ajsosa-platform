@@ -20,7 +20,7 @@ export async function GET() {
       ],
     },
     orderBy: { startsAt: "asc" }, take: 50,
-    select: { id: true, title: true, slug: true, summary: true, startsAt: true, endsAt: true, venue: true, audience: true, graduatingSetId: true, registrationRequired: true, registrations: { where: { memberId: member?.id ?? "__no_member__" }, select: { status: true }, take: 1 } },
+    select: { id: true, title: true, slug: true, summary: true, startsAt: true, endsAt: true, venue: true, audience: true, graduatingSetId: true, registrationRequired: true, registrationOpensAt: true, registrationClosesAt: true, registrations: { where: { memberId: member?.id ?? "__no_member__" }, select: { status: true }, take: 1 } },
   });
   return NextResponse.json({ events });
 }
