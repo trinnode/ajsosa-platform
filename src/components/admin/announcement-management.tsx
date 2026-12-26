@@ -16,7 +16,7 @@ type Announcement = {
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   publishedAt: string | null;
   updatedAt: string;
-  graduatingSet?: { graduationYear: number } | null;
+  graduatingSet?: { graduationYear: number } | null;\n  media?: { objectKey: string; name: string; contentType: string; fileSize: number }[] | null;
 };
 
 function slugify(value: string) {
@@ -38,7 +38,7 @@ export default function AnnouncementManagement() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>([]);\n  const [existingMedia, setExistingMedia] = useState<{ objectKey: string; name: string; contentType: string; fileSize: number }[]>([]);
   const [canManageGeneral, setCanManageGeneral] = useState(false);
   const requestSequence = useRef(0);
   const mutationLock = useRef(false);
@@ -172,11 +172,11 @@ export default function AnnouncementManagement() {
       <h3>{editingId ? "Update the notice." : "Prepare an official notice."}</h3>
       <form className="finance-form announcement-form" onSubmit={submit}>
         <label>Title<input disabled={busy || loading || !loaded} required minLength={4} maxLength={160} value={title} onChange={event => { setTitle(event.target.value); if (!editingId) setSlug(slugify(event.target.value)); }} /></label>
-        <label>Notice reference slug<input disabled={busy || loading || Boolean(error)} required minLength={3} maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={event => setSlug(slugify(event.target.value))} /></label>
+        <label>Notice reference slug<input disabled={busy || loading} required minLength={3} maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={event => setSlug(slugify(event.target.value))} /></label>
         <label>Short summary<input disabled={busy || loading || Boolean(error)} maxLength={280} value={summary} onChange={event => setSummary(event.target.value)} placeholder="A short introduction for the announcement list" /></label>
         <label>Audience<select disabled={busy || loading || Boolean(error)} value={audience} onChange={event => { setAudience(event.target.value as typeof audience); setGraduatingSetId(""); }}><option value="SET">Graduating set notice</option>{canManageGeneral && <><option value="MEMBERS">All verified members</option><option value="PUBLIC">Everyone, including the public</option></>}</select></label>
         {audience === "SET" && <label>Graduating set<select disabled={busy || loading || Boolean(error)} required value={graduatingSetId} onChange={event => setGraduatingSetId(event.target.value)}><option value="">Choose a set</option>{sets.map(set => <option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select>{!canManageGeneral && <small className="registration-field-help">Only sets assigned to your officer appointment are available.</small>}{sets.length === 0 && <small className="auth-error">No active graduating set is assigned to your appointment. Ask an administrator to review your scope.</small>}</label>}
-        <label>Media and supporting documents<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy || loading} onChange={event => setFiles(Array.from(event.target.files || []).slice(0, 8))} /><small className="registration-field-help">Up to 8 images or PDFs, 10 MB each. Files are stored privately and served with expiring links.</small></label>\n        {files.length > 0 && <p className="registration-field-help">Selected: {files.map(file => file.name).join(", ")}</p>}\n        <label>Announcement content<textarea disabled={busy || loading || Boolean(error)} required minLength={20} maxLength={20000} rows={8} value={content} onChange={event => setContent(event.target.value)} placeholder="Write the full official notice. Plain text is supported." /></label>
+        <label>Media and supporting documents<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy || loading} onChange={event => setFiles(Array.from(event.target.files || []).slice(0, Math.max(0, 8 - existingMedia.length)))} /><small className="registration-field-help">Up to 8 images or PDFs, 10 MB each. Files are stored privately and served with expiring links.</small></label>\n        {existingMedia.length > 0 && <p className="registration-field-help">Already attached: {existingMedia.map(file => file.name).join(", ")}. These remain attached unless removed in a future edit.</p>}\n        {files.length > 0 && <p className="registration-field-help">Selected: {files.map(file => file.name).join(", ")}</p>}\n        <label>Announcement content<textarea disabled={busy || loading || Boolean(error)} required minLength={20} maxLength={20000} rows={8} value={content} onChange={event => setContent(event.target.value)} placeholder="Write the full official notice. Plain text is supported." /></label>
         <label>Publication state<select disabled={busy || loading || Boolean(error)} value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="DRAFT">Save as draft</option><option value="PUBLISHED">Publish now</option><option value="ARCHIVED">Archive</option></select></label>
         <div className="announcement-form-actions"><button className="button button-dark" disabled={busy || loading || Boolean(error)}><Send size={15}/>{busy ? "Saving…" : status === "PUBLISHED" ? "Publish announcement" : "Save announcement"}</button>{editingId && <button type="button" className="member-return-button" onClick={reset} disabled={busy}>Cancel edit</button>}</div>
       </form>
