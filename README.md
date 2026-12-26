@@ -58,7 +58,7 @@ npm run db:push
 docker compose up --build
 ```
 
-The PostgreSQL and ClamAV ports are bound to loopback for local development; never expose ClamAV port 3310 publicly. The web container, PostgreSQL, Redis and ClamAV run as separate services. Uploaded announcement and event media is staged privately, scanned by ClamAV, then promoted into the approved content prefix. Run `npm run storage:cleanup` daily in production to remove abandoned, unreferenced and expired quarantined objects. Configure SMTP, credential keys and private object storage before enabling their respective workflows.
+The PostgreSQL and ClamAV ports are bound to loopback for local development; never expose ClamAV port 3310 publicly. The web container, PostgreSQL, Redis and ClamAV run as separate services. Uploaded payment receipts, announcement attachments and event media are staged privately, scanned by ClamAV, then promoted into their approved private prefixes. Run `npm run storage:cleanup` daily in production to remove abandoned, unreferenced and expired quarantined objects. Configure SMTP, credential keys and private object storage before enabling their respective workflows.
 
 ## Quality checks
 
