@@ -179,7 +179,7 @@ export default function AnnouncementManagement() {
         <div className="announcement-form-actions"><button className="button button-dark" disabled={busy || loading || Boolean(error)}><Send size={15}/>{busy ? "Saving…" : status === "PUBLISHED" ? "Publish announcement" : "Save announcement"}</button>{editingId && <button type="button" className="member-return-button" onClick={reset} disabled={busy}>Cancel edit</button>}</div>
       </form>
     </section>
-    {error && <p className="auth-error" role="alert">{error}</p>}
+    {error && <div className="auth-error" role="alert">{error}{!loaded && <button type="button" className="member-return-button" onClick={() => void load()}>Try again</button>}</div>}
     <section className="announcement-admin-list">
       {loading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading announcements…</p> : items.length === 0 ? <p className="workspace-empty">No announcements have been created.</p> : items.map(item => <article className="announcement-admin-row" key={item.id}>
         <div><span className={"announcement-status "+item.status.toLowerCase()}>{item.status}</span><h3>{item.title}</h3><p>{item.summary || item.content.slice(0, 180)}</p><small>{item.audience === "SET" ? "Graduating set" : item.audience === "PUBLIC" ? "Public" : "Members"} · Updated {new Date(item.updatedAt).toLocaleDateString("en-GB")}</small></div>
