@@ -50,7 +50,7 @@ async function hasPublishPermissionInTransaction(
       startsAt: { lte: now },
       AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
       OR: [{ scopeType: "ASSOCIATION", scopeId: null }, { scopeType, scopeId }],
-      position: { isActive: true, permissions: { some: { permission: { key: "announcements.manage" } } } },
+      position: { isActive: true, permissions: { some: { permission: { key: { in: ["announcements.manage", "admin.access"] } } } } },
     },
     select: { id: true },
   });
