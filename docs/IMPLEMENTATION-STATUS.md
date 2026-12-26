@@ -14,7 +14,7 @@ This document separates implemented workflows from release requirements and prod
 - Baseline browser security headers and hidden framework identification header.
 - Authenticated membership applications, graduating set registration controls and application approval.
 - Membership issuance only after email verification, application approval and verified registration payment.
-- Ed25519 signed membership credentials, QR verification, Code 128 barcode and public credential artwork.
+- Ed25519 signed membership credentials, QR verification, Code 128 barcode, public credential artwork and authenticated A4 print pages that members can save as PDF.
 - Public credential verification checks signature, signed claims, revocation and current membership status.
 - Permission protected credential register and credential revocation with audit history.
 - Member status actions for suspension, resignation, deceased records and reinstatement of suspended members, with audit history.
@@ -44,7 +44,7 @@ This document separates implemented workflows from release requirements and prod
 - **Credential operations:** generate production Ed25519 keys in a secret manager, rehearse rotation and recovery, and test revocation and key retention independently.
 - **Receipt storage:** run real S3 upload, download, CORS and access isolation tests; add malware scanning and content signature inspection before accepting high risk documents.
 - **Email operations:** configure production SMTP, verify delivery and bounce handling, and implement notification dispatch for announcements, meeting reminders, payment receipts and approval requests.
-- **Membership documents:** polished PDF membership cards and certificates, bulk printing and downloadable archive packages.
+- **Membership documents:** server generated PDF files, bulk printing and downloadable archive packages. Members can currently print the authenticated A4 certificate page to PDF from their browser.
 - **Member directory:** privacy preferences, verified contact sharing, set level directory access and member search.
 - **Committee and event management:** committee records, committee membership, event records and scoped meeting eligibility.
 - **Governance:** election rules and policy editor, nomination appeal flow, independent observer workflow and formal results certification.
