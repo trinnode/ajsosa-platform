@@ -109,17 +109,17 @@ Redis is required for production request rate limits. The Compose stack starts R
 
 ## Uploaded content scanning and retention
 
-Uploaded announcement and event files are written to the private `staging/content/<user-id>/` prefix. A file is not attached to a record or served to a visitor until the server has checked its declared size, stored MIME type and file signature, scanned the bytes with ClamAV, and promoted a clean object into `private/content/<user-id>/`.
+Uploaded announcement and event files are written to `staging/content/<user-id>/`; payment receipts are written to `staging/receipts/<member-id>/`. A file is not attached to a record or served to a visitor until the server has checked its declared size, stored MIME type and file signature, scanned the bytes with ClamAV, and promoted a clean object into the matching private approved prefix (`private/content/` or `private/receipts/`).
 
 The ClamAV daemon is a private service pinned to the 1.5 feature release. In Docker Compose the web service connects to `clamav:3310`; the host mapping is bound to loopback only for local development. Never publish port 3310 to the public internet or allow untrusted workloads to reach it. The clamd TCP protocol has no authentication or transport encryption, so keep it on a trusted private network. ClamAV is memory intensive: plan for approximately 4 GiB of RAM for the scanner service and allow time for its signature database to load before readiness checks pass.
 
-The upload path fails closed. If ClamAV is unavailable, times out, or returns an unexpected response, the application refuses to attach the file. A detected threat is moved to the private `quarantine/content/` prefix and is never added to an announcement or event. Do not create public download links for quarantine objects. Review quarantined objects only through a restricted incident-response process.
+The upload path fails closed. If ClamAV is unavailable, times out, or returns an unexpected response, the application refuses to attach the file. A detected threat is moved to the private `quarantine/content/` or `quarantine/receipts/` prefix and is never attached to an announcement, event or payment. Do not create public download links for quarantine objects. Review quarantined objects only through a restricted incident-response process.
 
 The repository includes a GitHub Actions workflow that runs the cleanup daily at 03:17 UTC and can also be started manually. Configure the repository secrets `DATABASE_URL`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` before enabling it; optional `S3_REGION` and `S3_FORCE_PATH_STYLE` can also be supplied. The workflow deliberately skips cleanup while required secrets are absent. For a non-GitHub scheduler, run `npm run storage:cleanup` daily with the same database and S3 credentials as the application. It removes:
 - Unattached staging uploads older than 24 hours.
 - Unreferenced approved content objects older than 24 hours, after checking announcement and event records.
-- Quarantined objects older than 30 days.
+- Quarantined content and receipt objects older than 30 days.
 
 The cleanup job is safe to rerun. Monitor its exit status and alert on failures. Configure an additional bucket lifecycle rule for the `staging/content/` prefix as a backstop, not as the only cleanup mechanism. Keep a retention policy for quarantine aligned with the association's incident-response and privacy requirements.
 
-Before production, verify that the configured S3-compatible provider supports object copy, delete, list and object tags. Test a clean image, a clean PDF, the standard EICAR antivirus test file, scanner-unavailable behaviour, and cleanup against a disposable bucket. Never test malware samples against real member data or a production bucket.
+Before production, verify that the configured S3-compatible provider supports object copy, delete, list and object tags. Test clean images, clean PDFs, the standard EICAR antivirus test file for both receipt and content paths, scanner-unavailable behaviour, and cleanup against a disposable bucket. Never test malware samples against real member data or a production bucket.
