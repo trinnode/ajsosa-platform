@@ -554,6 +554,7 @@ model ElectionCandidate {
   manifesto String?         @db.Text
   status    CandidateStatus @default(PENDING)
   createdAt DateTime        @default(now())
+  votes     ElectionVote[]
   @@unique([officeId, memberId])
   @@index([memberId, status])
 }
