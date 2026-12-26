@@ -148,6 +148,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         const set = await tx.graduatingSet.findFirst({ where: { id: data.graduatingSetId, isActive: true }, select: { id: true } });
         if (!set) throw new Error("SET_UNAVAILABLE");
       }
+      const audienceChanged = current.audience !== data.audience || current.graduatingSetId !== (data.audience === "SET" ? data.graduatingSetId : null);
+      if (audienceChanged) {
+        const activeRegistrations = await tx.eventRegistration.count({ where: { eventId: id, status: { in: ["CONFIRMED", "WAITLISTED"] } } });
+        if (activeRegistrations > 0) throw new Error("EVENT_AUDIENCE_LOCKED");
+      }
       if (data.capacity !== undefined) {
         const confirmed = await tx.eventRegistration.count({ where: { eventId: id, status: "CONFIRMED" } });
         if (data.capacity < confirmed) throw new Error("CAPACITY_BELOW_CONFIRMED");
@@ -168,6 +173,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (changed.count !== 1) throw new Error("EVENT_CONFLICT");
       const event = await tx.associationEvent.findUniqueOrThrow({ where: { id } });
       const audienceChanged = current.audience !== event.audience || current.graduatingSetId !== event.graduatingSetId;
+      const materialDetailsChanged = current.title !== event.title ||
+        current.startsAt.getTime() !== event.startsAt.getTime() ||
+        current.endsAt?.getTime() !== event.endsAt?.getTime() ||
+        current.venue !== event.venue || current.venueAddress !== event.venueAddress;
       await tx.auditLog.create({
         data: { actorId: session.user.id, action: event.status === "PUBLISHED" ? "EVENT_UPDATED" : "EVENT_UPDATED", entityType: "AssociationEvent", entityId: id, metadata: { previousStatus: current.status, status: event.status, previousAudience: current.audience, audience: event.audience, graduatingSetId: event.graduatingSetId } },
       });
@@ -182,6 +191,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           href: "/events/" + event.slug,
           dedupeKey: "event-update:" + id + ":" + event.audience + ":" + (event.graduatingSetId || "all") + ":" + event.updatedAt.getTime(),
         });
+      } else if (event.status === "PUBLISHED" && materialDetailsChanged) {
+        const registrants = await tx.eventRegistration.findMany({
+          where: { eventId: id, status: { in: ["CONFIRMED", "WAITLISTED"] } },
+          select: { member: { select: { userId: true } } },
+        });
+        await createNotifications(tx, registrants.map(item => item.member.userId), {
+          type: "MEETING", title: "Event details changed: " + event.title,
+          body: "The event date, time, venue or title has changed. Review the updated details before attending.",
+          href: "/events/" + event.slug,
+          dedupeKey: "event-details:" + id + ":" + event.updatedAt.getTime(),
+        });
       }
       return event;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
@@ -192,6 +212,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (error instanceof Error && error.message === "EVENT_CONFLICT") return NextResponse.json({ error: "This event was changed by another officer. Reload and review the latest version." }, { status: 409 });
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is not active." }, { status: 409 });
     if (error instanceof Error && error.message === "CAPACITY_BELOW_CONFIRMED") return NextResponse.json({ error: "Capacity cannot be lower than the number of confirmed registrations." }, { status: 409 });
+    if (error instanceof Error && error.message === "EVENT_AUDIENCE_LOCKED") return NextResponse.json({ error: "The event audience cannot be changed after members have registered. Create a separate event for the new audience." }, { status: 409 });
     if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });
     if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification and was quarantined." }, { status: 400 });
     if (error instanceof Error && error.message === "MEDIA_INFECTED") return NextResponse.json({ error: "A file was detected as malicious and moved to private quarantine." }, { status: 422 });
