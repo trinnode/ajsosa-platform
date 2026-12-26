@@ -13,7 +13,7 @@ async function main() {
   }
 
   if (!configuredEmail && !legacyEmail) {
-    process.stdout.write("Admin bootstrap skipped: ADMIN_EMAIL and ADMIN_PASSWORD are not configured.\\n");
+    process.stdout.write("Admin bootstrap skipped: ADMIN_EMAIL and ADMIN_PASSWORD are not configured.\n");
     return;
   }
 
@@ -56,15 +56,24 @@ async function main() {
       }
     } else {
       const passwordHash = await hashPassword(configuredPassword);
-      await prisma.account.create({
-        data: {
-          accountId: user.id,
-          providerId: "credential",
-          userId: user.id,
-          password: passwordHash,
-        },
-      });
-      await prisma.session.deleteMany({ where: { userId: user.id } });
+      if (credential) {
+        await prisma.$transaction([
+          prisma.account.update({ where: { id: credential.id }, data: { password: passwordHash } }),
+          prisma.session.deleteMany({ where: { userId: user.id } }),
+        ]);
+      } else {
+        await prisma.$transaction([
+          prisma.account.create({
+            data: {
+              accountId: user.id,
+              providerId: "credential",
+              userId: user.id,
+              password: passwordHash,
+            },
+          }),
+          prisma.session.deleteMany({ where: { userId: user.id } }),
+        ]);
+      }
     }
   } else {
     email = legacyEmail!;
