@@ -103,7 +103,7 @@ export async function POST(request:Request) {
         },
       });
       const recipients = await tx.memberProfile.findMany({
-        where: { status: "ACTIVE", ...(data.scope === "SET" ? { graduatingSetId: data.graduatingSetId } : {}) },
+        where: { status: "ACTIVE", ...(data.scope === "SET" ? { graduatingSetId: data.graduatingSetId ?? null } : {}) },
         select: { userId: true },
       });
       await createNotifications(tx, recipients.map(member => member.userId), {
