@@ -22,9 +22,13 @@ export async function POST(request: Request, context: { params: Promise<{ member
       if (current.approvedAt) throw new Error("ALREADY_APPROVED");
       if (current.status !== "PENDING") throw new Error("APPLICATION_NOT_PENDING");
       if (!current.user.emailVerified) throw new Error("EMAIL_NOT_VERIFIED");
-      const updated = await tx.memberProfile.update({
-        where: { id: memberId },
+      const approval = await tx.memberProfile.updateMany({
+        where: { id: memberId, approvedAt: null, status: "PENDING" },
         data: { approvedAt: new Date() },
+      });
+      if (approval.count !== 1) throw new Error("ALREADY_APPROVED");
+      const updated = await tx.memberProfile.findUniqueOrThrow({
+        where: { id: memberId },
         select: { id: true, approvedAt: true, status: true },
       });
       await tx.auditLog.create({
