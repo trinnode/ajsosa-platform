@@ -28,3 +28,19 @@
 .set-active{color:#287653}.set-inactive{color:#8d6b42}
 .set-card-actions button{display:inline-flex;align-items:center;gap:7px;border:1px solid #e7dfe9;border-radius:10px;background:#fff;padding:9px 12px;color:#4d3d56;font-size:12px}
 @media(max-width:760px){.set-create-form{grid-template-columns:1fr}.set-card{grid-template-columns:1fr;gap:12px}.set-card-year{border-right:0;border-bottom:1px solid #ece5ee;padding-bottom:12px}.set-card-actions{display:flex;justify-content:space-between;justify-items:initial}}
+
+
+.credential-admin-list{display:grid;gap:12px}
+.credential-admin-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:start;gap:15px;padding:19px 21px;border:1px solid rgba(66,47,79,.1);border-radius:16px;background:#fffdf9}
+.credential-admin-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#f2edf4;color:#5a4266}
+.credential-admin-main{display:grid;gap:6px;min-width:0}
+.credential-admin-main>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.credential-admin-main>div strong{font-family:Georgia,serif;font-size:18px;font-weight:400}
+.credential-admin-main small{font-size:11px;color:#82768a}
+.credential-admin-main code{font-size:10px;color:#66556e;overflow-wrap:anywhere}
+.credential-admin-state{font-size:9px;letter-spacing:.1em;font-weight:700}
+.credential-admin-state.valid{color:#287653}.credential-admin-state.invalid{color:#a05d47}
+.credential-admin-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.credential-admin-actions a,.credential-admin-actions button{display:inline-flex;align-items:center;gap:6px;border:1px solid #e7dfe9;border-radius:9px;background:#fff;padding:8px 10px;color:#4d3d56;font-size:11px;text-decoration:none}
+.credential-admin-actions button{color:#9b4c43}
+@media(max-width:760px){.credential-admin-row{grid-template-columns:38px minmax(0,1fr)}.credential-admin-actions{grid-column:2;justify-content:flex-start}}
