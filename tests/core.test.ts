@@ -4,6 +4,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { signCredential, verifyCredential } from "../src/server/credentials/signing";
 import { resolveApprovalStatus } from "../src/server/governance/approval-rules";
 import { resolveMembershipStatus } from "../src/server/membership/status-transition";
+import { scanBufferWithClamAv } from "../src/lib/storage";
 
 test("Ed25519 credentials verify and reject altered claims", () => {
   const keys = generateKeyPairSync("ed25519");
@@ -29,4 +30,11 @@ test("membership lifecycle does not permit issuing a new active state from a pen
   assert.equal(resolveMembershipStatus({ action: "REINSTATE", currentStatus: "SUSPENDED", membershipNumber: "AJSOSA-2026-000001" }), "ACTIVE");
   assert.throws(() => resolveMembershipStatus({ action: "REINSTATE", currentStatus: "RESIGNED", membershipNumber: "AJSOSA-2026-000001" }), /REINSTATEMENT_NOT_ALLOWED/);
   assert.throws(() => resolveMembershipStatus({ action: "RESIGN", currentStatus: "PENDING", membershipNumber: null }), /ACTIVE_MEMBER_REQUIRED/);
+});
+
+
+test("ClamAV accepts clean content and detects the EICAR test signature", { skip: !process.env.CLAMD_HOST }, async () => {
+  assert.equal(await scanBufferWithClamAv(Buffer.from("AJSOSA clean content scanner test")), "CLEAN");
+  const eicar = "X5O!P%@AP[4\\\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
+  assert.equal(await scanBufferWithClamAv(Buffer.from(eicar)), "INFECTED");
 });
