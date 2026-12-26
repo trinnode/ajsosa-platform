@@ -6,6 +6,8 @@ import { resolveApprovalStatus } from "../src/server/governance/approval-rules";
 import { resolveMembershipStatus } from "../src/server/membership/status-transition";
 import { checkMalwareScanner, scanBufferWithClamAv } from "../src/lib/storage";
 import { resolveEmailRetry } from "../src/server/notifications/retry";
+import { prisma } from "../src/lib/prisma";
+import { closeExpiredElections } from "../src/server/elections/close-expired";
 
 test("Ed25519 credentials verify and reject altered claims", () => {
   const keys = generateKeyPairSync("ed25519");
@@ -53,4 +55,38 @@ test("transactional email retries back off and dead-letter after the configured 
   assert.equal(exhausted.status, "DEAD");
   assert.equal(exhausted.terminal, true);
   assert.throws(() => resolveEmailRetry(0, now), /INVALID_EMAIL_ATTEMPT/);
+});
+
+test("concurrent election expiry workers close once and write one audit event", {
+  skip: process.env.ELECTION_DB_TESTS !== "true",
+}, async () => {
+  const now = new Date();
+  const election = await prisma.election.create({
+    data: {
+      title: "CI expiry race " + crypto.randomUUID(),
+      scopeType: "ASSOCIATION",
+      status: "OPEN",
+      startsAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+      endsAt: new Date(now.getTime() - 60 * 60 * 1000),
+      minimumAttendance: 0,
+      requireDuesCurrent: false,
+      allowOnlineVoting: true,
+      allowPhysicalVoting: false,
+      createdById: "ci-election-closure-test",
+    },
+    select: { id: true },
+  });
+  try {
+    const closed = await Promise.all([closeExpiredElections(now), closeExpiredElections(now)]);
+    assert.equal(closed.reduce((sum, count) => sum + count, 0), 1);
+    const current = await prisma.election.findUnique({ where: { id: election.id }, select: { status: true } });
+    assert.equal(current?.status, "CLOSED");
+    const auditCount = await prisma.auditLog.count({
+      where: { entityType: "Election", entityId: election.id, action: "ELECTION_AUTO_CLOSED" },
+    });
+    assert.equal(auditCount, 1);
+  } finally {
+    await prisma.auditLog.deleteMany({ where: { entityType: "Election", entityId: election.id } });
+    await prisma.election.delete({ where: { id: election.id } });
+  }
 });
