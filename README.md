@@ -17,7 +17,7 @@ A secure digital operating environment for the AJSOSA community. Membership iden
 - Member applications, configurable registration fields, approval, membership numbering and signed membership credentials.
 - Member portal with membership card, attendance history, payments and dues, credential gallery, graduating-set activity, opt-in directory, announcements, elections and in-app notifications.
 - Association-wide and graduating-set meetings with time-limited attendance codes, dynamic QR check-in, duplicate prevention and signed attendance evidence.
-- Permission-controlled administration for members, registration fields, graduating sets, meetings, attendance, credentials, finance, withdrawals, elections, announcements, governance and reporting.
+- Permission-controlled administration for members, registration fields, graduating sets, meetings, attendance, credentials, finance, withdrawals, elections, announcements, governance and reporting. Officer navigation and dashboard metrics are filtered by active appointment permissions; sensitive metrics are restricted to association or authorised graduating-set scope.
 - Announcement drafting, publishing and archiving with public, all-member and graduating-set audiences. Publishing authority is checked against the relevant association or graduating-set permission scope.
 - Paystack payment initialization, signed webhook settlement, manual payment review, reconciliation and double-entry ledger posting.
 - Executive positions, scoped appointments, approval policies and audited governance actions.
