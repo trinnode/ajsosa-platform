@@ -30,6 +30,7 @@ export async function GET() {
   const associationPermissions = new Set(active.filter((item) => item.scopeType === "ASSOCIATION" && !item.scopeId).flatMap((item) => item.permissions));
   const scopedPermissions = active.filter((item) => item.scopeType === "SET" && item.scopeId);
   const has = (key: string) => associationPermissions.has("admin.access") || associationPermissions.has(key);
+  const hasAnyScope = (key: string) => associationPermissions.has("admin.access") || active.some(item => item.permissions.includes(key));
   const canManageGeneralAnnouncements = associationPermissions.has("announcements.manage") || associationPermissions.has("admin.access");
   const allowed = {
     overview: active.length > 0,
@@ -39,7 +40,7 @@ export async function GET() {
     meetings: has("meetings.manage"),
     events: has("meetings.manage") || scopedPermissions.some((item) => item.permissions.includes("meetings.manage")),
     credentials: has("credentials.manage"),
-    finance: has("finance.manage") || has("dues.manage") || has("finance.payments.verify"),
+    finance: hasAnyScope("finance.read") || hasAnyScope("finance.manage") || hasAnyScope("dues.manage") || hasAnyScope("finance.payments.verify"),\n    financeManage: has("finance.manage"),\n    duesManage: hasAnyScope("dues.manage"),\n    financeVerifyPayments: hasAnyScope("finance.payments.verify"),
     withdrawals: has("finance.withdrawals.manage") || has("finance.withdrawals.approve"),
     elections: has("elections.manage"),
     announcements: associationPermissions.has("announcements.manage") || associationPermissions.has("admin.access") || scopedPermissions.some((item) => item.permissions.includes("announcements.manage")),
