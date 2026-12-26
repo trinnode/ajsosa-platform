@@ -188,6 +188,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ success: true, event: updated });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") return NextResponse.json({ error: "Your event management permission changed. Reload and try again." }, { status: 403 });
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return NextResponse.json({ error: "Another event action was completed at the same time. Reload the event and retry." }, { status: 409 });
     if (error instanceof Error && error.message === "EVENT_CONFLICT") return NextResponse.json({ error: "This event was changed by another officer. Reload and review the latest version." }, { status: 409 });
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is not active." }, { status: 409 });
     if (error instanceof Error && error.message === "CAPACITY_BELOW_CONFIRMED") return NextResponse.json({ error: "Capacity cannot be lower than the number of confirmed registrations." }, { status: 409 });
