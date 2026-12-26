@@ -24,7 +24,7 @@ export async function GET() {
           credential: { select: { publicId: true, payload: true, signature: true, signingKeyId: true } },
         },
       },
-      credentials: { where: { type: "MEMBERSHIP", revokedAt: null }, take: 1, orderBy: { issuedAt: "desc" }, select: { publicId: true } },
+      credentials: { where: { type: "MEMBERSHIP", revokedAt: null }, take: 1, orderBy: { issuedAt: "desc" }, select: { publicId: true, payload: true, signature: true, signingKeyId: true } },
       obligations: {
         include: {
           allocations: {
