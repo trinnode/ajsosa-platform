@@ -97,6 +97,8 @@ test("event administration and content uploads reject unauthenticated requests",
     ["/api/admin/events/not-a-real-event", "PATCH"],
     ["/api/admin/events/not-a-real-event/registrations", "GET"],
     ["/api/uploads/content/presign", "POST"],
+    ["/api/uploads/receipt/presign", "POST"],
+    ["/api/payments/manual", "POST"],
     ["/api/events/not-a-real-event/register", "POST"],
   ];
   for (const [path, method] of requests) {
