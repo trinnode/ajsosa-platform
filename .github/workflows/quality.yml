@@ -141,3 +141,5 @@ jobs:
         run: docker build --build-arg NEXT_PUBLIC_APP_URL=https://ajsosa.example.invalid -t ajsosa-web:ci .
       - name: Build migration Docker image
         run: docker build --target migrator -t ajsosa-migrator:ci .
+      - name: Build transactional email worker image
+        run: docker build --target email-worker -t ajsosa-email-worker:ci .
