@@ -46,6 +46,8 @@ The `NEXT_PUBLIC_APP_URL` value is compiled into browser assets at image build t
 
 ## Readiness and health
 
+`GET /api/health/live` is a lightweight liveness probe and does not call PostgreSQL, Redis, SMTP or ClamAV. Use it to determine whether the web process is responding. `GET /api/health` remains the readiness probe and must pass before routing production traffic.
+
 `GET /api/health` reports database and Redis connectivity plus required authentication, credential signing, email and private storage configuration. A 200 response means those checks are present and the Ed25519 signing pair successfully signs and verifies a health challenge. It does not replace a live SMTP delivery test, S3 upload test, Paystack staging transaction or browser end to end test.
 
 The health endpoint does not reveal secret values. Treat a 503 response as not ready for production traffic.
@@ -75,6 +77,10 @@ Before applying a new migration, take a database backup. Apply migrations with `
 - Signed credentials are the default. Blockchain NFT issuance is optional and not part of the current release.
 - Election, welfare, mentorship, volunteer and committee workflows require their own acceptance and security tests before being used for official association decisions.
 - No live production deployment or external payment account has been configured by this repository workflow.
+
+## Logs and monitoring
+
+Next.js request errors are emitted as structured JSON records with a validated request ID, HTTP method, pathname, route context, error name and a bounded error message. Do not add request bodies, cookies, authorization headers, member details or payment data to these logs. Forward stdout/stderr to a restricted log platform, set retention and access policies, and alert on repeated 5xx responses, readiness failures, email worker failures, dead-letter growth, cleanup failures and database/storage capacity. No external APM or error-monitoring provider is configured in this repository yet.
 
 ## Incident response
 
