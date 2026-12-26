@@ -1,4 +1,4 @@
-import { Prisma, NotificationType } from "@prisma/client";
+import { Prisma, type NotificationType } from "@prisma/client";
 
 type NotificationInput = {
   type: NotificationType;
