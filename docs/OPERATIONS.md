@@ -24,7 +24,7 @@ The CI workflow runs these checks plus clean PostgreSQL migration tests, runtime
 
 Set the values in `.env.example` in a private environment file or secret manager. At minimum, configure:
 
-- `POSTGRES_PASSWORD`
+- `POSTGRES_PASSWORD` (use a long randomly generated hexadecimal value so it is safe in the Compose database URL)
 - `BETTER_AUTH_SECRET` and the public `BETTER_AUTH_URL`
 - `NEXT_PUBLIC_APP_URL` before building the image
 - `ATTENDANCE_CODE_PEPPER`
@@ -52,7 +52,7 @@ The health endpoint does not reveal secret values. Treat a 503 response as not r
 
 ## Database backups and recovery
 
-Back up PostgreSQL and the private object storage bucket independently. Encrypt backups, restrict access, retain multiple recovery points and test restoration to a separate environment before a production release. Redis is used for rate limiting and should use persistent storage, but it is not the system of record.
+Back up PostgreSQL and the private object storage bucket independently. The repository provides a custom format database dump and guarded restore script. With the Compose database running, create a dump with `bash scripts/backup-postgres.sh`. The archive is written under `backups/`, which is excluded from Git. Encrypt the archive before copying it to restricted off-site storage, retain multiple recovery points and test restoration to a separate environment before a production release. Redis is used for rate limiting and should use persistent storage, but it is not the system of record.\n\nTo restore, set `BACKUP_FILE` to the dump path and explicitly confirm the destructive operation: `BACKUP_FILE=backups/ajsosa-postgres-YYYYMMDDTHHMMSSZ.dump CONFIRM_RESTORE=YES bash scripts/restore-postgres.sh`. The script stops the web service, restores the database, applies pending migrations and starts the web service. Run it first in a separate recovery environment and verify `/api/health`, member records, credentials, payment ledger and attendance history. The scripts do not back up S3 receipts; use the storage provider’s versioning or backup facility for that bucket.
 
 Before applying a new migration, take a database backup. Apply migrations with `npm run db:deploy` or the Compose migration service. Do not use `prisma db push` against production. If a database was previously created with `db push`, do not apply the initial migration blindly: compare its schema with the committed baseline, take a verified backup, then mark the initial migration as applied with `prisma migrate resolve --applied 20261226000000_initial` only after confirming that every object in the baseline already exists. For a fresh database, let `migrate deploy` create the schema normally.
 
