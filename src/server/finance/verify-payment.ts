@@ -64,7 +64,7 @@ export async function verifyManualPayment(paymentId: string, verifierUserId: str
         createdById: verifierUserId,
         entries: {
           create: [
-            { accountId: bankAccount.id, direction: "DEBIT", amountMinor: payment.amountMinor, currency: payment.currency, memo: "Funds received into Zenith Bank" },
+            { accountId: bankAccount.id, direction: "DEBIT", amountMinor: payment.amountMinor, currency: payment.currency, memo: "Funds received into " + payment.bankTransferDestination.bankName },
             { accountId: incomeAccount.id, direction: "CREDIT", amountMinor: payment.amountMinor, currency: payment.currency, memo: payment.category },
           ],
         },
@@ -72,10 +72,11 @@ export async function verifyManualPayment(paymentId: string, verifierUserId: str
       select: { id: true, reference: true },
     });
 
-    await tx.payment.update({
-      where: { id: payment.id },
+    const updatedPayment = await tx.payment.updateMany({
+      where: { id: payment.id, status: "UNDER_REVIEW" },
       data: { status: "VERIFIED", verifiedAt: new Date(), verifiedById: verifierUserId },
     });
+    if (updatedPayment.count !== 1) throw new Error("PAYMENT_STATE_CHANGED");
 
     await tx.auditLog.create({
       data: {
