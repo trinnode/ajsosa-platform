@@ -67,20 +67,20 @@ export async function createNotifications(
     include: { user: { select: { email: true, emailVerified: true, emailNotificationsEnabled: true } } },
   });
   const email = notificationEmail(title, body, href);
-  await tx.emailDelivery.createMany({
-    data: notifications
-      .filter(notification => notification.user.emailVerified && notification.user.emailNotificationsEnabled)
-      .map(notification => ({
-        notificationId: notification.id,
-        userId: notification.userId,
-        toEmail: notification.user.email,
-        subject,
-        html: email.html,
-        text: email.text,
-        createdAt,
-        updatedAt: createdAt,
-      })),
-    skipDuplicates: true,
-  });
+  const deliveries = notifications
+    .filter(notification => notification.user.emailVerified && notification.user.emailNotificationsEnabled)
+    .map(notification => ({
+      notificationId: notification.id,
+      userId: notification.userId,
+      toEmail: notification.user.email,
+      subject,
+      html: email.html,
+      text: email.text,
+      createdAt,
+      updatedAt: createdAt,
+    }));
+  if (deliveries.length > 0) {
+    await tx.emailDelivery.createMany({ data: deliveries, skipDuplicates: true });
+  }
   return result.count;
 }
