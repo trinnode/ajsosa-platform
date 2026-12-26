@@ -9,6 +9,20 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ajsosa
+          POSTGRES_USER: ajsosa
+          POSTGRES_PASSWORD: local_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ajsosa -d ajsosa"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://ajsosa:local_test_password@localhost:5432/ajsosa
       BETTER_AUTH_SECRET: local-ci-secret-that-is-long-enough-for-testing-only
@@ -29,6 +43,8 @@ jobs:
         run: npx prisma validate
       - name: Generate database client
         run: npx prisma generate
+      - name: Apply migrations to a clean PostgreSQL database
+        run: npx prisma migrate deploy
       - name: Type check
         run: npm run typecheck
       - name: Unit tests
