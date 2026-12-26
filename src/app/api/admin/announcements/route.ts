@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/server/governance/permissions";
 import { createNotifications } from "@/server/notifications/create";
+import { verifyAndPromoteContentMedia, type ContentAsset } from "@/server/media/verify";
 
 const schema = z.object({
   title: z.string().trim().min(4).max(160),
@@ -20,6 +21,7 @@ const schema = z.object({
 }).superRefine((value, ctx) => {
   if (value.audience === "SET" && !value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "Choose a graduating set for a set announcement." });
   if (value.audience !== "SET" && value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "A graduating set is only valid for set announcements." });
+  if (value.expiresAt && new Date(value.expiresAt).getTime() <= Date.now()) ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "The expiry date must be in the future." });
 });
 
 async function canManageAudience(userId: string, audience: "PUBLIC" | "MEMBERS" | "SET", graduatingSetId?: string | null) {
@@ -72,15 +74,6 @@ async function getAnnouncementAccess(userId: string) {
   return { canManageGeneral, setIds };
 }
 
-async function verifyMedia(userId: string, media: { objectKey: string; contentType: string; fileSize: number }[]) {
-  const { inspectPrivateObject } = await import("@/lib/storage");
-  for (const asset of media) {
-    if (!asset.objectKey.startsWith("private/content/" + userId + "/")) throw new Error("INVALID_MEDIA_OWNER");
-    const actual = await inspectPrivateObject(asset.objectKey);
-    if (actual.contentType !== asset.contentType || actual.contentLength !== asset.fileSize || !actual.signatureValid) throw new Error("MEDIA_MISMATCH");
-  }
-}
-
 function denied() {
   return NextResponse.json({ error: "Your active officer appointment does not permit publishing to this audience." }, { status: 403 });
 }
@@ -118,7 +111,7 @@ export async function POST(request: Request) {
   const data = parsed.data;
   try {
     if (!(await canManageAudience(session.user.id, data.audience, data.graduatingSetId))) return denied();
-    await verifyMedia(session.user.id, data.media);
+    const verifiedMedia = await verifyAndPromoteContentMedia(session.user.id, data.media);
     if (data.audience === "SET") {
       const set = await prisma.graduatingSet.findFirst({ where: { id: data.graduatingSetId, isActive: true }, select: { id: true } });
       if (!set) return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
@@ -134,7 +127,7 @@ export async function POST(request: Request) {
           title: data.title, slug: data.slug, summary: data.summary, content: data.content,
           audience: data.audience, graduatingSetId: data.audience === "SET" ? data.graduatingSetId : null,
           status: data.status, publishedAt: data.status === "PUBLISHED" ? new Date() : null,
-          expiresAt: data.expiresAt ? new Date(data.expiresAt) : null, media: data.media as Prisma.InputJsonValue, createdById: session.user.id,
+          expiresAt: data.expiresAt ? new Date(data.expiresAt) : null, media: verifiedMedia as Prisma.InputJsonValue, createdById: session.user.id,
         },
         select: { id: true, title: true, slug: true, summary: true, status: true, audience: true, graduatingSetId: true, publishedAt: true },
       });
@@ -159,7 +152,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, announcement }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });
-    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification." }, { status: 400 });
+    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification and was quarantined." }, { status: 400 });
+    if (error instanceof Error && error.message === "MEDIA_INFECTED") return NextResponse.json({ error: "A file was detected as malicious and moved to private quarantine." }, { status: 422 });
+    if (error instanceof Error && ["MALWARE_SCANNER_UNAVAILABLE", "MALWARE_SCANNER_TIMEOUT", "MALWARE_SCANNER_ERROR"].includes(error.message)) return NextResponse.json({ error: "Malware scanning is unavailable. Files cannot be published until the scanner is healthy." }, { status: 503 });
     if (error instanceof Error && error.message === "FORBIDDEN") return denied();
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "An announcement already uses that URL slug." }, { status: 409 });
@@ -170,16 +165,18 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  const parsed = schema.extend({ id: z.string().min(1) }).safeParse(await request.json().catch(() => null));
+  const parsed = schema.extend({ id: z.string().min(1), expectedUpdatedAt: z.string().datetime() }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Check the announcement details." }, { status: 400 });
   const data = parsed.data;
   try {
-    await verifyMedia(session.user.id, data.media);
     const current = await prisma.announcement.findUnique({
       where: { id: data.id },
-      select: { id: true, status: true, audience: true, graduatingSetId: true, publishedAt: true, updatedAt: true },
+      select: { id: true, status: true, audience: true, graduatingSetId: true, publishedAt: true, updatedAt: true, media: true },
     });
     if (!current) return NextResponse.json({ error: "Announcement not found." }, { status: 404 });
+    if (current.updatedAt.getTime() !== new Date(data.expectedUpdatedAt).getTime()) return NextResponse.json({ error: "This announcement changed after you opened it. Reload and review the latest version before saving." }, { status: 409 });
+    const previouslyAttached = Array.isArray(current.media) ? current.media as unknown as ContentAsset[] : [];
+    const verifiedMedia = await verifyAndPromoteContentMedia(session.user.id, data.media, previouslyAttached);
     if (!(await canManageAudience(session.user.id, current.audience, current.graduatingSetId))) return denied();
     if (!(await canManageAudience(session.user.id, data.audience, data.graduatingSetId))) return denied();
     const updated = await prisma.$transaction(async (tx) => {
@@ -190,13 +187,13 @@ export async function PATCH(request: Request) {
         if (!set || (!set.isActive && data.status === "PUBLISHED")) throw new Error("SET_UNAVAILABLE");
       }
       const changed = await tx.announcement.updateMany({
-        where: { id: data.id, status: current.status, updatedAt: current.updatedAt },
+        where: { id: data.id, status: current.status, updatedAt: new Date(data.expectedUpdatedAt) },
         data: {
           title: data.title, slug: data.slug, summary: data.summary, content: data.content,
           audience: data.audience, graduatingSetId: data.audience === "SET" ? data.graduatingSetId : null,
           status: data.status, publishedAt: data.status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt,
           expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
-          media: data.media as Prisma.InputJsonValue,
+          media: verifiedMedia as Prisma.InputJsonValue,
         },
       });
       if (changed.count !== 1) throw new Error("ANNOUNCEMENT_CONFLICT");
@@ -210,7 +207,8 @@ export async function PATCH(request: Request) {
         entityType: "Announcement", entityId: announcement.id,
         metadata: { previousStatus: current.status, status: announcement.status, audience: announcement.audience, graduatingSetId: announcement.graduatingSetId },
       } });
-      if (data.status === "PUBLISHED" && current.status !== "PUBLISHED") {
+      const audienceChanged = current.audience !== announcement.audience || current.graduatingSetId !== announcement.graduatingSetId;
+      if (data.status === "PUBLISHED" && (current.status !== "PUBLISHED" || audienceChanged)) {
         const recipients = await tx.memberProfile.findMany({
           where: { status: "ACTIVE", ...(announcement.audience === "SET" ? { graduatingSetId: announcement.graduatingSetId ?? "" } : {}) },
           select: { userId: true },
@@ -218,7 +216,8 @@ export async function PATCH(request: Request) {
         await createNotifications(tx, recipients.map(member => member.userId), {
           type: "ANNOUNCEMENT", title: announcement.title,
           body: announcement.summary || "A new association announcement has been published.",
-          href: "/portal", dedupeKey: "announcement:" + announcement.id,
+          href: "/portal",
+          dedupeKey: "announcement:" + announcement.id + ":" + announcement.audience + ":" + (announcement.graduatingSetId || "all") + ":" + Date.now(),
         });
       }
       return announcement;
@@ -226,7 +225,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ success: true, announcement: updated });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });
-    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification." }, { status: 400 });
+    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification and was quarantined." }, { status: 400 });
+    if (error instanceof Error && error.message === "MEDIA_INFECTED") return NextResponse.json({ error: "A file was detected as malicious and moved to private quarantine." }, { status: 422 });
+    if (error instanceof Error && ["MALWARE_SCANNER_UNAVAILABLE", "MALWARE_SCANNER_TIMEOUT", "MALWARE_SCANNER_ERROR"].includes(error.message)) return NextResponse.json({ error: "Malware scanning is unavailable. Files cannot be published until the scanner is healthy." }, { status: 503 });
     if (error instanceof Error && error.message === "FORBIDDEN") return denied();
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     if (error instanceof Error && error.message === "ANNOUNCEMENT_CONFLICT") return NextResponse.json({ error: "This announcement was changed by another officer. Reload the list and review the latest version." }, { status: 409 });
