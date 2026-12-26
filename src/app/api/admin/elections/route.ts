@@ -33,7 +33,7 @@ export async function GET() {
   try {
     await requirePermission({ userId: session.user.id, permission: "elections.manage" });
     await closeExpiredElections();
-    const elections = await prisma.election.findMany({
+    const [elections, sets] = await Promise.all([prisma.election.findMany({
       take: 50,
       orderBy: { createdAt: "desc" },
       include: {
@@ -44,8 +44,8 @@ export async function GET() {
         },
         _count: { select: { participations: true } },
       },
-    });
-    return NextResponse.json({ elections: elections.map(election => ({
+    }), prisma.graduatingSet.findMany({ where: { isActive: true }, orderBy: { graduationYear: "desc" }, select: { id: true, graduationYear: true } })]);
+    return NextResponse.json({ sets, elections: elections.map(election => ({
       id: election.id, title: election.title, description: election.description,
       scopeType: election.scopeType, graduatingYear: election.graduatingSet?.graduationYear ?? null,
       status: election.status, nominationStartsAt: election.nominationStartsAt, nominationEndsAt: election.nominationEndsAt,
