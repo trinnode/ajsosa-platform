@@ -114,6 +114,10 @@ Example CORS policy to adapt to the actual production domain:
 
 The application currently limits receipt submissions to JPEG, PNG and PDF files up to five megabytes. Verify the configured bucket CORS and upload signature with a real staging file before enabling member submissions.
 
+## Election operations and assurance
+
+Expired elections are closed by the private maintenance worker and by the authorised election management view. Closure and its audit event commit together; public results reads do not mutate election state. Review [ELECTION-SECURITY-REVIEW.md](./ELECTION-SECURITY-REVIEW.md) before any official election. The document records the current ballot privacy trust model, physical ballot custody limitations, independent review requirements and mandatory pre-election test matrix. The current ballot records are not end-to-end encrypted or independently verifiable; do not describe the platform as a cryptographically verifiable voting system.
+
 ## S3 release contract
 
 The manual `s3-release-contract.yml` workflow or `npm run storage:contract` verifies bucket versioning, all four public-access-block controls, exact-origin CORS for PUT/GET and Content-Type, and isolated put/head/get/copy/tag/delete operations. It requires explicit operator confirmation and uses only a unique key under `release-validation/`; it does not enumerate or modify member objects. Run it against a staging bucket first. A successful contract test does not replace a separate provider backup and restore rehearsal.
