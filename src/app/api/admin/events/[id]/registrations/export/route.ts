@@ -84,7 +84,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         },
       });
       return { event, registrations };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 10_000, timeout: 30_000 });
 
     const csv = buildEventRegistrationCsv(exported.registrations.map(item => ({
       name: item.member.user.name,
