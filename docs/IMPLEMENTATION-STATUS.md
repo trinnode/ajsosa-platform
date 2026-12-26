@@ -36,7 +36,7 @@ This document separates implemented workflows from release requirements and prod
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
 - Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
 - Configurable member registration fields with type, required, options and ordering controls; applicant answers are validated server side and visible only in the member and authorised administration views.
-- In app notifications for published announcements, scheduled meetings, attendance opening, membership approval, verified payments and election nomination/voting windows. Notification reads are private to the owning account and deduplicated.
+- In app notifications for published announcements, scheduled meetings and meeting opening, membership approval, verified payments and election nomination/voting windows. Notification reads are private to the owning account and deduplicated.
 - CI checks for zero npm dependency advisories, Prisma validation and clean PostgreSQL migrations, type checking, unit tests, lint, production build, public route and unauthenticated access control smoke tests, live database/Redis/signing readiness checks, Docker Compose validation, and web plus migration image builds.
 - Architecture, security, design, operations and implementation documentation.
 
