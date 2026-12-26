@@ -50,9 +50,6 @@ export default function AnnouncementManagement() {
     setLoading(true);
     setError("");
     try {
-      const uploadedMedia = await uploadMedia();
-      const media = [...existingMedia, ...uploadedMedia];
-      if (media.length > 8) throw new Error("An announcement can contain up to 8 attachments.");
       const response = await fetch("/api/admin/announcements", { cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Announcements could not be loaded.");
