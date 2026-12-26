@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -55,6 +56,13 @@ export async function POST(request: Request, context: { params: Promise<{ electi
     }
 
     const updated = await prisma.$transaction(async tx => {
+      if (actorMember) {
+        const conflict = await tx.electionCandidate.findFirst({
+          where: { memberId: actorMember.id, status: { in: ["PENDING", "APPROVED"] }, office: { electionId } },
+          select: { id: true },
+        });
+        if (conflict) throw new Error("CANDIDATE_CONFLICT");
+      }
       const changed = await tx.election.updateMany({
         where: { id: election.id, status: election.status },
         data: { status: nextStatus },
@@ -87,11 +95,12 @@ export async function POST(request: Request, context: { params: Promise<{ electi
         });
       }
       return { id: election.id, status: nextStatus };
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ success: true, election: updated });
   } catch (error) {
     const code = error instanceof Error ? error.message : "ELECTION_STATUS_FAILED";
     if (code === "FORBIDDEN") return NextResponse.json({ error: "You do not have permission to manage elections." }, { status: 403 });
+    if (code === "CANDIDATE_CONFLICT") return NextResponse.json({ error: "Candidates cannot administer the election in which they are standing." }, { status: 403 });
     if (code === "ELECTION_STATE_CHANGED") return NextResponse.json({ error: "The election status changed in another session. Refresh and try again." }, { status: 409 });
     return NextResponse.json({ error: "Election status could not be updated." }, { status: 500 });
   }
