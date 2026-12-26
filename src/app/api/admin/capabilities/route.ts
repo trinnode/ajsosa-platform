@@ -43,7 +43,8 @@ export async function GET() {
           if (module.key === "announcements") return hasPermissionInAnyScope(session.user.id, permission);
           return hasPermission({ userId: session.user.id, permission, scopeType: "ASSOCIATION" });
         }));
-        return [module.key, checks.some(Boolean)] as const;
+        const allowed = module.key === "reports" ? checks.every(Boolean) : checks.some(Boolean);
+        return [module.key, allowed] as const;
       })),
     ]);
 
