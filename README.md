@@ -31,10 +31,10 @@ The administration dashboard, member portal, member register, meeting management
 
 ## Local development
 
-Requirements: Node.js 22 or later, npm and PostgreSQL.
+Requirements: Node.js 26 LTS (26.15.1 or later in the 26.x line), npm and PostgreSQL.
 
 ```sh
-npm install
+npm ci
 cp .env.example .env.local
 npm run db:generate
 npm run db:push
@@ -52,7 +52,7 @@ Copy the environment template to the Compose environment file:
 ```sh
 cp .env.example .env
 docker compose up -d postgres redis clamav
-npm install
+npm ci
 npm run db:generate
 npm run db:push
 docker compose up --build
@@ -65,10 +65,11 @@ The PostgreSQL and ClamAV ports are bound to loopback for local development; nev
 ```sh
 npm run typecheck
 npm run lint
+npm test
 npm run build
 ```
 
-A GitHub Actions pull request workflow validates the Prisma schema, generates the Prisma client, type checks, lints and builds the application.
+GitHub Actions validates the Prisma schema and migrations, generates the Prisma client, runs type checks, unit and browser smoke tests, lints the application, builds the application and container images, and verifies the operational scripts. The dependency refresh workflow upgrades direct dependencies to the latest stable registry releases and only commits its lockfile update after audit, Prisma, type, test, lint and production-build checks pass.
 
 ## Documentation
 
