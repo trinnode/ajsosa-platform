@@ -172,14 +172,14 @@ export default function AnnouncementManagement() {
         <label>Announcement content<textarea required minLength={20} maxLength={20000} rows={8} value={content} onChange={event => setContent(event.target.value)} placeholder="Write the full official notice. Plain text is supported." /></label>
         <label>Optional expiry date<input type="datetime-local" value={expiresAt} min={new Date(Date.now() + 60000).toISOString().slice(0,16)} onChange={event => setExpiresAt(event.target.value)}/></label>
         <label>Publication state<select value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="DRAFT">Save as draft</option><option value="PUBLISHED">Publish now</option><option value="ARCHIVED">Archive</option></select></label>
-        <div className="announcement-form-actions"><button className="button button-dark" disabled={busy}><Send size={15}/>{busy ? "Saving…" : status === "PUBLISHED" ? "Publish announcement" : "Save announcement"}</button>{editingId && <button type="button" className="member-return-button" onClick={reset}>Cancel edit</button>}</div>
+        <div className="announcement-form-actions"><button className="button button-dark" disabled={busy || loading || (audience === "SET" && !graduatingSetId)}><Send size={15}/>{busy ? "Saving…" : status === "PUBLISHED" ? "Publish announcement" : "Save announcement"}</button>{editingId && <button type="button" className="member-return-button" onClick={reset}>Cancel edit</button>}</div>
       </form>
     </section>
     {error && <p className="auth-error" role="alert">{error}</p>}
     <section className="announcement-admin-list">
       {loading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading announcements…</p> : items.length === 0 ? <p className="workspace-empty">No announcements have been created.</p> : items.map(item => <article className="announcement-admin-row" key={item.id}>
         <div><span className={"announcement-status "+item.status.toLowerCase()}>{item.status}</span><h3>{item.title}</h3><p>{item.summary || item.content.slice(0, 180)}</p><small>{item.audience === "SET" ? "Graduating set" : item.audience === "PUBLIC" ? "Public" : "Members"} · Updated {new Date(item.updatedAt).toLocaleDateString("en-GB")}</small></div>
-        <div><button onClick={() => edit(item)}><Edit3 size={14}/> Edit</button>{item.status !== "ARCHIVED" && <button disabled={busy} onClick={() => void archive(item)}><Archive size={14}/> Archive</button>}</div>
+        <div><button disabled={busy || loading} onClick={() => edit(item)}><Edit3 size={14}/> Edit</button>{item.status !== "ARCHIVED" && <button disabled={busy} onClick={() => void archive(item)}><Archive size={14}/> Archive</button>}</div>
       </article>)}
     </section>
   </section>;
