@@ -59,7 +59,7 @@ export async function createPrivateDownloadUrl(objectKey: string, expiresIn = 60
 
 const MAX_SCANNED_FILE_BYTES = 10 * 1024 * 1024;
 
-function scanWithClamAv(bytes: Uint8Array): Promise<"CLEAN" | "INFECTED"> {
+export function scanBufferWithClamAv(bytes: Uint8Array): Promise<"CLEAN" | "INFECTED"> {
   const host = process.env.CLAMD_HOST;
   const port = Number(process.env.CLAMD_PORT || 3310);
   const timeoutMs = Number(process.env.CLAMD_TIMEOUT_MS || 30_000);
@@ -136,7 +136,7 @@ export async function scanPrivateObject(objectKey: string): Promise<"CLEAN" | "I
   if (!result.Body) throw new Error("MEDIA_MISSING");
   if ((result.ContentLength ?? 0) > MAX_SCANNED_FILE_BYTES) throw new Error("MEDIA_TOO_LARGE");
   const bytes = await result.Body.transformToByteArray();
-  return scanWithClamAv(bytes);
+  return scanBufferWithClamAv(bytes);
 }
 
 export async function promotePrivateObject(objectKey: string, userId: string) {
