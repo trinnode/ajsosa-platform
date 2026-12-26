@@ -69,7 +69,7 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (section: st
     { label: "Manage announcements", target: "Announcements", icon: Bell, allowed: can["announcements.manage"] },
     { label: "Manage elections", target: "Elections", icon: Vote, allowed: can["elections.manage"] },
     { label: "Manage credentials", target: "Credentials", icon: Fingerprint, allowed: can["credentials.manage"] },
-    { label: "Review reports", target: "Reports and exports", icon: ArrowDownToLine, allowed: can["reports.read"] || can["reports.export"] },
+    { label: "Review reports", target: "Reports and exports", icon: ArrowDownToLine, allowed: can["reports.read"] && can["reports.export"] },
   ].filter(action => action.allowed);
 
   const role = data?.officer.positions.join(" · ") || "Authorised officer";
@@ -80,7 +80,7 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (section: st
         <h2>Your responsibilities, <em>at a glance.</em></h2>
         <p>Live association information limited to the permissions on your active appointment.</p>
       </div>
-      {(can["reports.read"] || can["reports.export"]) && <button className="admin-export" onClick={() => onNavigate("Reports and exports")}><ArrowDownToLine size={15}/> Reports and exports</button>}
+      {(can["reports.read"] && can["reports.export"]) && <button className="admin-export" onClick={() => onNavigate("Reports and exports")}><ArrowDownToLine size={15}/> Reports and exports</button>}
     </div>
     {error && <p className="auth-error" role="alert">{error}</p>}
     {loading && <p className="workspace-empty" aria-live="polite">Loading your authorised dashboard metrics…</p>}
