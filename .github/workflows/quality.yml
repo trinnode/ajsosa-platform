@@ -37,8 +37,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci
-      - name: Enforce dependency security audit
-        run: npm audit --audit-level=high
+      - name: Enforce zero dependency advisories
+        run: npm audit
       - name: Validate database schema
         run: npx prisma validate
       - name: Generate database client
