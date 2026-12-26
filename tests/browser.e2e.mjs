@@ -37,6 +37,7 @@ test("public journeys render and remain usable on mobile", async () => {
     assert.ok(portal?.status() === 200 || portal?.status() === 307 || portal?.status() === 308);
     assert.match(new URL(page.url()).pathname, /login/, "unauthenticated member portal access must redirect to login");
 
+    await page.goto(base, { waitUntil: "domcontentloaded" });
     await page.setViewportSize({ width: 1440, height: 900 });
     const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(desktopOverflow, false, "desktop layout must not overflow horizontally");
