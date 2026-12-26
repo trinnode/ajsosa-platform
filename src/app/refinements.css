@@ -55,3 +55,19 @@
 
 .monthly-paid-count{font:7px "DM Mono",monospace;color:#4f805c;letter-spacing:.1em}.monthly-period-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:17px}.monthly-period{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:12px;background:#f4f0f4;border:1px solid #e8e0e9;min-width:0}.monthly-period strong{font:13px "Instrument Serif",serif;color:#4b3a53}.monthly-period small{font:6px "DM Mono",monospace;color:#918597}.monthly-period.is-paid{background:#edf3ed;border-color:#dce9dd;color:#54815d}.monthly-period.is-pending{background:#f5f0e5;border-color:#e9dfc7;color:#a27c3e}.monthly-period.is-due{color:#927f98}
 @media(max-width:560px){.monthly-period-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Officer event operations */
+.event-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.event-row-actions button{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;border:1px solid #e4dce5;background:#fbf8f3;color:#5c4b65;font:8px "Onest",sans-serif;cursor:pointer}
+.event-row-actions button:hover{background:#18243b;color:#fff;border-color:#18243b}
+.event-row-actions button:disabled{opacity:.45;cursor:not-allowed}
+.event-attendee-panel{margin-top:22px}
+.event-attendee-counts{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 18px}
+.event-attendee-counts span{padding:8px 11px;background:#f6f1f5;border:1px solid #e8e0e9;font:7px "DM Mono",monospace;color:#65556c}
+.event-attendee-list article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #eee8ed}
+.event-attendee-list strong,.event-attendee-list small{display:block}
+.event-attendee-list strong{font-size:10px;color:#392d42}
+.event-attendee-list small,.event-attendee-list time{font-size:8px;color:#8b808f}
+.event-selected-files button{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:7px;border:0;background:transparent;color:#8a6572;cursor:pointer}
+@media(max-width:650px){.event-row-actions{justify-content:flex-start;margin-top:10px}.event-attendee-list article{grid-template-columns:minmax(0,1fr) auto}.event-attendee-list time{grid-column:1/-1}}
