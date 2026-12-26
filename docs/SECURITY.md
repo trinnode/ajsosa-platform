@@ -68,3 +68,10 @@ Create and verify the intended officer account first. Set `INITIAL_ADMIN_EMAIL` 
 ## Financial execution boundary
 
 The current build records and approves withdrawal requests but does not execute payouts. A future payout adapter must be explicitly enabled, use an idempotent provider reference, verify transfer webhooks and post a balanced ledger transaction only after provider confirmation. No withdrawal should be sent merely because a user interface displays 100 percent approval.
+
+
+## Announcement and event media
+
+Announcement and event attachments are stored in the private S3-compatible bucket. Upload URLs are short lived, limited by content type and size, and scoped to the authenticated uploader. Before an asset is attached to a published record, the server checks object ownership, stored content type, stored length and the leading file signature for JPEG, PNG, WebP or PDF. Public/member pages receive expiring signed download URLs only after the page's audience checks pass.
+
+File signature checks are not malware scanning. Before accepting unrestricted public uploads at production scale, add an asynchronous malware scanning/quarantine service, object lifecycle cleanup for abandoned uploads, and an operational review process for reported files. Configure bucket CORS for the exact application origins; do not make the bucket public.

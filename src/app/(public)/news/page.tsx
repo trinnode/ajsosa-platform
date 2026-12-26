@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { createPrivateDownloadUrl } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -14,15 +15,24 @@ export default async function NewsPage() {
     },
     orderBy: { publishedAt: "desc" },
     take: 30,
-    select: { title: true, slug: true, summary: true, content: true, publishedAt: true },
+    select: { title: true, slug: true, summary: true, content: true, publishedAt: true, media: true },
   });
+
+  const cards = await Promise.all(announcements.map(async item => {
+    const media = Array.isArray(item.media) ? item.media : [];
+    const cover = media.find(value => value && typeof value === "object" && "objectKey" in value && typeof value.objectKey === "string" && "contentType" in value && typeof value.contentType === "string" && value.contentType.startsWith("image/"));
+    let coverUrl: string | null = null;
+    if (cover && typeof cover === "object" && "objectKey" in cover && typeof cover.objectKey === "string") { try { coverUrl = await createPrivateDownloadUrl(cover.objectKey, 900); } catch { coverUrl = null; } }
+    return { ...item, coverUrl };
+  }));
 
   return <main className="simple-page news-page">
     <span className="eyebrow">THE AJSOSA JOURNAL</span>
     <h1>News, notices<br />and <em>shared moments.</em></h1>
     <p>Official association announcements and community updates, published by the AJSOSA administration.</p>
     <div className="news-list">
-      {announcements.length ? announcements.map(item => <article className="news-card" key={item.slug}>
+      {cards.length ? cards.map(item => <article className="news-card" key={item.slug}>
+        {item.coverUrl && <img className="content-cover-image" src={item.coverUrl} alt="" loading="lazy" />}
         <span>{item.publishedAt?.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}</span>
         <h2><Link href={"/news/" + item.slug}>{item.title}</Link></h2>
         <p>{item.summary || item.content.slice(0, 220) + (item.content.length > 220 ? "…" : "")}</p>

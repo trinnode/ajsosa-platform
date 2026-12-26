@@ -77,3 +77,26 @@ test("public election results do not expose non-existent elections", async () =>
   const response = await get("/api/elections/not-a-real-election/results");
   assert.equal(response.status, 404);
 });
+
+test("public events page and event feed are served", async () => {
+  const page = await get("/events");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /GATHER, CONNECT, TAKE PART/i);
+  const feed = await get("/api/events");
+  assert.equal(feed.status, 200);
+  const result = await feed.json();
+  assert.ok(Array.isArray(result.events));
+});
+
+test("event administration and content uploads reject unauthenticated requests", async () => {
+  const requests = [
+    ["/api/admin/events", "GET"],
+    ["/api/uploads/content/presign", "POST"],
+    ["/api/events/not-a-real-event/register", "POST"],
+  ];
+  for (const [path, method] of requests) {
+    const response = await fetch(new URL(path, base), { method, headers: { "Content-Type": "application/json" }, body: method === "POST" ? JSON.stringify({}) : undefined });
+    assert.equal(response.status, 401, path + " must require authentication");
+  }
+});

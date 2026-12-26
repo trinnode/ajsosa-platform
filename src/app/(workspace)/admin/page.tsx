@@ -12,6 +12,7 @@ import AnalyticsDashboard from "@/components/admin/analytics-dashboard";
 import SetManagement from "@/components/admin/set-management";
 import CredentialManagement from "@/components/admin/credential-management";
 import AnnouncementManagement from "@/components/admin/announcement-management";
+import EventManagement from "@/components/admin/event-management";
 import ElectionManagement from "@/components/admin/election-management";
 import RegistrationFormManagement from "@/components/admin/registration-form-management";
 
@@ -21,6 +22,7 @@ const OFFICER_LINKS = [
   ["Registration form", ClipboardList, "registration"],
   ["Graduating sets", Fingerprint, "sets"],
   ["Meetings and attendance", CalendarDays, "meetings"],
+  ["Events", CalendarDays, "events"],
   ["Credentials", Award, "credentials"],
   ["Finance and dues", Wallet, "finance"],
   ["Withdrawals", Banknote, "withdrawals"],
@@ -80,6 +82,7 @@ export default function Admin() {
           active === "Graduating sets" ? <SetManagement/> :
           active === "Credentials" ? <CredentialManagement/> :
           active === "Announcements" ? <AnnouncementManagement/> :
+          active === "Events" ? <EventManagement/> :
           active === "Elections" ? <ElectionManagement/> :
           active === "Meetings and attendance" ? <MeetingManagement/> :
           active === "Finance and dues" ? <FinanceManagement/> :

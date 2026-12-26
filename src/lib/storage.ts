@@ -37,16 +37,20 @@ export async function createPrivateUploadUrl(input: {
 }
 
 export async function inspectPrivateObject(objectKey: string) {
-  const result = await getStorageClient().send(
-    new HeadObjectCommand({ Bucket: bucketName(), Key: objectKey }),
-  );
-  return {
-    contentType: result.ContentType,
-    contentLength: result.ContentLength ?? 0,
-  };
+  const client = getStorageClient();
+  const result = await client.send(new HeadObjectCommand({ Bucket: bucketName(), Key: objectKey }));
+  const sample = await client.send(new GetObjectCommand({ Bucket: bucketName(), Key: objectKey, Range: "bytes=0-15" }));
+  const bytes = sample.Body ? await sample.Body.transformToByteArray() : new Uint8Array();
+  const type = result.ContentType;
+  const signatureValid = type === "image/jpeg" ? bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+    : type === "image/png" ? bytes.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10"
+    : type === "image/webp" ? String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP"
+    : type === "application/pdf" ? String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-"
+    : false;
+  return { contentType: type, contentLength: result.ContentLength ?? 0, signatureValid };
 }
 
-export async function createPrivateDownloadUrl(objectKey: string) {
+export async function createPrivateDownloadUrl(objectKey: string, expiresIn = 60) {
   const command = new GetObjectCommand({ Bucket: bucketName(), Key: objectKey });
-  return getSignedUrl(getStorageClient(), command, { expiresIn: 60 });
+  return getSignedUrl(getStorageClient(), command, { expiresIn });
 }
