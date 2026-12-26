@@ -53,7 +53,6 @@ export async function createNotifications(
       href,
       dedupeKey: dedupeKeys[index],
       createdAt,
-      updatedAt: createdAt,
     })),
     skipDuplicates: true,
   });
