@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createPrivateDownloadUrl } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,14 @@ export async function GET() {
     },
     orderBy: { publishedAt: "desc" },
     take: 50,
-    select: { id: true, title: true, slug: true, summary: true, content: true, audience: true, publishedAt: true },
+    select: { id: true, title: true, slug: true, summary: true, content: true, audience: true, publishedAt: true, media: true },
   });
-  return NextResponse.json({ announcements });
+  const withMedia = await Promise.all(announcements.map(async item => ({
+    ...item,
+    media: Array.isArray(item.media) ? await Promise.all(item.media.map(async asset => {
+      if (!asset || typeof asset !== "object" || !("objectKey" in asset) || typeof asset.objectKey !== "string" || !("name" in asset) || typeof asset.name !== "string" || !("contentType" in asset) || typeof asset.contentType !== "string") return null;
+      try { return { name: asset.name, contentType: asset.contentType, url: await createPrivateDownloadUrl(asset.objectKey) }; } catch { return null; }
+    })) : [],
+  })));
+  return NextResponse.json({ announcements: withMedia });
 }
