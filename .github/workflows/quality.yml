@@ -41,7 +41,9 @@ jobs:
       REDIS_URL: redis://localhost:6379
       BETTER_AUTH_SECRET: local-ci-secret-that-is-long-enough-for-testing-only
       BETTER_AUTH_URL: http://localhost:3000
-      ATTENDANCE_CODE_PEPPER: local-ci-attendance-pepper\n      CLAMD_HOST: 127.0.0.1\n      CLAMD_PORT: 3310
+      ATTENDANCE_CODE_PEPPER: local-ci-attendance-pepper
+      CLAMD_HOST: 127.0.0.1
+      CLAMD_PORT: 3310
     steps:
       - name: Check out source
         uses: actions/checkout@v4
