@@ -129,14 +129,14 @@ export async function POST(request: Request) {
           status: data.status, publishedAt: data.status === "PUBLISHED" ? new Date() : null,
           expiresAt: data.expiresAt ? new Date(data.expiresAt) : null, media: verifiedMedia as Prisma.InputJsonValue, createdById: session.user.id,
         },
-        select: { id: true, title: true, slug: true, summary: true, status: true, audience: true, graduatingSetId: true, publishedAt: true },
+        select: { id: true, title: true, slug: true, summary: true, status: true, audience: true, graduatingSetId: true, publishedAt: true, updatedAt: true },
       });
       await tx.auditLog.create({ data: {
         actorId: session.user.id, action: data.status === "PUBLISHED" ? "ANNOUNCEMENT_PUBLISHED" : "ANNOUNCEMENT_CREATED",
         entityType: "Announcement", entityId: created.id,
         metadata: { title: created.title, audience: created.audience, graduatingSetId: created.graduatingSetId, slug: created.slug },
       } });
-      if (data.status === "PUBLISHED") {
+      if (data.status === "PUBLISHED" && data.audience !== "PUBLIC") {
         const recipients = await tx.memberProfile.findMany({
           where: { status: "ACTIVE", ...(data.audience === "SET" ? { graduatingSetId: data.graduatingSetId ?? "" } : {}) },
           select: { userId: true },
@@ -156,6 +156,7 @@ export async function POST(request: Request) {
     if (error instanceof Error && error.message === "MEDIA_INFECTED") return NextResponse.json({ error: "A file was detected as malicious and moved to private quarantine." }, { status: 422 });
     if (error instanceof Error && ["MALWARE_SCANNER_UNAVAILABLE", "MALWARE_SCANNER_TIMEOUT", "MALWARE_SCANNER_ERROR"].includes(error.message)) return NextResponse.json({ error: "Malware scanning is unavailable. Files cannot be published until the scanner is healthy." }, { status: 503 });
     if (error instanceof Error && error.message === "FORBIDDEN") return denied();
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return NextResponse.json({ error: "Another update happened at the same time. Reload and try again." }, { status: 409 });
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "An announcement already uses that URL slug." }, { status: 409 });
     return NextResponse.json({ error: "Announcement could not be created." }, { status: 500 });
@@ -208,7 +209,7 @@ export async function PATCH(request: Request) {
         metadata: { previousStatus: current.status, status: announcement.status, audience: announcement.audience, graduatingSetId: announcement.graduatingSetId },
       } });
       const audienceChanged = current.audience !== announcement.audience || current.graduatingSetId !== announcement.graduatingSetId;
-      if (data.status === "PUBLISHED" && (current.status !== "PUBLISHED" || audienceChanged)) {
+      if (data.status === "PUBLISHED" && announcement.audience !== "PUBLIC" && (current.status !== "PUBLISHED" || audienceChanged)) {
         const recipients = await tx.memberProfile.findMany({
           where: { status: "ACTIVE", ...(announcement.audience === "SET" ? { graduatingSetId: announcement.graduatingSetId ?? "" } : {}) },
           select: { userId: true },
@@ -217,11 +218,11 @@ export async function PATCH(request: Request) {
           type: "ANNOUNCEMENT", title: announcement.title,
           body: announcement.summary || "A new association announcement has been published.",
           href: "/portal",
-          dedupeKey: "announcement:" + announcement.id + ":" + announcement.audience + ":" + (announcement.graduatingSetId || "all") + ":" + Date.now(),
+          dedupeKey: "announcement:" + announcement.id + ":" + announcement.audience + ":" + (announcement.graduatingSetId || "all") + ":" + announcement.updatedAt.getTime(),
         });
       }
       return announcement;
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ success: true, announcement: updated });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });
