@@ -65,7 +65,7 @@ Before applying a new migration, take a database backup. Apply migrations with `
 5. Test meeting code generation, expiry, rotation, duplicate check in and attendance credential verification.
 6. Test online and supervised physical elections with synthetic members, including eligibility, one ballot per member, audit trail, turnout breakdown, results release after closure and independent privacy review.
 7. Test role assignment, scoped permissions, withdrawal approvals, report exports and audit records with synthetic accounts.
-8. Verify Redis rate limits, SMTP delivery, S3 upload/download and the public HTTPS origin.
+8. Verify Redis rate limits, SMTP connectivity and controlled test delivery, transactional outbox retries/dead-letter handling, S3 upload/download/copy/tagging, exact-origin CORS, bucket versioning and public-access blocking, and the public HTTPS origin.
 9. Confirm rollback and restore procedures.
 10. Obtain authorised AJSOSA leadership approval before production activation.
 
@@ -79,6 +79,12 @@ Before applying a new migration, take a database backup. Apply migrations with `
 ## Incident response
 
 Preserve relevant logs and audit events. Revoke affected credentials and attendance sessions, disable compromised payment routes when required, rotate compromised keys and communicate member impact through an approved channel.
+
+## Transactional email delivery
+
+Application notifications are persisted to the email outbox in the same database transaction as the in-app notification, for verified email addresses only. The worker claims deliveries atomically, retries transient failures with exponential backoff, and moves exhausted deliveries to the `DEAD` state for operator review. Run one bounded batch with `npm run email:deliver`. Schedule it every five minutes using the included workflow or a private Railway cron service after the database and SMTP secrets are configured. Monitor failed and dead-letter counts; do not log message bodies or recipient addresses. SMTP connection verification does not prove inbox delivery: send a controlled test to an address owned by the release operator and inspect provider delivery/bounce events before launch.
+
+The `email-outbox.yml` workflow skips execution when its required secrets are absent. Configure `DATABASE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` as GitHub Actions secrets only if using GitHub Actions as the scheduler. Prefer a private application scheduler for long-term production delivery.
 
 ## Private receipt storage
 
@@ -101,6 +107,10 @@ Example CORS policy to adapt to the actual production domain:
 ```
 
 The application currently limits receipt submissions to JPEG, PNG and PDF files up to five megabytes. Verify the configured bucket CORS and upload signature with a real staging file before enabling member submissions.
+
+## S3 release contract
+
+The manual `s3-release-contract.yml` workflow or `npm run storage:contract` verifies bucket versioning, all four public-access-block controls, exact-origin CORS for PUT/GET and Content-Type, and isolated put/head/get/copy/tag/delete operations. It requires explicit operator confirmation and uses only a unique key under `release-validation/`; it does not enumerate or modify member objects. Run it against a staging bucket first. A successful contract test does not replace a separate provider backup and restore rehearsal.
 
 ## Redis
 
