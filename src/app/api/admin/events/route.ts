@@ -111,10 +111,11 @@ export async function POST(request: Request) {
         await createNotifications(tx, members.map(member => member.userId), { type: "MEETING", title: "New event: " + created.title, body: created.summary || "A new association event is available.", href: "/events/" + created.slug, dedupeKey: "event:" + created.id });
       }
       return created;
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({ success: true, event }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") return NextResponse.json({ error: "Your event publishing permission changed. Reload and try again." }, { status: 403 });
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return NextResponse.json({ error: "Another event action was completed at the same time. Reload and retry." }, { status: 409 });
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is not active." }, { status: 409 });
     if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });
     if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification and was quarantined." }, { status: 400 });
