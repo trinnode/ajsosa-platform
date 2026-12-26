@@ -14,7 +14,7 @@ export async function GET(){
   where:{id:member.graduatingSetId},
   include:{
    _count:{select:{members:{where:{status:"ACTIVE"}}}},
-   meetings:{where:{status:{in:["SCHEDULED","OPEN"]},startsAt:{gte:new Date()}},orderBy:{startsAt:"asc"},take:10,select:{id:true,title:true,startsAt:true,venue:true,status:true}},
+   meetings:{where:{OR:[{status:"SCHEDULED",startsAt:{gte:new Date()}},{status:"OPEN",OR:[{endsAt:null},{endsAt:{gte:new Date()}}]}]},orderBy:{startsAt:"asc"},take:10,select:{id:true,title:true,startsAt:true,venue:true,status:true}},
    members:{
     where:{status:"ACTIVE",directoryVisible:true},
     orderBy:{user:{name:"asc"}},
