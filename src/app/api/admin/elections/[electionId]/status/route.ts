@@ -18,7 +18,7 @@ export async function POST(request: Request, context: { params: Promise<{ electi
     const { electionId } = await context.params;
     const election = await prisma.election.findUnique({
       where: { id: electionId },
-      select: { id: true, status: true, startsAt: true, endsAt: true },
+      select: { id: true, status: true, startsAt: true, endsAt: true, nominationEndsAt: true },
     });
     if (!election) return NextResponse.json({ error: "Election not found." }, { status: 404 });
 
@@ -33,6 +33,7 @@ export async function POST(request: Request, context: { params: Promise<{ electi
     if (action === "OPEN_VOTING") {
       const now = new Date();
       if (now < election.startsAt || now >= election.endsAt) return NextResponse.json({ error: "Voting can only open within the configured voting period." }, { status: 409 });
+      if (election.nominationEndsAt && now < election.nominationEndsAt) return NextResponse.json({ error: "The nomination period must close before voting opens." }, { status: 409 });
       const offices = await prisma.electionOffice.findMany({
         where: { electionId },
         select: { id: true, title: true, _count: { select: { candidates: true } } },
