@@ -53,6 +53,7 @@ test("member and officer APIs reject unauthenticated requests", async () => {
     "/api/me/attendance",
     "/api/me/announcements",
     "/api/me/notifications",
+    "/api/me/email-preferences",
     "/api/me/credentials",
     "/api/me/directory",
     "/api/me/set",
