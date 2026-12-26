@@ -27,7 +27,7 @@ export async function POST(request:Request){
   await requirePermission({userId:session.user.id,permission:"governance.manage"});
   const [user,position]=await Promise.all([
    prisma.user.findUnique({where:{id:data.userId},select:{id:true,member:{select:{graduatingSetId:true,status:true,membershipNumber:true}}}}),
-   prisma.associationPosition.findUnique({where:{id:data.positionId},select:{id:true,scope:true,isActive:true,permissions:{select:{permission:{select:{key:true}}}}}}),
+   prisma.associationPosition.findUnique({where:{id:data.positionId},select:{id:true,code:true,scope:true,isActive:true,permissions:{select:{permission:{select:{key:true}}}}}}),
   ]);
   if(!user||!position||!position.isActive)return NextResponse.json({error:"The selected member or position is unavailable."},{status:404});
   if(position.scope!==data.scopeType)return NextResponse.json({error:"The appointment scope does not match the position scope."},{status:400});
