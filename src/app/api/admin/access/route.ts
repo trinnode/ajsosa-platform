@@ -33,12 +33,12 @@ export async function GET() {
   const canManageGeneralAnnouncements = associationPermissions.has("announcements.manage") || associationPermissions.has("admin.access");
   const allowed = {
     overview: active.length > 0,
-    members: has("members.read") || has("members.manage"),
+    members: has("members.manage"),
     registration: has("members.manage"),
     sets: has("sets.manage"),
-    meetings: has("meetings.manage") || has("meetings.attendance.manage"),
+    meetings: has("meetings.manage"),
     credentials: has("credentials.manage"),
-    finance: has("finance.read") || has("finance.manage") || has("dues.manage") || has("finance.payments.verify"),
+    finance: has("finance.manage") || has("dues.manage") || has("finance.payments.verify"),
     withdrawals: has("finance.withdrawals.manage") || has("finance.withdrawals.approve"),
     elections: has("elections.manage"),
     announcements: associationPermissions.has("announcements.manage") || associationPermissions.has("admin.access") || scopedPermissions.some((item) => item.permissions.includes("announcements.manage")),
