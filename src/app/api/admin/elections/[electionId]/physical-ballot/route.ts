@@ -24,6 +24,11 @@ export async function POST(request:Request,context:{params:Promise<{electionId:s
  if(!election.allowPhysicalVoting)return NextResponse.json({error:"Physical ballot intake is disabled for this election."},{status:409});
  try{await requirePermission({userId:session.user.id,permission:"elections.manage",scopeType:election.scopeType,scopeId:election.graduatingSetId});}
  catch{return NextResponse.json({error:"You do not have permission to record physical ballots for this election."},{status:403});}
+ const actorMember=await prisma.memberProfile.findUnique({where:{userId:session.user.id},select:{id:true}});
+ if(actorMember){
+  const conflict=await prisma.electionCandidate.findFirst({where:{memberId:actorMember.id,office:{electionId}},select:{id:true}});
+  if(conflict)return NextResponse.json({error:"Candidates cannot record physical ballots in the election in which they are standing."},{status:403});
+ }
  try{
   const allowed=await enforceRateLimit({key:"election:physical-ballot:"+session.user.id+":"+electionId,limit:30,windowSeconds:3600});
   if(!allowed)return NextResponse.json({error:"Physical ballot entry limit reached for this officer."},{status:429});
