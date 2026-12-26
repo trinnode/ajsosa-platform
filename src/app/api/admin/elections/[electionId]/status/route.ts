@@ -21,6 +21,11 @@ export async function POST(request: Request, context: { params: Promise<{ electi
     });
     if (!election) return NextResponse.json({ error: "Election not found." }, { status: 404 });
     await requirePermission({ userId: session.user.id, permission: "elections.manage", scopeType: election.scopeType, scopeId: election.graduatingSetId });
+    const actorMember = await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
+    if (actorMember) {
+      const conflict = await prisma.electionCandidate.findFirst({ where: { memberId: actorMember.id, office: { electionId } }, select: { id: true } });
+      if (conflict) return NextResponse.json({ error: "Candidates cannot administer the election in which they are standing." }, { status: 403 });
+    }
 
     const action = parsed.data.action;
     let nextStatus: "NOMINATIONS" | "OPEN" | "CLOSED" | "CANCELLED";
