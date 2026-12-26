@@ -84,7 +84,7 @@ function scanWithClamAv(bytes: Uint8Array): Promise<"CLEAN" | "INFECTED"> {
     };
     const timer = setTimeout(() => finish(new Error("MALWARE_SCANNER_TIMEOUT")), timeoutMs);
     socket.once("connect", () => {
-      socket.write(Buffer.from("zINSTREAM\\0", "binary"));
+      socket.write(Buffer.from("zINSTREAM\0", "binary"));
       for (let offset = 0; offset < bytes.byteLength; offset += 64 * 1024) {
         const chunk = Buffer.from(bytes.subarray(offset, Math.min(offset + 64 * 1024, bytes.byteLength)));
         const length = Buffer.alloc(4);
@@ -96,8 +96,8 @@ function scanWithClamAv(bytes: Uint8Array): Promise<"CLEAN" | "INFECTED"> {
     });
     socket.on("data", chunk => {
       response += chunk.toString("utf8");
-      if (!response.includes("\\0")) return;
-      const result = response.replace(/\\0/g, "").trim();
+      if (!response.includes("\0")) return;
+      const result = response.replace(/\0/g, "").trim();
       if (result.endsWith(" OK")) finish(undefined, "CLEAN");
       else if (result.includes(" FOUND")) finish(undefined, "INFECTED");
       else finish(new Error("MALWARE_SCANNER_ERROR"));
