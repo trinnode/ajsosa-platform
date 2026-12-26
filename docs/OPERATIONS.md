@@ -16,9 +16,9 @@
 - `npm test`
 - `npm run lint`
 - `npm run build`
-- `npm audit --audit-level=high`
+- `npm audit`
 
-The CI workflow runs the same checks on pull requests. The dependency audit fails the workflow when high or critical advisories remain.
+The CI workflow runs these checks plus clean PostgreSQL migration tests, runtime route and access control smoke tests, readiness checks against PostgreSQL and Redis, Docker Compose validation and production plus migration image builds. The dependency audit fails on any npm advisory.
 
 ## Docker deployment
 
@@ -63,10 +63,11 @@ Before applying a new migration, take a database backup. Apply migrations with `
 3. Deploy to staging and apply migrations.
 4. Verify login, email verification, registration, approval, payment submission, Paystack webhook, membership credential issuance, credential revocation and public verification.
 5. Test meeting code generation, expiry, rotation, duplicate check in and attendance credential verification.
-6. Test role assignment, scoped permissions, withdrawal approvals, report exports and audit records with synthetic accounts.
-7. Verify Redis rate limits, SMTP delivery, S3 upload/download and the public HTTPS origin.
-8. Confirm rollback and restore procedures.
-9. Obtain authorised AJSOSA leadership approval before production activation.
+6. Test online and supervised physical elections with synthetic members, including eligibility, one ballot per member, audit trail, turnout breakdown, results release after closure and independent privacy review.
+7. Test role assignment, scoped permissions, withdrawal approvals, report exports and audit records with synthetic accounts.
+8. Verify Redis rate limits, SMTP delivery, S3 upload/download and the public HTTPS origin.
+9. Confirm rollback and restore procedures.
+10. Obtain authorised AJSOSA leadership approval before production activation.
 
 ## Known release boundaries
 
