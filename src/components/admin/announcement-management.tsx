@@ -63,8 +63,9 @@ export default function AnnouncementManagement() {
     setSlug("");
     setSummary("");
     setContent("");
-    setAudience("MEMBERS");
+    setAudience(canManageAssociation ? "MEMBERS" : "SET");
     setGraduatingSetId("");
+    setExpiresAt("");
     setStatus("DRAFT");
   }
 
