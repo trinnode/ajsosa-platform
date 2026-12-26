@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: ["build/**"]
+    branches: ["build/**", "main"]
   pull_request:
     branches: [main]
 
