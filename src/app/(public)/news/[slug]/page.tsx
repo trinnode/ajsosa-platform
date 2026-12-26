@@ -29,7 +29,7 @@ export default async function AnnouncementPage({ params }: { params: Promise<{ s
     {announcement.publishedAt && <p className="news-date">Published {announcement.publishedAt.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}</p>}
     {announcement.summary && <p className="news-summary">{announcement.summary}</p>}
     <article className="news-content">{announcement.content}</article>
-    {media.filter(Boolean).length > 0 && <section className="event-media"><h2>Attachments and gallery</h2>{media.filter(Boolean).map((asset, index) => asset && <p key={index}><a href={asset.url} target="_blank" rel="noreferrer">{asset.contentType.startsWith("image/") ? "View image" : "Download document"}: {asset.name}</a></p>)}</section>}
+    {media.filter(Boolean).length > 0 && <section className="event-media"><h2>Attachments and gallery</h2>{media.filter(Boolean).map((asset, index) => asset && {asset.contentType.startsWith("image/") ? <figure key={index}><a href={asset.url} target="_blank" rel="noreferrer"><img src={asset.url} alt={asset.name} loading="lazy"/></a><figcaption>{asset.name}</figcaption></figure> : <p key={index}><a href={asset.url} target="_blank" rel="noreferrer">Download document: {asset.name}</a></p>})}</section>}
     <Link className="underlined-link" href="/news">← All announcements</Link>
   </main>;
 }
