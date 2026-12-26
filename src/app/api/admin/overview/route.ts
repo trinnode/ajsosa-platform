@@ -98,7 +98,7 @@ export async function GET() {
         verifiedPaymentsMinor,
         verifiedPaymentCount: verifiedPayments._count._all,
         pendingPayments,
-        pendingApprovals: pendingPayments + pendingApprovals,
+        pendingApprovals,
         upcomingMeetings: upcomingMeetings.length,
       },
       upcomingMeetings: upcomingMeetings.map(meeting => ({
