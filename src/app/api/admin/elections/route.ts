@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
+import { closeExpiredElections } from "@/server/elections/close-expired";
 
 const schema = z.object({
   title: z.string().trim().min(5).max(160),
@@ -31,6 +32,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   try {
     await requirePermission({ userId: session.user.id, permission: "elections.manage" });
+    await closeExpiredElections();
     const elections = await prisma.election.findMany({
       take: 50,
       orderBy: { createdAt: "desc" },
