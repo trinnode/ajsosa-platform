@@ -51,7 +51,7 @@ export async function POST(request: Request) {
           if (field.type === "TEXT" && value.length > 500) throw new Error("INVALID_FIELD:" + field.label);
           if (field.type === "TEXTAREA" && value.length > 3000) throw new Error("INVALID_FIELD:" + field.label);
           if (field.type === "EMAIL" && !z.string().email().safeParse(value).success) throw new Error("INVALID_FIELD:" + field.label);
-          if (field.type === "PHONE" && !/^\\+?[0-9\\s().-]{7,24}$/.test(value)) throw new Error("INVALID_FIELD:" + field.label);
+          if (field.type === "PHONE" && !/^\+?[0-9\s().-]{7,24}$/.test(value)) throw new Error("INVALID_FIELD:" + field.label);
           if (field.type === "DATE" && !z.string().date().safeParse(value).success) throw new Error("INVALID_FIELD:" + field.label);
           if (field.type === "SELECT" && (!Array.isArray(field.options) || !field.options.includes(value))) throw new Error("INVALID_FIELD:" + field.label);
           cleanedFields[field.key] = value;
