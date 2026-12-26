@@ -459,3 +459,5 @@ model WithdrawalRequest {
   updatedAt         DateTime @updatedAt
   @@index([status, createdAt])
 }
+
+// Schema baseline for the initial Prisma migration.
