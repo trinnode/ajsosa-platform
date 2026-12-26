@@ -8,6 +8,7 @@ async function main() {
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) throw new Error("The initial administrator account does not exist. Create and verify the account first.");
+  if (!user.emailVerified) throw new Error("The initial administrator account must have a verified email address.");
 
   const permissionKeys = [
     "admin.access",
@@ -133,15 +134,21 @@ async function main() {
     });
   }
 
-  await prisma.auditLog.create({
-    data: {
-      actorId: user.id,
-      action: "INITIAL_ADMIN_ACCESS_BOOTSTRAPPED",
-      entityType: "AssociationPosition",
-      entityId: position.id,
-      metadata: { email, positionCode: position.code },
-    },
+  const bootstrapAudit = await prisma.auditLog.findFirst({
+    where: { actorId: user.id, action: "INITIAL_ADMIN_ACCESS_BOOTSTRAPPED", entityId: position.id },
+    select: { id: true },
   });
+  if (!bootstrapAudit) {
+    await prisma.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: "INITIAL_ADMIN_ACCESS_BOOTSTRAPPED",
+        entityType: "AssociationPosition",
+        entityId: position.id,
+        metadata: { email, positionCode: position.code },
+      },
+    });
+  }
 
   process.stdout.write(`Administrator access assigned to ${email}. Remove INITIAL_ADMIN_EMAIL from the environment after bootstrap.\n`);
 }
