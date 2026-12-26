@@ -92,9 +92,9 @@ export async function POST(request: Request, context: { params: Promise<{ electi
           where: { status: "ACTIVE", ...(current.scopeType === "SET" ? { graduatingSetId: current.graduatingSetId ?? "" } : {}) },
           select: { userId: true },
         });
-        const votingStartLabel = new Intl.DateTimeFormat("en-GB", {
+        const votingEndLabel = new Intl.DateTimeFormat("en-GB", {
           dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos",
-        }).format(current.startsAt);
+        }).format(current.endsAt);
         const votingMessage = current.allowOnlineVoting && current.allowPhysicalVoting
           ? "Voting is now open. You can vote online in your member portal or use a supervised physical ballot."
           : current.allowOnlineVoting
@@ -105,7 +105,7 @@ export async function POST(request: Request, context: { params: Promise<{ electi
           title: nextStatus === "NOMINATIONS" ? "Nominations are open: " + current.title : "Voting is open: " + current.title,
           body: nextStatus === "NOMINATIONS"
             ? "Candidate nominations are now being accepted for this election."
-            : votingMessage + " Voting closes on " + votingStartLabel + ".",
+            : votingMessage + " Voting closes on " + votingEndLabel + ".",
           href: "/portal",
           dedupeKey: (nextStatus === "NOMINATIONS" ? "election-nominations:" : "election-voting:") + election.id,
         });
