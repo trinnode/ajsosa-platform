@@ -125,6 +125,7 @@ export async function POST(request: Request) {
     if (code === "BANK_DESTINATION_NOT_FOUND") return NextResponse.json({ error: "The selected association bank destination is unavailable." }, { status: 400 });
     if (code === "BANK_DESTINATION_CURRENCY_MISMATCH") return NextResponse.json({ error: "The selected bank destination cannot receive this payment currency." }, { status: 400 });
     if (code === "RECEIPT_ALREADY_SUBMITTED") return NextResponse.json({ error: "This receipt has already been submitted for review." }, { status: 409 });
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "This receipt has already been submitted for review." }, { status: 409 });
     if (code === "OBLIGATION_NOT_FOUND") return NextResponse.json({ error: "The selected payment obligation was not found." }, { status: 404 });
     if (code === "AMOUNT_EXCEEDS_OUTSTANDING") return NextResponse.json({ error: "The amount is greater than the outstanding balance." }, { status: 409 });
     if (code === "NO_OUTSTANDING_BALANCE") return NextResponse.json({ error: "This obligation has no outstanding balance." }, { status: 409 });
