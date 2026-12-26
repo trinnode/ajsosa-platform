@@ -34,7 +34,7 @@ Verify provider webhook signatures and idempotency. A screenshot is not settleme
 
 ## Files and exports
 
-Validate file type and size, store objects privately outside the web root and serve them through short lived authorised links. Announcement and event media is uploaded to a staging prefix, checked for MIME and file signature, scanned by ClamAV, and promoted only after a clean result. Infected or signature-invalid files are moved into a private quarantine prefix and are never attached to public or member content. Scanner outages and timeouts fail closed. Receipt malware scanning is still not implemented and remains a separate release requirement. Generate exports after permission checks and record export actor, filters and time.
+Validate file type and size, store objects privately outside the web root and serve them through short lived authorised links. Payment receipts, announcement attachments and event media are uploaded to private staging prefixes, checked for MIME and file signature, scanned by ClamAV, and promoted only after a clean result. Infected or signature-invalid files are moved into private quarantine prefixes and are never attached to payments, public pages or member content. Scanner outages and timeouts fail closed. Generate exports after permission checks and record export actor, filters and time.
 
 ## Operations
 
@@ -81,4 +81,4 @@ File signature checks are not malware scanning. Before accepting unrestricted pu
 
 ClamAV is reached only over a trusted private network. Its TCP protocol has no authentication or encryption; do not publish port 3310 to the public internet. The Docker Compose host mapping is loopback-only for local development. The application rejects uploads when the scanner is missing, unhealthy, times out or returns an unexpected response. Clean files are copied from staging into the approved private prefix, preserving their content type. Infected files are moved to quarantine, which has no application download route.
 
-Run `npm run storage:cleanup` daily. The job removes staging objects older than 24 hours, approved objects not referenced by announcement or event records after a 24-hour grace period, and quarantine objects older than 30 days. Verify storage-provider support for copy, list, delete and tagging operations before enabling the pipeline. Receipts still require a separate malware-scanning implementation.
+Run `npm run storage:cleanup` daily. The job removes staging objects older than 24 hours, approved objects not referenced by announcement or event records after a 24-hour grace period, and quarantine objects older than 30 days. Verify storage-provider support for copy, list, delete and tagging operations before enabling the pipeline. The same fail-closed scanning requirement applies to payment receipts and association content.
