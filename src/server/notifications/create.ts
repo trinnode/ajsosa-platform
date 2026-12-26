@@ -42,6 +42,7 @@ export async function createNotifications(
   const href = input.href && input.href.startsWith("/") && !input.href.startsWith("//") ? input.href : null;
   const title = input.title.slice(0, 120);
   const body = input.body.slice(0, 500);
+  const subject = title.replace(/[\\r\\n]+/g, " ").trim().slice(0, 160);
   const dedupeKeys = recipients.map(userId => input.dedupeKey + ":" + userId);
   const createdAt = new Date();
   const result = await tx.notification.createMany({
@@ -73,7 +74,7 @@ export async function createNotifications(
         notificationId: notification.id,
         userId: notification.userId,
         toEmail: notification.user.email,
-        subject: title,
+        subject,
         html: email.html,
         text: email.text,
         createdAt,
