@@ -7,7 +7,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 FROM base AS builder
-ARG NEXT_PUBLIC_APP_URL=https://ajsosa-platform.onrender.com
+ARG NEXT_PUBLIC_APP_URL=https://ajsosa-platform-45xm.onrender.com
 ARG BETTER_AUTH_SECRET=build-only-secret-not-for-runtime
 ARG BETTER_AUTH_URL=https://ajsosa-platform.onrender.com
 ARG DATABASE_URL=postgresql://build:build@localhost:5432/build
@@ -39,4 +39,4 @@ COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000
-CMD ["sh", "-c", "npx prisma migrate deploy && exec node server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npm run admin:bootstrap && exec node server.js"]
