@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { CalendarPlus, FileText, ImagePlus, LoaderCircle, MapPin, UploadCloud } from "lucide-react";
+import { CalendarPlus, FileText, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 
 type SetOption = { id: string; graduationYear: number };
