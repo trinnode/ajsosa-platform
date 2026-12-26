@@ -16,6 +16,7 @@ const schema = z.object({
   graduatingSetId: z.string().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("DRAFT"),
   expiresAt: z.string().datetime().optional(),
+  media: z.array(z.object({ objectKey: z.string().min(1).max(500), name: z.string().trim().min(1).max(180), contentType: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"]), fileSize: z.number().int().positive().max(10 * 1024 * 1024) })).max(8).default([]),
 }).superRefine((value, ctx) => {
   if (value.audience === "SET" && !value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "Choose a graduating set for a set announcement." });
   if (value.audience !== "SET" && value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "A graduating set is only valid for set announcements." });
@@ -71,6 +72,15 @@ async function getAnnouncementAccess(userId: string) {
   return { canManageGeneral, setIds };
 }
 
+async function verifyMedia(userId: string, media: { objectKey: string; contentType: string; fileSize: number }[]) {
+  const { inspectPrivateObject } = await import("@/lib/storage");
+  for (const asset of media) {
+    if (!asset.objectKey.startsWith("private/content/" + userId + "/")) throw new Error("INVALID_MEDIA_OWNER");
+    const actual = await inspectPrivateObject(asset.objectKey);
+    if (actual.contentType !== asset.contentType || actual.contentLength !== asset.fileSize) throw new Error("MEDIA_MISMATCH");
+  }
+}
+
 function denied() {
   return NextResponse.json({ error: "Your active officer appointment does not permit publishing to this audience." }, { status: 403 });
 }
@@ -123,7 +133,7 @@ export async function POST(request: Request) {
           title: data.title, slug: data.slug, summary: data.summary, content: data.content,
           audience: data.audience, graduatingSetId: data.audience === "SET" ? data.graduatingSetId : null,
           status: data.status, publishedAt: data.status === "PUBLISHED" ? new Date() : null,
-          expiresAt: data.expiresAt ? new Date(data.expiresAt) : null, createdById: session.user.id,
+          expiresAt: data.expiresAt ? new Date(data.expiresAt) : null, media: data.media as Prisma.InputJsonValue, media: data.media as Prisma.InputJsonValue, createdById: session.user.id,
         },
         select: { id: true, title: true, slug: true, summary: true, status: true, audience: true, graduatingSetId: true, publishedAt: true },
       });
@@ -147,7 +157,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ success: true, announcement }, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.message === "FORBIDDEN") return denied();
+    if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });\n    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification." }, { status: 400 });\n    if (error instanceof Error && error.message === "FORBIDDEN") return denied();
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "An announcement already uses that URL slug." }, { status: 409 });
     return NextResponse.json({ error: "Announcement could not be created." }, { status: 500 });
