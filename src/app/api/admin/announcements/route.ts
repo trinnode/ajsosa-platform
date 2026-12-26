@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/server/governance/permissions";
@@ -26,6 +27,31 @@ async function canManageAudience(userId: string, audience: "PUBLIC" | "MEMBERS" 
     return hasPermission({ userId, permission: "announcements.manage", scopeType: "SET", scopeId: graduatingSetId });
   }
   return hasPermission({ userId, permission: "announcements.manage", scopeType: "ASSOCIATION" });
+}
+
+
+async function hasPublishPermissionInTransaction(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  audience: "PUBLIC" | "MEMBERS" | "SET",
+  graduatingSetId?: string | null,
+) {
+  const now = new Date();
+  const scopeType = audience === "SET" ? "SET" : "ASSOCIATION";
+  const scopeId = audience === "SET" ? graduatingSetId : null;
+  if (audience === "SET" && !scopeId) return false;
+  const assignment = await tx.positionAssignment.findFirst({
+    where: {
+      userId,
+      revokedAt: null,
+      startsAt: { lte: now },
+      AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
+      OR: [{ scopeType: "ASSOCIATION", scopeId: null }, { scopeType, scopeId }],
+      position: { isActive: true, permissions: { some: { permission: { key: "announcements.manage" } } } },
+    },
+    select: { id: true },
+  });
+  return Boolean(assignment);
 }
 
 async function getAnnouncementAccess(userId: string) {
@@ -87,6 +113,8 @@ export async function POST(request: Request) {
       if (!set) return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     }
     const announcement = await prisma.$transaction(async (tx) => {
+      if (!(await hasPublishPermissionInTransaction(tx, session.user.id, data.audience, data.graduatingSetId))) throw new Error("FORBIDDEN");
+      if (data.audience === "SET" && !(await tx.graduatingSet.findFirst({ where: { id: data.graduatingSetId, isActive: true }, select: { id: true } }))) throw new Error("SET_UNAVAILABLE");
       const created = await tx.announcement.create({
         data: {
           title: data.title, slug: data.slug, summary: data.summary, content: data.content,
@@ -116,6 +144,8 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ success: true, announcement }, { status: 201 });
   } catch (error) {
+    if (error instanceof Error && error.message === "FORBIDDEN") return denied();
+    if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "An announcement already uses that URL slug." }, { status: 409 });
     return NextResponse.json({ error: "Announcement could not be created." }, { status: 500 });
   }
@@ -140,6 +170,9 @@ export async function PATCH(request: Request) {
       if (!set) return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     }
     const updated = await prisma.$transaction(async (tx) => {
+      if (!(await hasPublishPermissionInTransaction(tx, session.user.id, current.audience, current.graduatingSetId))) throw new Error("FORBIDDEN");
+      if (!(await hasPublishPermissionInTransaction(tx, session.user.id, data.audience, data.graduatingSetId))) throw new Error("FORBIDDEN");
+      if (data.audience === "SET" && !(await tx.graduatingSet.findFirst({ where: { id: data.graduatingSetId, isActive: true }, select: { id: true } }))) throw new Error("SET_UNAVAILABLE");
       const changed = await tx.announcement.updateMany({
         where: { id: data.id, status: current.status, updatedAt: current.updatedAt },
         data: {
@@ -175,6 +208,8 @@ export async function PATCH(request: Request) {
     });
     return NextResponse.json({ success: true, announcement: updated });
   } catch (error) {
+    if (error instanceof Error && error.message === "FORBIDDEN") return denied();
+    if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     if (error instanceof Error && error.message === "ANNOUNCEMENT_CONFLICT") return NextResponse.json({ error: "This announcement was changed by another officer. Reload the list and review the latest version." }, { status: 409 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "An announcement already uses that URL slug." }, { status: 409 });
     return NextResponse.json({ error: "Announcement could not be updated." }, { status: 500 });
