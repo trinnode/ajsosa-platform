@@ -23,11 +23,12 @@ export async function POST(request: Request, context: { params: Promise<{ public
       });
       if (!credential) throw new Error("CREDENTIAL_NOT_FOUND");
       if (credential.revokedAt) throw new Error("CREDENTIAL_ALREADY_REVOKED");
-      const updated = await tx.credential.update({
-        where: { id: credential.id },
-        data: { revokedAt: new Date(), revocationNote: parsed.data.reason },
-        select: { publicId: true, type: true, revokedAt: true },
+      const revokedAt = new Date();
+      const updated = await tx.credential.updateMany({
+        where: { id: credential.id, revokedAt: null },
+        data: { revokedAt, revocationNote: parsed.data.reason },
       });
+      if (updated.count !== 1) throw new Error("CREDENTIAL_ALREADY_REVOKED");
       await tx.auditLog.create({
         data: {
           actorId: session.user.id,
@@ -37,7 +38,7 @@ export async function POST(request: Request, context: { params: Promise<{ public
           metadata: { publicId, type: credential.type, reason: parsed.data.reason },
         },
       });
-      return updated;
+      return { publicId, type: credential.type, revokedAt };
     });
     return NextResponse.json({ success: true, credential: result });
   } catch (error) {
