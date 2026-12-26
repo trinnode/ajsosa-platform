@@ -32,7 +32,7 @@ This document separates implemented workflows from release requirements and prod
 - Graduating set administration with registration activation and archive controls.
 - Member portal pages for personal membership records, full attendance history and meeting code check in, graduating set activity, and the alumni directory.
 - Opt in member directory with separate consent for profile, email and phone visibility. Directory results are restricted to active members and private contact details are only returned when the member explicitly enables them.
-- Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, result aggregation and automatic voting window closure.
+- Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, online voting, supervised physical ballot intake, separate turnout counts, result aggregation and automatic voting window closure.
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
 - Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
 - CI checks for zero npm dependency advisories, Prisma validation and clean PostgreSQL migrations, type checking, unit tests, lint, production build, public route and unauthenticated access control smoke tests, live database/Redis/signing readiness checks, Docker Compose validation, and web plus migration image builds.
