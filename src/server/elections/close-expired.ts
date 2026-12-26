@@ -1,27 +1,30 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from "../../lib/prisma";
 
 export async function closeExpiredElections(now = new Date()) {
-  const expired = await prisma.election.findMany({
-    where: { status: "OPEN", endsAt: { lte: now } },
-    select: { id: true, title: true },
-  });
-  if (expired.length === 0) return 0;
-
-  const ids = expired.map(item => item.id);
-  const changed = await prisma.election.updateMany({
-    where: { id: { in: ids }, status: "OPEN", endsAt: { lte: now } },
-    data: { status: "CLOSED" },
-  });
-  if (changed.count > 0) {
-    await prisma.auditLog.createMany({
-      data: expired.map(item => ({
-        action: "ELECTION_AUTO_CLOSED",
-        entityType: "Election",
-        entityId: item.id,
-        metadata: { title: item.title, reason: "Voting end time reached." },
-      })),
-      skipDuplicates: true,
+  return prisma.$transaction(async tx => {
+    const expired = await tx.election.findMany({
+      where: { status: "OPEN", endsAt: { lte: now } },
+      select: { id: true, title: true },
     });
-  }
-  return changed.count;
+    let closedCount = 0;
+
+    for (const election of expired) {
+      const changed = await tx.election.updateMany({
+        where: { id: election.id, status: "OPEN", endsAt: { lte: now } },
+        data: { status: "CLOSED" },
+      });
+      if (changed.count !== 1) continue;
+
+      await tx.auditLog.create({
+        data: {
+          action: "ELECTION_AUTO_CLOSED",
+          entityType: "Election",
+          entityId: election.id,
+          metadata: { title: election.title, reason: "Voting end time reached." },
+        },
+      });
+      closedCount += 1;
+    }
+    return closedCount;
+  });
 }

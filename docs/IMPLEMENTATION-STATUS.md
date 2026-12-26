@@ -32,7 +32,8 @@ This document separates implemented workflows from release requirements and prod
 - Graduating set administration with registration activation and archive controls.
 - Member portal pages for personal membership records, full attendance history and meeting code check in, graduating set activity, and the alumni directory.
 - Opt in member directory with separate consent for profile, email and phone visibility. Directory results are restricted to active members and private contact details are only returned when the member explicitly enables them.
-- Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, online voting, supervised physical ballot intake, separate turnout counts, result aggregation and automatic voting window closure.
+- Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, online voting, supervised physical ballot intake, separate turnout counts, result aggregation and atomic expiry closure through the private maintenance worker. Candidate recusal is rechecked inside serializable administration and physical-ballot transactions. Public result reads are read-only.
+- An internal election threat-model and independent-review preparation document records the ballot privacy trust model, physical ballot custody limitations and mandatory pre-election verification matrix. Independent sign-off remains mandatory before official use.
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
 - Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
 - Configurable member registration fields with type, required, options and ordering controls; applicant answers are validated server side and visible only in the member and authorised administration views.
@@ -48,15 +49,15 @@ This document separates implemented workflows from release requirements and prod
 - **Payout execution:** no bank payout is performed after withdrawal approval. Provider transfer initiation, idempotency, webhook settlement, ledger posting and failure reconciliation remain disabled.
 - **Credential operations:** generate production Ed25519 keys in a secret manager, rehearse rotation and recovery, and test revocation and key retention independently.
 - **Receipt storage and malware operations:** ClamAV scanning, MIME/signature validation, private staging, quarantine and fail-closed upload handling are implemented. Still run real S3 upload/download, CORS, least-privilege access-isolation, bucket-versioning and restore tests in staging.
-- **Email operations:** configure production SMTP, verify delivery and bounce handling, and implement outbound email notification delivery for announcements, meeting reminders, payment receipts and approval requests. The in app notification centre is implemented.
+- **Email operations:** transactional email outbox persistence, verified-address and explicit member opt-in targeting (default off), atomic worker claims, bounded exponential retries and dead-letter handling are implemented for in-app notifications. Still configure production SMTP, verify inbox delivery, connect provider-specific delivery/bounce webhooks and monitor unsubscribe/bounce suppression.
 - **Membership documents:** server generated PDF files, bulk printing and downloadable archive packages. Members can currently print the authenticated A4 certificate page to PDF from their browser.
 
 - **Committee management:** committee records, committee membership and scoped meeting eligibility remain unimplemented. Association and graduating-set event publishing, registration and officer operations are implemented.
 - **Governance:** election rules and policy editor, nomination appeal flow, independent observer workflow and formal results certification.
 - **Additional association services:** welfare cases, mentorship, volunteering, projects and alumni opportunities.
 - **Reporting:** PDF layouts, field selection, large asynchronous exports and scheduled reports.
-- **Testing:** browser based end to end tests for all critical member, officer, payment, attendance, credential, election and governance journeys; accessibility, mobile performance and penetration testing.
-- **Operations:** production hosting, domain and TLS, monitored logs and alerts, database and object storage backups, tested restore, incident drills and rollback.
+- **Testing:** CI now includes Playwright browser acceptance for public home/news/events/login, keyboard focus, mobile/desktop overflow and unauthenticated portal redirects. Authenticated officer/member, payment, attendance, credential, election and governance journeys still require synthetic-account staging tests, plus accessibility, mobile performance and penetration testing.
+- **Operations:** structured request-error logging and separate liveness/readiness probes are implemented. Still configure central log retention/alerts, production hosting, domain and TLS, database and object-storage backups, tested restore, incident drills and rollback.
 - **Privacy and legal:** retention schedule, consent and privacy notices, data export and deletion processes, and Nigeria Data Protection Act compliance review.
 
 ## Release rule

@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { closeExpiredElections } from "@/server/elections/close-expired";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(_request: Request, context: { params: Promise<{ electionId: string }> }) {
   const { electionId } = await context.params;
-  await closeExpiredElections();
   const election = await prisma.election.findUnique({
     where: { id: electionId },
     include: {

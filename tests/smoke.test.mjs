@@ -7,6 +7,14 @@ async function get(path) {
   return fetch(new URL(path, base), { redirect: "manual" });
 }
 
+test("liveness endpoint is independent of downstream service readiness", async () => {
+  const response = await get("/api/health/live");
+  assert.equal(response.status, 200);
+  const health = await response.json();
+  assert.equal(health.status, "ok");
+  assert.equal(health.check, "liveness");
+});
+
 test("public homepage is served", async () => {
   const response = await get("/");
   assert.equal(response.status, 200);
@@ -45,6 +53,7 @@ test("member and officer APIs reject unauthenticated requests", async () => {
     "/api/me/attendance",
     "/api/me/announcements",
     "/api/me/notifications",
+    "/api/me/email-preferences",
     "/api/me/credentials",
     "/api/me/directory",
     "/api/me/set",

@@ -46,6 +46,8 @@ The `NEXT_PUBLIC_APP_URL` value is compiled into browser assets at image build t
 
 ## Readiness and health
 
+`GET /api/health/live` is a lightweight liveness probe and does not call PostgreSQL, Redis, SMTP or ClamAV. Use it to determine whether the web process is responding. `GET /api/health` remains the readiness probe and must pass before routing production traffic.
+
 `GET /api/health` reports database and Redis connectivity plus required authentication, credential signing, email and private storage configuration. A 200 response means those checks are present and the Ed25519 signing pair successfully signs and verifies a health challenge. It does not replace a live SMTP delivery test, S3 upload test, Paystack staging transaction or browser end to end test.
 
 The health endpoint does not reveal secret values. Treat a 503 response as not ready for production traffic.
@@ -65,7 +67,7 @@ Before applying a new migration, take a database backup. Apply migrations with `
 5. Test meeting code generation, expiry, rotation, duplicate check in and attendance credential verification.
 6. Test online and supervised physical elections with synthetic members, including eligibility, one ballot per member, audit trail, turnout breakdown, results release after closure and independent privacy review.
 7. Test role assignment, scoped permissions, withdrawal approvals, report exports and audit records with synthetic accounts.
-8. Verify Redis rate limits, SMTP delivery, S3 upload/download and the public HTTPS origin.
+8. Verify Redis rate limits, SMTP connectivity and controlled test delivery, transactional outbox retries/dead-letter handling, S3 upload/download/copy/tagging, exact-origin CORS, bucket versioning and public-access blocking, and the public HTTPS origin.
 9. Confirm rollback and restore procedures.
 10. Obtain authorised AJSOSA leadership approval before production activation.
 
@@ -76,9 +78,19 @@ Before applying a new migration, take a database backup. Apply migrations with `
 - Election, welfare, mentorship, volunteer and committee workflows require their own acceptance and security tests before being used for official association decisions.
 - No live production deployment or external payment account has been configured by this repository workflow.
 
+## Logs and monitoring
+
+Next.js request errors are emitted as structured JSON records with a validated request ID, HTTP method, pathname, route context, error name and a bounded error message. Do not add request bodies, cookies, authorization headers, member details or payment data to these logs. Forward stdout/stderr to a restricted log platform, set retention and access policies, and alert on repeated 5xx responses, readiness failures, email worker failures, dead-letter growth, cleanup failures and database/storage capacity. No external APM or error-monitoring provider is configured in this repository yet.
+
 ## Incident response
 
 Preserve relevant logs and audit events. Revoke affected credentials and attendance sessions, disable compromised payment routes when required, rotate compromised keys and communicate member impact through an approved channel.
+
+## Transactional email delivery
+
+Application notifications are persisted to the email outbox in the same database transaction as the in-app notification, for verified email addresses only. The worker claims deliveries atomically, retries transient failures with exponential backoff, and moves exhausted deliveries to the `DEAD` state for operator review. Run one bounded batch with `npm run email:deliver`. The repository builds a dedicated `email-worker` Docker target. When the app is deployed, run it as a private Railway cron service on a five-minute schedule, attached to the same private network as PostgreSQL and configured with the SMTP secrets. The `email-outbox.yml` GitHub workflow is manual-only and requires explicit YES confirmation for one bounded batch; it is an operator fallback, not the recommended production scheduler. The manually triggered `smtp-delivery-contract.yml` workflow first verifies SMTP authentication, then sends one test message only when the operator explicitly selects YES and supplies an inbox they control. A dedicated worker deployment can replace that scheduler later; no production worker is currently deployed. Monitor failed and dead-letter counts; do not log message bodies or recipient addresses. SMTP connection verification does not prove inbox delivery: send a controlled test to an address owned by the release operator and inspect provider delivery/bounce events before launch.
+
+The `email-outbox.yml` workflow requires explicit YES confirmation and skips execution when its required secrets are absent. Configure `DATABASE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` as GitHub Actions secrets only if using GitHub Actions as the scheduler. The SMTP delivery contract additionally requires those SMTP secrets but does not need database access. Add `SMTP_SECURE` and `NEXT_PUBLIC_APP_URL` where applicable. Monitor workflow failures and dead-letter counts.
 
 ## Private receipt storage
 
@@ -101,6 +113,14 @@ Example CORS policy to adapt to the actual production domain:
 ```
 
 The application currently limits receipt submissions to JPEG, PNG and PDF files up to five megabytes. Verify the configured bucket CORS and upload signature with a real staging file before enabling member submissions.
+
+## Election operations and assurance
+
+Expired elections are closed by the private maintenance worker and by the authorised election management view. Closure and its audit event commit together; public results reads do not mutate election state. Review [ELECTION-SECURITY-REVIEW.md](./ELECTION-SECURITY-REVIEW.md) before any official election. The document records the current ballot privacy trust model, physical ballot custody limitations, independent review requirements and mandatory pre-election test matrix. The current ballot records are not end-to-end encrypted or independently verifiable; do not describe the platform as a cryptographically verifiable voting system.
+
+## S3 release contract
+
+The manual `s3-release-contract.yml` workflow or `npm run storage:contract` verifies bucket versioning, all four public-access-block controls, exact-origin CORS for PUT/GET and Content-Type, and isolated put/head/get/copy/tag/delete operations. It requires explicit operator confirmation and uses only a unique key under `release-validation/`; it does not enumerate or modify member objects. Run it against a staging bucket first. A successful contract test does not replace a separate provider backup and restore rehearsal.
 
 ## Redis
 
