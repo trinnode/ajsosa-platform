@@ -4,6 +4,19 @@ import { chromium } from "playwright";
 
 const base = process.env.E2E_BASE_URL || "http://localhost:3000";
 
+async function waitForRenderedContent(page, pattern, route) {
+  await page.waitForFunction(
+    ({ source }) => {
+      const text = document.body.innerText;
+      return new RegExp(source, "i").test(text) && !/MAKING ROOM FOR EVERY STORY/i.test(text);
+    },
+    { source: pattern.source },
+    { timeout: 15000 },
+  ).catch(async error => {
+    throw new Error(`${route} did not finish rendering its page content. Current body: ${(await page.locator("body").innerText()).slice(0, 500)}. ${error.message}`);
+  });
+}
+
 test("public journeys render and remain usable on mobile", async () => {
   const browser = await chromium.launch({ headless: true });
   try {
@@ -21,16 +34,18 @@ test("public journeys render and remain usable on mobile", async () => {
 
     const events = await page.goto(new URL("/events", base).toString(), { waitUntil: "domcontentloaded" });
     assert.equal(events?.status(), 200);
+    await waitForRenderedContent(page, /room at the table|no public events scheduled/i, "/events");
     assert.match(await page.locator("body").innerText(), /event/i);
 
     const news = await page.goto(new URL("/news", base).toString(), { waitUntil: "domcontentloaded" });
     assert.equal(news?.status(), 200);
+    await waitForRenderedContent(page, /news, notices|no public notices yet/i, "/news");
     assert.match(await page.locator("body").innerText(), /news|journal|announcement/i);
 
     const login = await page.goto(new URL("/login", base).toString(), { waitUntil: "domcontentloaded" });
     assert.equal(login?.status(), 200);
-    assert.ok(await page.locator('input[type="email"]').count(), "login must expose an email input");
-    assert.ok(await page.locator('input[type="password"]').count(), "login must expose a password input");
+    await page.locator('input[type="email"]').waitFor({ state: "visible" });
+    await page.locator('input[type="password"]').waitFor({ state: "visible" });
 
     await page.keyboard.press("Tab");
     assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), "BODY", "keyboard focus must enter the page");
@@ -42,6 +57,7 @@ test("public journeys render and remain usable on mobile", async () => {
     assert.equal(protectedApi.status(), 401, "member preference API must reject unauthenticated requests");
 
     await page.goto(base, { waitUntil: "domcontentloaded" });
+    await page.getByText("AJSOSA", { exact: true }).first().waitFor({ state: "visible" });
     await page.setViewportSize({ width: 1440, height: 900 });
     const desktopOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(desktopOverflow, false, "desktop layout must not overflow horizontally");
