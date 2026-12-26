@@ -45,7 +45,7 @@ async function hasEventPermissionInTransaction(tx: Prisma.TransactionClient, use
   const scopeType = audience === "SET" ? "SET" : "ASSOCIATION";
   if (audience === "SET" && !setId) return false;
   const assignment = await tx.positionAssignment.findFirst({
-    where: { userId, revokedAt: null, startsAt: { lte: new Date() }, AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }], OR: [{ scopeType: "ASSOCIATION", scopeId: null }, { scopeType, scopeId: audience === "SET" ? setId : null }], position: { isActive: true, permissions: { some: { permission: { key: "meetings.manage" } } } } },
+    where: { userId, revokedAt: null, startsAt: { lte: new Date() }, AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }], OR: [{ scopeType: "ASSOCIATION", scopeId: null }, { scopeType, scopeId: audience === "SET" ? setId : null }], position: { isActive: true, permissions: { some: { permission: { key: { in: ["meetings.manage", "admin.access"] } } } } } },
     select: { id: true },
   });
   return Boolean(assignment);
