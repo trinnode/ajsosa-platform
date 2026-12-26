@@ -115,7 +115,7 @@ The ClamAV daemon is a private service. In Docker Compose the web service connec
 
 The upload path fails closed. If ClamAV is unavailable, times out, or returns an unexpected response, the application refuses to attach the file. A detected threat is moved to the private `quarantine/content/` prefix and is never added to an announcement or event. Do not create public download links for quarantine objects. Review quarantined objects only through a restricted incident-response process.
 
-Run `npm run storage:cleanup` daily using a scheduler with the same database and S3 credentials as the application. It removes:
+The repository includes a GitHub Actions workflow that runs the cleanup daily at 03:17 UTC and can also be started manually. Configure the repository secrets `DATABASE_URL`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` before enabling it; optional `S3_REGION` and `S3_FORCE_PATH_STYLE` can also be supplied. The workflow deliberately skips cleanup while required secrets are absent. For a non-GitHub scheduler, run `npm run storage:cleanup` daily with the same database and S3 credentials as the application. It removes:
 - Unattached staging uploads older than 24 hours.
 - Unreferenced approved content objects older than 24 hours, after checking announcement and event records.
 - Quarantined objects older than 30 days.
