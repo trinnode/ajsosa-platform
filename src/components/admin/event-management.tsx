@@ -43,6 +43,7 @@ export default function EventManagement() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const seq = useRef(0);
+  const attendeeSeq = useRef(0);
   const lock = useRef(false);
 
   const load = useCallback(async () => {
