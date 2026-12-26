@@ -71,6 +71,7 @@ The platform must not be described as 9/10 production ready until all critical r
 
 
 - Event operations for authorised officers: edit published or scheduled events with optimistic concurrency, cancel events with notifications to registrants, inspect registration counts and view a privacy-conscious attendee register. Set-scoped officers are restricted to events within their assigned graduating sets.
+- Event attendee export: authorised officers can download a complete CSV of event registrations. Exports include only attendee name, membership number, graduating year, registration status and registration time; every export is permission checked, audit logged and protected against spreadsheet formula injection.
 - Payment receipt, announcement and event media upload pipeline: private staging prefixes, MIME and file-signature checks, ClamAV scanning, fail-closed scanner outages, quarantine of infected/invalid files and promotion of clean files into approved private prefixes.
 - Readiness endpoint actively pings ClamAV in addition to checking database, Redis and critical configuration.
 - Daily content storage cleanup command removes stale staging objects, unreferenced approved content after a grace period and aged quarantine objects.
