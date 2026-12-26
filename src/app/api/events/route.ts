@@ -17,7 +17,7 @@ export async function GET() {
       ...(member?.status === "ACTIVE" ? { OR: [{ audience: { not: "SET" as const } }, { graduatingSetId: member.graduatingSetId }] } : {}),
     },
     orderBy: { startsAt: "asc" }, take: 50,
-    select: { id: true, title: true, slug: true, summary: true, startsAt: true, endsAt: true, venue: true, audience: true, graduatingSetId: true },
+    select: { id: true, title: true, slug: true, summary: true, startsAt: true, endsAt: true, venue: true, audience: true, graduatingSetId: true, registrationRequired: true, registrations: { where: { memberId: member?.id ?? "__no_member__" }, select: { status: true }, take: 1 } },
   });
   return NextResponse.json({ events });
 }
