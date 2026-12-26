@@ -77,7 +77,7 @@ async function verifyMedia(userId: string, media: { objectKey: string; contentTy
   for (const asset of media) {
     if (!asset.objectKey.startsWith("private/content/" + userId + "/")) throw new Error("INVALID_MEDIA_OWNER");
     const actual = await inspectPrivateObject(asset.objectKey);
-    if (actual.contentType !== asset.contentType || actual.contentLength !== asset.fileSize) throw new Error("MEDIA_MISMATCH");
+    if (actual.contentType !== asset.contentType || actual.contentLength !== asset.fileSize || !actual.signatureValid) throw new Error("MEDIA_MISMATCH");
   }
 }
 
