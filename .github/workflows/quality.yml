@@ -65,8 +65,8 @@ jobs:
             pg_dump -h localhost -U ajsosa -d ajsosa --no-owner -Fc -f /tmp/ajsosa-ci.dump
             createdb -h localhost -U ajsosa ajsosa_restore_test
             pg_restore --exit-on-error --no-owner -h localhost -U ajsosa -d ajsosa_restore_test /tmp/ajsosa-ci.dump
-            TABLE_COUNT=$(psql -h localhost -U ajsosa -d ajsosa_restore_test -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='''public''' AND table_name='''MemberProfile'''")
-            test "$TABLE_COUNT" = "1"
+            TABLE_EXISTS=$(psql -h localhost -U ajsosa -d ajsosa_restore_test -Atqc "SELECT COUNT(*) >= 0 FROM \"MemberProfile\"")
+            test "$TABLE_EXISTS" = "t"
             dropdb -h localhost -U ajsosa ajsosa_restore_test
           '
       - name: Type check
