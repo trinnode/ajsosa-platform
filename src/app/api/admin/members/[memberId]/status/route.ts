@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
+import { resolveMembershipStatus } from "@/server/membership/status-transition";
 
 const schema = z.object({
   action: z.enum(["SUSPEND", "RESIGN", "MARK_DECEASED", "REINSTATE"]),
@@ -20,9 +21,7 @@ export async function POST(request: Request, context: { params: Promise<{ member
   try {
     await requirePermission({ userId: session.user.id, permission: "members.manage" });
     const { memberId } = await context.params;
-    const target = parsed.data.action === "SUSPEND" ? "SUSPENDED"
-      : parsed.data.action === "RESIGN" ? "RESIGNED"
-        : parsed.data.action === "MARK_DECEASED" ? "DECEASED" : "ACTIVE";
+
 
     const result = await prisma.$transaction(async (tx) => {
       const current = await tx.memberProfile.findUnique({
@@ -31,11 +30,7 @@ export async function POST(request: Request, context: { params: Promise<{ member
       });
       if (!current) throw new Error("MEMBER_NOT_FOUND");
 
-      if (parsed.data.action === "REINSTATE") {
-        if (current.status !== "SUSPENDED" || !current.membershipNumber) throw new Error("REINSTATEMENT_NOT_ALLOWED");
-      } else if (current.status !== "ACTIVE" || !current.membershipNumber) {
-        throw new Error("ACTIVE_MEMBER_REQUIRED");
-      }
+      const target = resolveMembershipStatus({ action: parsed.data.action, currentStatus: current.status, membershipNumber: current.membershipNumber });
 
       const changed = await tx.memberProfile.updateMany({
         where: { id: memberId, status: current.status },
