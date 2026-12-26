@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotifications } from "@/server/notifications/create";
 
 export async function POST(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -49,7 +50,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const { slug } = await params;
   try {
     const result = await prisma.$transaction(async tx => {
-      const event = await tx.associationEvent.findUnique({ where: { slug }, select: { id: true, capacity: true } });
+      const event = await tx.associationEvent.findUnique({ where: { slug }, select: { id: true, capacity: true, title: true, slug: true } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
       const member = await tx.memberProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
       if (!member) throw new Error("MEMBER_NOT_FOUND");
@@ -57,8 +58,11 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
       if (!current || current.status === "CANCELLED") throw new Error("NOT_REGISTERED");
       await tx.eventRegistration.update({ where: { id: current.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
       if (current.status === "CONFIRMED" && event.capacity !== null) {
-        const next = await tx.eventRegistration.findFirst({ where: { eventId: event.id, status: "WAITLISTED" }, orderBy: { registeredAt: "asc" } });
-        if (next) await tx.eventRegistration.update({ where: { id: next.id }, data: { status: "CONFIRMED" } });
+        const next = await tx.eventRegistration.findFirst({ where: { eventId: event.id, status: "WAITLISTED" }, orderBy: { registeredAt: "asc" }, include: { member: { select: { userId: true } } } });
+        if (next) {
+          await tx.eventRegistration.update({ where: { id: next.id }, data: { status: "CONFIRMED" } });
+          await createNotifications(tx, [next.member.userId], { type: "MEETING", title: "A place is available: " + event.title, body: "Your event registration has been promoted from the waitlist.", href: "/events/" + event.slug, dedupeKey: "event-waitlist-promotion:" + next.id });
+        }
       }
       return { cancelled: true };
     }, { isolationLevel: "Serializable" });
