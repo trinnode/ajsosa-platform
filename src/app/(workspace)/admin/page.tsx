@@ -52,8 +52,7 @@ export default function Admin() {
       })
       .then(result => {
         setCapability(result);
-        const first = links.find(link => result.modules[link.key]);
-        setActive(first?.name ?? "Overview");
+        setActive("Overview");
       })
       .catch(reason => {
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Administration access unavailable.");
