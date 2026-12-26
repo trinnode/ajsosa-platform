@@ -139,18 +139,23 @@ export async function scanPrivateObject(objectKey: string): Promise<"CLEAN" | "I
   return scanBufferWithClamAv(bytes);
 }
 
-export async function promotePrivateObject(objectKey: string, userId: string) {
+export async function promotePrivateObject(objectKey: string, ownerId: string) {
   const filename = objectKey.split("/").pop();
-  if (!filename || !objectKey.startsWith("staging/content/" + userId + "/")) throw new Error("INVALID_MEDIA_OWNER");
-  const approvedKey = "private/content/" + userId + "/" + filename;
+  if (!filename) throw new Error("INVALID_MEDIA_OWNER");
+  let approvedKey: string;
+  if (objectKey.startsWith("staging/content/" + ownerId + "/")) approvedKey = "private/content/" + ownerId + "/" + filename;
+  else if (objectKey.startsWith("staging/receipts/" + ownerId + "/")) approvedKey = "private/receipts/" + ownerId + "/" + filename;
+  else throw new Error("INVALID_MEDIA_OWNER");
   await movePrivateObject(objectKey, approvedKey, { scanStatus: "clean", scannedAt: new Date().toISOString() });
   return approvedKey;
 }
 
-export async function quarantinePrivateObject(objectKey: string, userId: string) {
+export async function quarantinePrivateObject(objectKey: string, ownerId: string) {
   const filename = objectKey.split("/").pop() || "unknown";
-  if (!objectKey.startsWith("staging/content/" + userId + "/")) throw new Error("INVALID_MEDIA_OWNER");
-  const quarantineKey = "quarantine/content/" + userId + "/" + Date.now() + "-" + filename;
+  let quarantineKey: string;
+  if (objectKey.startsWith("staging/content/" + ownerId + "/")) quarantineKey = "quarantine/content/" + ownerId + "/" + Date.now() + "-" + filename;
+  else if (objectKey.startsWith("staging/receipts/" + ownerId + "/")) quarantineKey = "quarantine/receipts/" + ownerId + "/" + Date.now() + "-" + filename;
+  else throw new Error("INVALID_MEDIA_OWNER");
   await movePrivateObject(objectKey, quarantineKey, { scanStatus: "infected", quarantinedAt: new Date().toISOString() });
   return quarantineKey;
 }
@@ -161,8 +166,11 @@ export async function cleanupContentStorage(referencedKeys: Set<string>, options
   const now = Date.now();
   const rules = [
     { prefix: "staging/content/", age: options.stagingAgeMs ?? 24 * 60 * 60 * 1000, referenced: false },
+    { prefix: "staging/receipts/", age: options.stagingAgeMs ?? 24 * 60 * 60 * 1000, referenced: false },
     { prefix: "private/content/", age: options.orphanAgeMs ?? 24 * 60 * 60 * 1000, referenced: true },
+    { prefix: "private/receipts/", age: options.orphanAgeMs ?? 24 * 60 * 60 * 1000, referenced: true },
     { prefix: "quarantine/content/", age: options.quarantineAgeMs ?? 30 * 24 * 60 * 60 * 1000, referenced: false },
+    { prefix: "quarantine/receipts/", age: options.quarantineAgeMs ?? 30 * 24 * 60 * 60 * 1000, referenced: false },
   ];
   const deleted: string[] = [];
   for (const rule of rules) {
