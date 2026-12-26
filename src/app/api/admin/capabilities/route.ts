@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { hasPermission } from "@/server/governance/permissions";
+import { hasAdminWorkspaceAccess, hasPermissionInAnyScope } from "@/server/governance/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +24,7 @@ export async function GET() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
-  const adminAccess = await hasPermission({ userId: session.user.id, permission: "admin.access" });
+  const adminAccess = await hasAdminWorkspaceAccess(session.user.id);
   if (!adminAccess) return NextResponse.json({ error: "Administration access is not assigned to this account." }, { status: 403 });
 
   try {
@@ -40,7 +40,7 @@ export async function GET() {
       }),
       Promise.all(modules.map(async module => {
         const checks = await Promise.all(module.permissions.map(permission =>
-          hasPermission({ userId: session.user.id, permission })
+          hasPermissionInAnyScope(session.user.id, permission)
         ));
         return [module.key, checks.some(Boolean)] as const;
       })),
