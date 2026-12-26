@@ -4,7 +4,7 @@ import { ArrowDownToLine, ArrowUpRight, CalendarDays, Fingerprint, ShieldCheck, 
 
 type Overview = {
   roles: { name: string; code: string; scopeType: string; scopeId: string | null; permissions: string[] }[];
-  permissions: { admin: boolean; members: boolean; finance: boolean; meetings: boolean; announcements: boolean; reports: boolean; governance: boolean };
+  permissions: { admin: boolean; members: boolean; finance: boolean; meetings: boolean; announcements: boolean; withdrawals: boolean; reports: boolean; governance: boolean };
   metrics: { registeredMembers: number; activeMembers: number; awaitingReview: number; attendanceRecords: number; verifiedPaymentsMinor: string; verifiedPaymentCount: number; pendingPayments: number; pendingApprovals: number; upcomingMeetings: number };
   upcomingMeetings: { id: string; title: string; startsAt: string; scope: string; graduationYear: number | null; attendance: number }[];
   recentMeetings: { id: string; title: string; startsAt: string; scope: string; graduationYear: number | null; attendance: number }[];
@@ -56,6 +56,7 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (section: st
     ...(can?.meetings ? [["Manage meetings", CalendarDays, "Meetings and attendance"] as const] : []),
     ...(can?.finance ? [["Review payments", Wallet, "Finance and dues"] as const] : []),
     ...(can?.announcements ? [["Publish notices", Bell, "Announcements"] as const] : []),
+    ...(can?.withdrawals ? [["Review withdrawal approvals", Wallet, "Withdrawals"] as const] : []),
     ...(can?.governance ? [["Officer permissions", Fingerprint, "Governance settings"] as const] : []),
     ...(can?.reports ? [["View reports", ArrowDownToLine, "Reports and exports"] as const] : []),
   ];
@@ -68,7 +69,7 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (section: st
         {can?.members && <article><span>MEMBERS IN YOUR SCOPE</span><strong>{metrics.registeredMembers.toLocaleString("en-NG")}</strong><small>{metrics.activeMembers} active · {metrics.awaitingReview} awaiting review</small></article>}
         {can?.meetings && <article><span>CONFIRMED ATTENDANCE</span><strong>{metrics.attendanceRecords.toLocaleString("en-NG")}</strong><small>{metrics.upcomingMeetings} upcoming meetings</small></article>}
         {can?.finance && <article><span>VERIFIED CONTRIBUTIONS</span><strong>{money(metrics.verifiedPaymentsMinor)}</strong><small>{metrics.verifiedPaymentCount} verified payments · {metrics.pendingPayments} awaiting review</small></article>}
-        {(can?.admin || can?.governance) && <article><span>PENDING APPROVALS</span><strong>{metrics.pendingApprovals.toLocaleString("en-NG")}</strong><small>Requests awaiting an authorised decision</small></article>}
+        {(can?.admin || can?.governance || can?.withdrawals) && <article><span>PENDING APPROVALS</span><strong>{metrics.pendingApprovals.toLocaleString("en-NG")}</strong><small>Requests awaiting an authorised decision</small></article>}
         {can?.announcements && <article><span>COMMUNICATIONS</span><strong>{roles.length}</strong><small>Active officer appointments with notice access</small></article>}
       </div>
       <div className="admin-content-grid">
