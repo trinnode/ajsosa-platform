@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Archive, Edit3, LoaderCircle, Plus, Send } from "lucide-react";
+import { Archive, Edit3, LoaderCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 
 type SetOption = { id: string; graduationYear: number };
@@ -167,21 +167,21 @@ export default function AnnouncementManagement() {
       <span className="workspace-kicker">{editingId ? "EDIT ANNOUNCEMENT" : "NEW ANNOUNCEMENT"}</span>
       <h3>{editingId ? "Update the notice." : "Prepare an official notice."}</h3>
       <form className="finance-form announcement-form" onSubmit={submit}>
-        <label>Title<input required minLength={4} maxLength={160} value={title} onChange={event => { setTitle(event.target.value); if (!editingId) setSlug(slugify(event.target.value)); }} /></label>
-        <label>Public URL slug<input required minLength={3} maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={event => setSlug(slugify(event.target.value))} /></label>
-        <label>Short summary<input maxLength={280} value={summary} onChange={event => setSummary(event.target.value)} placeholder="A short introduction for the announcement list" /></label>
-        <label>Audience<select value={audience} onChange={event => { setAudience(event.target.value as typeof audience); setGraduatingSetId(""); }}><option value="SET">Graduating set notice</option>{canManageGeneral && <><option value="MEMBERS">All verified members</option><option value="PUBLIC">Everyone, including the public</option></>}</select></label>
-        {audience === "SET" && <label>Graduating set<select required value={graduatingSetId} onChange={event => setGraduatingSetId(event.target.value)}><option value="">Choose a set</option>{sets.map(set => <option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select>{!canManageGeneral && <small className="registration-field-help">Only sets assigned to your officer appointment are available.</small>}</label>}
-        <label>Announcement content<textarea required minLength={20} maxLength={20000} rows={8} value={content} onChange={event => setContent(event.target.value)} placeholder="Write the full official notice. Plain text is supported." /></label>
-        <label>Publication state<select value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="DRAFT">Save as draft</option><option value="PUBLISHED">Publish now</option><option value="ARCHIVED">Archive</option></select></label>
-        <div className="announcement-form-actions"><button className="button button-dark" disabled={busy}><Send size={15}/>{busy ? "Saving…" : status === "PUBLISHED" ? "Publish announcement" : "Save announcement"}</button>{editingId && <button type="button" className="member-return-button" onClick={reset}>Cancel edit</button>}</div>
+        <label>Title<input disabled={busy || loading || Boolean(error)} required minLength={4} maxLength={160} value={title} onChange={event => { setTitle(event.target.value); if (!editingId) setSlug(slugify(event.target.value)); }} /></label>
+        <label>Public URL slug<input disabled={busy || loading || Boolean(error)} required minLength={3} maxLength={180} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={event => setSlug(slugify(event.target.value))} /></label>
+        <label>Short summary<input disabled={busy || loading || Boolean(error)} maxLength={280} value={summary} onChange={event => setSummary(event.target.value)} placeholder="A short introduction for the announcement list" /></label>
+        <label>Audience<select disabled={busy || loading || Boolean(error)} value={audience} onChange={event => { setAudience(event.target.value as typeof audience); setGraduatingSetId(""); }}><option value="SET">Graduating set notice</option>{canManageGeneral && <><option value="MEMBERS">All verified members</option><option value="PUBLIC">Everyone, including the public</option></>}</select></label>
+        {audience === "SET" && <label>Graduating set<select disabled={busy || loading || Boolean(error)} required value={graduatingSetId} onChange={event => setGraduatingSetId(event.target.value)}><option value="">Choose a set</option>{sets.map(set => <option key={set.id} value={set.id}>Set {set.graduationYear}</option>)}</select>{!canManageGeneral && <small className="registration-field-help">Only sets assigned to your officer appointment are available.</small>}</label>}
+        <label>Announcement content<textarea disabled={busy || loading || Boolean(error)} required minLength={20} maxLength={20000} rows={8} value={content} onChange={event => setContent(event.target.value)} placeholder="Write the full official notice. Plain text is supported." /></label>
+        <label>Publication state<select disabled={busy || loading || Boolean(error)} value={status} onChange={event => setStatus(event.target.value as typeof status)}><option value="DRAFT">Save as draft</option><option value="PUBLISHED">Publish now</option><option value="ARCHIVED">Archive</option></select></label>
+        <div className="announcement-form-actions"><button className="button button-dark" disabled={busy || loading || Boolean(error)}><Send size={15}/>{busy ? "Saving…" : status === "PUBLISHED" ? "Publish announcement" : "Save announcement"}</button>{editingId && <button type="button" className="member-return-button" onClick={reset} disabled={busy}>Cancel edit</button>}</div>
       </form>
     </section>
     {error && <p className="auth-error" role="alert">{error}</p>}
     <section className="announcement-admin-list">
       {loading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading announcements…</p> : items.length === 0 ? <p className="workspace-empty">No announcements have been created.</p> : items.map(item => <article className="announcement-admin-row" key={item.id}>
         <div><span className={"announcement-status "+item.status.toLowerCase()}>{item.status}</span><h3>{item.title}</h3><p>{item.summary || item.content.slice(0, 180)}</p><small>{item.audience === "SET" ? "Graduating set" : item.audience === "PUBLIC" ? "Public" : "Members"} · Updated {new Date(item.updatedAt).toLocaleDateString("en-GB")}</small></div>
-        <div><button onClick={() => edit(item)}><Edit3 size={14}/> Edit</button>{item.status !== "ARCHIVED" && <button disabled={busy} onClick={() => void archive(item)}><Archive size={14}/> Archive</button>}</div>
+        <div><button disabled={busy || loading} onClick={() => edit(item)}><Edit3 size={14}/> Edit</button>{item.status !== "ARCHIVED" && <button disabled={busy} onClick={() => void archive(item)}><Archive size={14}/> Archive</button>}</div>
       </article>)}
     </section>
   </section>;
