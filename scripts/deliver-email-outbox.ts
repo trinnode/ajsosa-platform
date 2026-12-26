@@ -44,6 +44,7 @@ async function main() {
         subject: candidate.subject,
         html: candidate.html,
         text: candidate.text,
+        messageId: `<ajsosa-${candidate.id}@${new URL(process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost").hostname}>`,
       });
       if (result.accepted !== 1 || result.rejected !== 0) {
         throw new Error("SMTP provider did not accept the notification recipient");
