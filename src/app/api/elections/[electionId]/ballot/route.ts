@@ -39,6 +39,7 @@ export async function POST(request: Request, context: { params: Promise<{ electi
       });
       if (!election) throw new Error("ELECTION_NOT_FOUND");
       const now = new Date();
+      if (!election.allowOnlineVoting) throw new Error("ONLINE_VOTING_DISABLED");
       if (election.status !== "OPEN" || now < election.startsAt || now >= election.endsAt) throw new Error("VOTING_NOT_OPEN");
       const eligibility = await checkElectionEligibility(tx, election, member.id);
       if (!eligibility.eligible) throw new Error("NOT_ELIGIBLE:" + eligibility.reason);
@@ -84,6 +85,7 @@ export async function POST(request: Request, context: { params: Promise<{ electi
   } catch (error) {
     const code = error instanceof Error ? error.message : "BALLOT_FAILED";
     if (code === "ELECTION_NOT_FOUND") return NextResponse.json({ error: "Election not found." }, { status: 404 });
+    if (code === "ONLINE_VOTING_DISABLED") return NextResponse.json({ error: "This election is using supervised physical ballots rather than online voting." }, { status: 409 });
     if (code === "VOTING_NOT_OPEN") return NextResponse.json({ error: "Voting is not currently open for this election." }, { status: 409 });
     if (code.startsWith("NOT_ELIGIBLE:")) return NextResponse.json({ error: code.slice("NOT_ELIGIBLE:".length) }, { status: 403 });
     if (code === "DUPLICATE_OFFICE_SELECTION" || code === "BALLOT_MUST_COVER_EVERY_OFFICE" || code === "CANDIDATE_NOT_APPROVED_FOR_OFFICE") return NextResponse.json({ error: "The ballot selections are invalid. Refresh the election and try again." }, { status: 400 });
