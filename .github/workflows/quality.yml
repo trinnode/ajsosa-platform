@@ -100,7 +100,7 @@ jobs:
           S3_SECRET_ACCESS_KEY: ci-only
         run: |
           set -euo pipefail
-          npm install --no-save --package-lock=false playwright@1.58.2
+          npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium
           openssl genpkey -algorithm ED25519 -out /tmp/ajsosa-ci-private.pem
           CREDENTIAL_PRIVATE_KEY_BASE64=$(openssl pkey -in /tmp/ajsosa-ci-private.pem -outform DER | base64 -w0)
