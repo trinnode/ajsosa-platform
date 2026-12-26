@@ -71,8 +71,8 @@ export default function AnnouncementManagement() {
     setSlug("");
     setSummary("");
     setContent("");
-    setAudience("MEMBERS");
-    setGraduatingSetId("");
+    setAudience(canManageGeneral ? "MEMBERS" : "SET");
+    setGraduatingSetId(canManageGeneral ? "" : sets[0]?.id || "");
     setStatus("DRAFT");
   }
 
