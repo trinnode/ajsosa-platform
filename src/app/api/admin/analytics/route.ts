@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/server/governance/permissions";
+import { hasPermission } from "@/server/governance/permissions";
 
 export const dynamic="force-dynamic";
 
@@ -10,7 +10,8 @@ export async function GET(){
  const session=await auth.api.getSession({headers:await headers()});
  if(!session)return NextResponse.json({error:"Authentication required"},{status:401});
  try{
-  await requirePermission({userId:session.user.id,permission:"reports.read"});
+  const canRead = await hasPermission({userId:session.user.id,permission:"reports.read"}) || await hasPermission({userId:session.user.id,permission:"reports.export"});
+  if (!canRead) throw new Error("FORBIDDEN");
   const now=new Date();
   const from=new Date(now.getFullYear(),now.getMonth()-11,1);
   const [totalMembers,activeMembers,pendingMembers,sets,attendance,payments,meetings]=await Promise.all([
