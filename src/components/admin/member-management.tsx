@@ -15,7 +15,7 @@ type MemberRow = {
   createdAt: string;
   approvedAt: string | null;
   registrationPaymentVerified: boolean;
-  customFields: Record<string, string | number | boolean> | null;
+  customFields?: Record<string, string | number | boolean> | null;
 };
 
 export default function MemberManagement() {
