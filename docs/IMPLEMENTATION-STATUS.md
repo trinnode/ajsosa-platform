@@ -53,8 +53,9 @@ This document separates implemented workflows from release requirements and prod
 - **Committee and event management:** committee records, committee membership, event records and scoped meeting eligibility.
 - **Governance:** election rules and policy editor, nomination appeal flow, independent observer workflow and formal results certification.
 - **Additional association services:** welfare cases, mentorship, volunteering, projects and alumni opportunities.
+- **Role-specific dashboards:** the current administration overview is an association-wide summary. Dedicated President, Secretary, Treasurer and set-officer dashboards with permission-filtered metrics and quick actions are not yet implemented. The administration navigation also needs capability-aware filtering so officers do not see modules they cannot open.
 - **Reporting:** PDF layouts, field selection, large asynchronous exports and scheduled reports.
-- **Testing:** browser based end to end tests for all critical member, officer, payment, attendance, credential, election and governance journeys; accessibility, mobile performance and penetration testing.
+- **Testing:** browser based end to end tests for all critical member, officer, payment, attendance, credential, election and governance journeys; scoped announcement permission tests; accessibility, mobile performance and penetration testing.
 - **Operations:** production hosting, domain and TLS, monitored logs and alerts, database and object storage backups, tested restore, incident drills and rollback.
 - **Privacy and legal:** retention schedule, consent and privacy notices, data export and deletion processes, and Nigeria Data Protection Act compliance review.
 
