@@ -114,7 +114,10 @@ export async function POST(request: Request) {
     }
     const announcement = await prisma.$transaction(async (tx) => {
       if (!(await hasPublishPermissionInTransaction(tx, session.user.id, data.audience, data.graduatingSetId))) throw new Error("FORBIDDEN");
-      if (data.audience === "SET" && !(await tx.graduatingSet.findFirst({ where: { id: data.graduatingSetId, isActive: true }, select: { id: true } }))) throw new Error("SET_UNAVAILABLE");
+      if (data.audience === "SET") {
+        const set = await tx.graduatingSet.findUnique({ where: { id: data.graduatingSetId }, select: { id: true, isActive: true } });
+        if (!set || (!set.isActive && data.status === "PUBLISHED")) throw new Error("SET_UNAVAILABLE");
+      }
       const created = await tx.announcement.create({
         data: {
           title: data.title, slug: data.slug, summary: data.summary, content: data.content,
@@ -165,10 +168,6 @@ export async function PATCH(request: Request) {
     if (!current) return NextResponse.json({ error: "Announcement not found." }, { status: 404 });
     if (!(await canManageAudience(session.user.id, current.audience, current.graduatingSetId))) return denied();
     if (!(await canManageAudience(session.user.id, data.audience, data.graduatingSetId))) return denied();
-    if (data.audience === "SET") {
-      const set = await prisma.graduatingSet.findFirst({ where: { id: data.graduatingSetId, isActive: true }, select: { id: true } });
-      if (!set) return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
-    }
     const updated = await prisma.$transaction(async (tx) => {
       if (!(await hasPublishPermissionInTransaction(tx, session.user.id, current.audience, current.graduatingSetId))) throw new Error("FORBIDDEN");
       if (!(await hasPublishPermissionInTransaction(tx, session.user.id, data.audience, data.graduatingSetId))) throw new Error("FORBIDDEN");
