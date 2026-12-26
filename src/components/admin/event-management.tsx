@@ -39,6 +39,7 @@ export default function EventManagement() {
   const [attendeeCounts, setAttendeeCounts] = useState({ confirmed: 0, waitlisted: 0, cancelled: 0 });
   const [attendeesLoading, setAttendeesLoading] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<EventRow | null>(null);
+  const [cancelRegistrationTarget, setCancelRegistrationTarget] = useState<RegistrationRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -117,6 +118,26 @@ export default function EventManagement() {
     } finally { lock.current = false; setBusy(false); }
   }
 
+  async function cancelRegistration() {
+    if (!cancelRegistrationTarget || !attendeeEventId || lock.current) return;
+    lock.current = true; setBusy(true);
+    try {
+      const response = await fetch("/api/admin/events/" + encodeURIComponent(attendeeEventId) + "/registrations/" + encodeURIComponent(cancelRegistrationTarget.id), {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "cancel" }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Registration could not be cancelled.");
+      toast.success("Registration cancelled", { description: result.promoted ? "The next waitlisted member has been promoted." : cancelRegistrationTarget.member.name });
+      setCancelRegistrationTarget(null);
+      const selectedEvent = events.find(item => item.id === attendeeEventId);
+      if (selectedEvent) await loadRegistrations(selectedEvent);
+      await load();
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Registration could not be cancelled.";
+      setError(message); toast.error("Registration cancellation unsuccessful", { description: message });
+    } finally { lock.current = false; setBusy(false); }
+  }
+
   async function uploadMedia(): Promise<Asset[]> {
     const assets: Asset[] = [];
     for (const file of files) {
@@ -183,9 +204,12 @@ export default function EventManagement() {
       </form>
     </section>
     <section className="announcement-admin-list"><h3>Published and scheduled events</h3>{loading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading events…</p> : error && events.length === 0 ? <p className="workspace-empty">{error} <button onClick={() => void load()}>Retry</button></p> : events.length === 0 ? <p className="workspace-empty">No events have been created yet.</p> : events.map(item => <article className="announcement-admin-row" key={item.id}><div><span className={"announcement-status "+item.status.toLowerCase()}>{item.status}</span><h3>{item.title}</h3><p>{item.startsAt ? new Date(item.startsAt).toLocaleString("en-GB") : ""} · {item.venue || "Venue to be confirmed"}</p><small>{item.audience === "SET" ? "Set " + (item.graduatingSet?.graduationYear || "") : item.audience === "PUBLIC" ? "Public" : "Members"} · {item._count.registrations} registrations{item.capacity ? " / " + item.capacity + " places" : ""}</small></div><div className="event-row-actions"><a className="underlined-link" href={"/events/"+item.slug} target="_blank" rel="noreferrer">View ↗</a><button type="button" disabled={busy || item.status === "CANCELLED" || item.status === "COMPLETED"} onClick={() => editEvent(item)}><Edit3 size={14}/> Edit</button><button type="button" disabled={busy} onClick={() => void loadRegistrations(item)}><Users size={14}/> Attendees</button>{item.status !== "CANCELLED" && item.status !== "COMPLETED" && <button type="button" disabled={busy} onClick={() => setCancelTarget(item)}><Ban size={14}/> Cancel</button>}</div></article>)}</section>
-    {attendeeEventId && <section className="finance-panel event-attendee-panel"><div className="member-management-heading"><div><span className="workspace-kicker">EVENT REGISTRATION</span><h3>Attendee register</h3><p>{events.find(item => item.id === attendeeEventId)?.title || "Selected event"}</p></div><div className="event-row-actions"><a className="member-return-button" href={"/api/admin/events/" + encodeURIComponent(attendeeEventId) + "/registrations/export"}><Download size={14}/> Export CSV</a><button type="button" className="member-return-button" onClick={() => { attendeeSeq.current += 1; setAttendeeEventId(""); setAttendeesLoading(false); }}>Close</button></div></div><div className="event-attendee-counts"><span>{attendeeCounts.confirmed} confirmed</span><span>{attendeeCounts.waitlisted} waitlisted</span><span>{attendeeCounts.cancelled} cancelled</span></div>{attendeesLoading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading registrations…</p> : attendees.length === 0 ? <p className="workspace-empty">No registrations have been recorded for this event.</p> : <div className="event-attendee-list">{attendees.map(item => <article key={item.id}><div><strong>{item.member.name}</strong><small>{item.member.membershipNumber || "Membership number pending"} · Set {item.member.graduationYear}</small></div><span className={"announcement-status "+item.status.toLowerCase()}>{item.status}</span><time>{new Date(item.registeredAt).toLocaleString("en-GB")}</time></article>)}</div>}</section>}
+    {attendeeEventId && <section className="finance-panel event-attendee-panel"><div className="member-management-heading"><div><span className="workspace-kicker">EVENT REGISTRATION</span><h3>Attendee register</h3><p>{events.find(item => item.id === attendeeEventId)?.title || "Selected event"}</p></div><div className="event-row-actions"><a className="member-return-button" href={"/api/admin/events/" + encodeURIComponent(attendeeEventId) + "/registrations/export"}><Download size={14}/> Export CSV</a><button type="button" className="member-return-button" onClick={() => { attendeeSeq.current += 1; setAttendeeEventId(""); setAttendeesLoading(false); }}>Close</button></div></div><div className="event-attendee-counts"><span>{attendeeCounts.confirmed} confirmed</span><span>{attendeeCounts.waitlisted} waitlisted</span><span>{attendeeCounts.cancelled} cancelled</span></div>{attendeesLoading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading registrations…</p> : attendees.length === 0 ? <p className="workspace-empty">No registrations have been recorded for this event.</p> : <div className="event-attendee-list">{attendees.map(item => <article key={item.id}><div><strong>{item.member.name}</strong><small>{item.member.membershipNumber || "Membership number pending"} · Set {item.member.graduationYear}</small></div><div className="event-row-actions"><span className={"announcement-status "+item.status.toLowerCase()}>{item.status}</span><time>{new Date(item.registeredAt).toLocaleString("en-GB")}</time>{["CONFIRMED", "WAITLISTED"].includes(item.status) && <button type="button" disabled={busy || attendeesLoading} onClick={() => setCancelRegistrationTarget(item)}><Ban size={13}/> Cancel registration</button>}</div></article>)}</div>}</section>}
     <ConfirmDialog open={Boolean(cancelTarget)} onOpenChange={open => { if (!open) setCancelTarget(null); }} title="Cancel this event?" description={cancelTarget ? "Members who registered will be notified that “" + cancelTarget.title + "” has been cancelled. This action cannot be undone." : undefined}>
       <div className="announcement-form-actions"><button type="button" className="button button-dark" disabled={busy} onClick={() => void cancelEvent()}>{busy ? "Cancelling…" : "Confirm cancellation"}</button><button type="button" className="member-return-button" disabled={busy} onClick={() => setCancelTarget(null)}>Keep event</button></div>
+    </ConfirmDialog>
+    <ConfirmDialog open={Boolean(cancelRegistrationTarget)} onOpenChange={open => { if (!open) setCancelRegistrationTarget(null); }} title="Cancel this member's registration?" description={cancelRegistrationTarget ? (cancelRegistrationTarget.status === "CONFIRMED" ? "This will release the confirmed place. The next eligible waitlisted member will be promoted automatically when a place is available." : "This will remove the member from the event waitlist.") : undefined}>
+      <div className="announcement-form-actions"><button type="button" className="button button-dark" disabled={busy} onClick={() => void cancelRegistration()}>{busy ? "Cancelling…" : "Confirm cancellation"}</button><button type="button" className="member-return-button" disabled={busy} onClick={() => setCancelRegistrationTarget(null)}>Keep registration</button></div>
     </ConfirmDialog>
   </section>;
 }
