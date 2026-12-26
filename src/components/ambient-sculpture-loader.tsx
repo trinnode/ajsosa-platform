@@ -15,7 +15,8 @@ export default function AmbientSculptureLoader() {
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const compactScreen = window.matchMedia("(max-width: 800px)").matches;
-    const lowMemory = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4;
+    const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    const lowMemory = typeof deviceMemory === "number" && deviceMemory <= 4;
     const lowCpu = typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 4;
 
     // The 3D decoration is intentionally omitted on phones and low-resource devices.
