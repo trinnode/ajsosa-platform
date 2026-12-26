@@ -32,7 +32,7 @@ export async function checkElectionEligibility(
   }
   if (election.requireDuesCurrent) {
     const obligations = await tx.duesObligation.findMany({
-      where: { memberId: member.id },
+      where: { memberId: member.id, dueAt: { lte: new Date() } },
       include: { allocations: { where: { payment: { status: "VERIFIED" } }, select: { amountMinor: true } } },
     });
     const due = obligations.reduce((sum, item) => sum + item.amountMinor, 0n);
