@@ -52,7 +52,7 @@ export async function GET() {
       orderBy: [{ updatedAt: "desc" }],
       include: { graduatingSet: { select: { graduationYear: true } } },
     });
-    return NextResponse.json({ announcements, sets: permittedSets.map(({ id, graduationYear }) => ({ id, graduationYear })) });
+    return NextResponse.json({ announcements, sets: permittedSets.map(({ id, graduationYear }) => ({ id, graduationYear })), canManageAssociation: associationAccess });
   } catch {
     return NextResponse.json({ error: "Announcements could not be loaded." }, { status: 500 });
   }
