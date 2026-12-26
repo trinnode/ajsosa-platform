@@ -31,7 +31,7 @@ const updateSchema = z.object({
   registrationOpensAt: z.string().datetime().optional(),
   registrationClosesAt: z.string().datetime().optional(),
   capacity: z.number().int().positive().max(100000).optional(),
-  status: z.enum(["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"]),
+  status: z.enum(["DRAFT", "PUBLISHED"]),
   media: mediaSchema,
 }).superRefine((value, ctx) => {
   if (value.audience === "SET" && !value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "Choose a graduating set." });
@@ -127,6 +127,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
 
     if (current.status === "CANCELLED" || current.status === "COMPLETED") return NextResponse.json({ error: "Cancelled or completed events cannot be edited." }, { status: 409 });
+    if (current.status === "PUBLISHED" && body?.status === "DRAFT") return NextResponse.json({ error: "A published event cannot be reverted to draft. Cancel it instead so registrants are notified." }, { status: 409 });
 
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Check the event details." }, { status: 400 });
