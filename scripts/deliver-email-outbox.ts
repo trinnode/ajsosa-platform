@@ -39,7 +39,8 @@ async function main() {
     claimed += 1;
     const attempt = candidate.attempts + 1;
 
-    if (!candidate.user.emailVerified || !candidate.user.emailNotificationsEnabled || candidate.user.email !== candidate.toEmail) {
+    const currentUser = await prisma.user.findUnique({ where: { id: candidate.userId }, select: { email: true, emailVerified: true, emailNotificationsEnabled: true } });
+    if (!currentUser || !currentUser.emailVerified || !currentUser.emailNotificationsEnabled || currentUser.email !== candidate.toEmail) {
       await prisma.emailDelivery.update({ where: { id: candidate.id }, data: { status: "CANCELLED", lockedAt: null, lastError: null } });
       continue;
     }
