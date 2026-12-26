@@ -66,7 +66,7 @@ export async function POST(request: Request, context: { params: Promise<{ meetin
       });
       if (nextStatus === "OPEN") {
         const recipients = await tx.memberProfile.findMany({
-          where: { status: "ACTIVE", ...(meeting.scope === "SET" ? { graduatingSetId: meeting.graduatingSetId ?? undefined } : {}) },
+          where: { status: "ACTIVE", ...(meeting.scope === "SET" ? { graduatingSetId: meeting.graduatingSetId ?? null } : {}) },
           select: { userId: true },
         });
         await createNotifications(tx, recipients.map(member => member.userId), {
