@@ -36,7 +36,10 @@ jobs:
       - name: Update every direct dependency to its latest stable release
         run: |
           npx --yes npm-check-updates@latest --upgrade --target latest
+          # eslint-config-next currently peers with ESLint 9, not ESLint 10.
+          npm pkg set 'devDependencies.eslint=^9.39.5'
           npm install
+          npm audit fix
       - name: Check dependency advisories
         run: npm audit
       - name: Validate and generate Prisma client
