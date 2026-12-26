@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "admin:bootstrap": "tsx prisma/seed.ts",
     "db:push": "prisma db push",
     "test": "tsx --test tests/core.test.ts",
     "storage:cleanup": "tsx scripts/cleanup-content-uploads.ts",

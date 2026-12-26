@@ -34,13 +34,25 @@ Set the values in `.env.example` in a private environment file or secret manager
 
 Start the stack with `docker compose up --build -d`. Compose runs the committed Prisma migrations in a one shot migration service before the web container starts. PostgreSQL and Redis use persistent volumes. Do not expose the database port publicly.
 
-For the first administrator, create and verify the account through the application, then run:
+For Docker deployments, configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the private environment file before starting the migration/bootstrap service. The password must be 12–128 characters. The bootstrap creates the account if needed, marks the configured email verified, creates its Better Auth credential, and assigns the System Administrator position and permissions.
+
+For Vercel, add these server-side environment variables for the Production environment:
+
+- `ADMIN_EMAIL`: administrator sign-in email.
+- `ADMIN_PASSWORD`: administrator password (12–128 characters).
+- `ADMIN_NAME` (optional): display name shown in the portal.
+
+Then set the Vercel **Build Command** to:
 
 ```sh
-docker compose run --rm -e INITIAL_ADMIN_EMAIL=admin@example.org migrate npm run db:seed
+npm run db:generate && npm run db:deploy && npm run admin:bootstrap && npm run build
 ```
 
-Use the actual verified administrator email. Remove `INITIAL_ADMIN_EMAIL` from the runtime environment after bootstrap. The seed creates the system administrator role and default withdrawal approval policy; it does not create sample members or financial transactions.
+The database migration step runs before the bootstrap. On every deployment, the bootstrap checks the configured password using Better Auth's password verifier. If it is unchanged, it leaves the credential and active sessions alone. If it has changed, it stores a fresh Better Auth password hash and revokes that administrator's existing sessions. If the email changes, it creates/updates the newly configured account and revokes the prior bootstrap administrator's system-admin assignment and sessions. Other manually assigned administrators are not changed.
+
+Changing either credential in Vercel and redeploying therefore updates the login. Keep both variables server-side only: do not prefix them with `NEXT_PUBLIC_`, put them in source control, or paste them into chat. The bootstrap does not print the password. The same environment variables should be set only for the production deployment, not Preview deployments unless a separate preview administrator is intended.
+
+The seed creates the system administrator role and default withdrawal approval policy; it does not create sample members or financial transactions.
 
 The `NEXT_PUBLIC_APP_URL` value is compiled into browser assets at image build time. Set it to the final public HTTPS origin before running the production build. Changing only the container runtime variable does not rewrite already built browser assets.
 
