@@ -78,7 +78,7 @@ async function main() {
   } else {
     email = legacyEmail!;
     user = await prisma.user.findUnique({ where: { email } });
-    if (!user) throw new Error("The initial administrator account does not exist. Set ADMIN_EMAIL and ADMIN_PASSWORD to bootstrap it from Vercel.");
+    if (!user) throw new Error("The initial administrator account does not exist. Set ADMIN_EMAIL and ADMIN_PASSWORD to bootstrap it from the deployment environment.");
     if (!user.emailVerified) throw new Error("The initial administrator account must have a verified email address.");
   }
 
@@ -283,12 +283,12 @@ async function main() {
         action: "INITIAL_ADMIN_ACCESS_BOOTSTRAPPED",
         entityType: "AssociationPosition",
         entityId: position.id,
-        metadata: { email, positionCode: position.code, source: configuredEmail ? "vercel-environment" : "manual-bootstrap" },
+        metadata: { email, positionCode: position.code, source: configuredEmail ? "deployment-environment" : "manual-bootstrap" },
       },
     });
   }
 
-  process.stdout.write(`Administrator access assigned to ${email}. Remove INITIAL_ADMIN_EMAIL from the environment after bootstrap.\n`);
+  process.stdout.write(`Administrator access assigned to ${email}. Keep ADMIN_EMAIL and ADMIN_PASSWORD in the server-side secret store; never expose them to the browser.\n`);
 }
 
 main()
