@@ -1,8 +1,8 @@
 import { prisma } from "../src/lib/prisma";
 import { sendTransactionalEmail } from "../src/lib/mailer";
+import { resolveEmailRetry } from "../src/server/notifications/retry";
 
 const BATCH_SIZE = 25;
-const MAX_ATTEMPTS = 8;
 const STALE_LOCK_MS = 15 * 60 * 1000;
 
 async function main() {
@@ -54,20 +54,19 @@ async function main() {
       });
       sent += 1;
     } catch (error) {
-      const terminal = attempt >= MAX_ATTEMPTS;
-      const delayMs = Math.min(6 * 60 * 60 * 1000, 30_000 * (2 ** Math.min(attempt - 1, 10)));
+      const retry = resolveEmailRetry(attempt);
       const message = error instanceof Error ? error.message.slice(0, 1000) : "Unknown SMTP delivery error";
       await prisma.emailDelivery.update({
         where: { id: candidate.id },
         data: {
-          status: terminal ? "DEAD" : "FAILED",
+          status: retry.status,
           lockedAt: null,
-          nextAttemptAt: new Date(Date.now() + delayMs),
+          nextAttemptAt: retry.nextAttemptAt,
           lastError: message,
         },
       });
       failed += 1;
-      process.stderr.write(JSON.stringify({ event: "email_delivery_failed", deliveryId: candidate.id, attempt, terminal, error: message }) + "\n");
+      process.stderr.write(JSON.stringify({ event: "email_delivery_failed", deliveryId: candidate.id, attempt, terminal: retry.terminal, error: message }) + "\n");
     }
   }
 
