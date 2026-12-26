@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const now = new Date();
   const session = await auth.api.getSession({ headers: await headers() });
-  const member = session ? await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { status: true, graduatingSetId: true } }) : null;
+  const member = session ? await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { id: true, status: true, graduatingSetId: true } }) : null;
   const audience = !member || member.status !== "ACTIVE" ? ["PUBLIC"] : ["PUBLIC", "MEMBERS", "SET"];
   const events = await prisma.associationEvent.findMany({
     where: {
