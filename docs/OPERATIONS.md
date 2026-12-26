@@ -45,7 +45,7 @@ For Vercel, add these server-side environment variables for the Production envir
 Then set the Vercel **Build Command** to:
 
 ```sh
-npm run db:deploy && npm run admin:bootstrap && npm run build
+npm run db:generate && npm run db:deploy && npm run admin:bootstrap && npm run build
 ```
 
 The database migration step runs before the bootstrap. On every deployment, the bootstrap checks the configured password using Better Auth's password verifier. If it is unchanged, it leaves the credential and active sessions alone. If it has changed, it stores a fresh Better Auth password hash and revokes that administrator's existing sessions. If the email changes, it creates/updates the newly configured account and revokes the prior bootstrap administrator's system-admin assignment and sessions. Other manually assigned administrators are not changed.
