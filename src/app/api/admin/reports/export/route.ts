@@ -22,6 +22,11 @@ export async function GET(request:NextRequest){
   const paymentStatus=requestedStatus&&["PENDING","UNDER_REVIEW","VERIFIED","REJECTED","FAILED","REFUNDED"].includes(requestedStatus)?requestedStatus as PaymentStatus:"VERIFIED";
   const from=params.get("from")?new Date(params.get("from")!):undefined;
   const to=params.get("to")?new Date(params.get("to")!):undefined;
+  if((from&&Number.isNaN(from.getTime()))||(to&&Number.isNaN(to.getTime())))return NextResponse.json({error:"Provide valid report date filters."},{status:400});
+  if(from&&to&&from>to)return NextResponse.json({error:"The report start date must be before its end date."},{status:400});
+  if(!["members","attendance","payments"].includes(type))return NextResponse.json({error:"Choose members, attendance or payments."},{status:400});
+  if(requestedStatus&&type==="members"&&!["PENDING","ACTIVE","SUSPENDED","RESIGNED","DECEASED"].includes(requestedStatus))return NextResponse.json({error:"Choose a valid membership status."},{status:400});
+  if(requestedStatus&&type==="payments"&&!["PENDING","UNDER_REVIEW","VERIFIED","REJECTED","FAILED","REFUNDED"].includes(requestedStatus))return NextResponse.json({error:"Choose a valid payment status."},{status:400});
   const workbook=new ExcelJS.Workbook();
   workbook.creator="AJSOSA";
   workbook.created=new Date();
@@ -80,6 +85,14 @@ export async function GET(request:NextRequest){
   sheet.eachRow((row,rowNumber)=>{
    if(rowNumber>1)row.alignment={vertical:"middle"};
    row.height=rowNumber===1?28:21;
+  });
+  await prisma.auditLog.create({
+   data:{
+    actorId:session.user.id,
+    action:"ASSOCIATION_REPORT_EXPORTED",
+    entityType:"Report",
+    metadata:{type,setId:setId??null,status:requestedStatus??null,from:from?.toISOString()??null,to:to?.toISOString()??null,rowCount:sheet.rowCount},
+   },
   });
   const buffer=await workbook.xlsx.writeBuffer();
   const filename="ajsosa-"+type+"-"+new Date().toISOString().slice(0,10)+".xlsx";
