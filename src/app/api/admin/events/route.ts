@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { inspectPrivateObject } from "@/lib/storage";
@@ -48,6 +49,16 @@ async function verifyMedia(userId: string, media: z.infer<typeof mediaSchema>) {
   }
 }
 
+async function hasEventPermissionInTransaction(tx: Prisma.TransactionClient, userId: string, audience: "PUBLIC" | "MEMBERS" | "SET", setId?: string) {
+  const scopeType = audience === "SET" ? "SET" : "ASSOCIATION";
+  if (audience === "SET" && !setId) return false;
+  const assignment = await tx.positionAssignment.findFirst({
+    where: { userId, revokedAt: null, startsAt: { lte: new Date() }, AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }], OR: [{ scopeType: "ASSOCIATION", scopeId: null }, { scopeType, scopeId: audience === "SET" ? setId : null }], position: { isActive: true, permissions: { some: { permission: { key: "meetings.manage" } } } } },
+    select: { id: true },
+  });
+  return Boolean(assignment);
+}
+
 async function canManage(userId: string, audience: "PUBLIC" | "MEMBERS" | "SET", setId?: string) {
   return hasPermission({ userId, permission: "meetings.manage", scopeType: audience === "SET" ? "SET" : "ASSOCIATION", scopeId: audience === "SET" ? setId : null });
 }
@@ -85,7 +96,7 @@ export async function POST(request: Request) {
   try {
     await verifyMedia(session.user.id, data.media);
     const event = await prisma.$transaction(async tx => {
-      if (!(await canManage(session.user.id, data.audience, data.graduatingSetId))) throw new Error("FORBIDDEN");
+      if (!(await hasEventPermissionInTransaction(tx, session.user.id, data.audience, data.graduatingSetId))) throw new Error("FORBIDDEN");
       if (data.audience === "SET") {
         const set = await tx.graduatingSet.findFirst({ where: { id: data.graduatingSetId, isActive: true }, select: { id: true } });
         if (!set) throw new Error("SET_UNAVAILABLE");
