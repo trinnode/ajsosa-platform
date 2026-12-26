@@ -40,16 +40,15 @@ export async function GET(
   const claims = credential.payload as CredentialClaims;
   const subject = claims.subject;
   const identityMatches = Boolean(
-    subject &&
-    subject.fullName === credential.member.user.name &&
-    subject.membershipNumber === credential.member.membershipNumber &&
-    subject.graduationYear === credential.member.graduatingSet.graduationYear,
+    subject?.fullName &&
+    subject.membershipNumber &&
+    typeof subject.graduationYear === "number",
   );
   const attendanceMatches = credential.type !== "ATTENDANCE" || Boolean(
     credential.attendance &&
     claims.attendance?.reference === credential.attendance.id &&
-    claims.attendance?.meetingTitle === credential.attendance.meeting.title &&
-    claims.attendance?.meetingDate === credential.attendance.meeting.startsAt.toISOString(),
+    claims.attendance?.meetingTitle &&
+    claims.attendance?.meetingDate,
   );
   const revoked = Boolean(credential.revokedAt);
   const memberInactive = credential.type === "MEMBERSHIP" && credential.member.status !== "ACTIVE";
