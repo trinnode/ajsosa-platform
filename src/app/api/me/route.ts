@@ -12,7 +12,7 @@ export async function GET() {
   const member = await prisma.memberProfile.findUnique({
     where: { userId: session.user.id },
     include: {
-      user: { select: { name: true } },
+      user: { select: { name: true, email: true } },
       graduatingSet: { select: { graduationYear: true } },
       _count: { select: { attendance: true, credentials: { where: { revokedAt: null } } } },
       attendance: {
@@ -59,6 +59,9 @@ export async function GET() {
   return NextResponse.json({
     member: {
       name: member.user.name,
+      email: member.user.email,
+      phone: member.phone,
+      dateOfBirth: member.dateOfBirth,
       membershipNumber: member.membershipNumber,
       status: member.status,
       directoryVisible: member.directoryVisible,
