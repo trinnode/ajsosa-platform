@@ -36,6 +36,10 @@ export async function createAttendanceSession(input: {
   }
 
   const session = await prisma.$transaction(async (tx) => {
+    await tx.attendanceSession.updateMany({
+      where: { meetingId: meeting.id, revokedAt: null, expiresAt: { gt: now } },
+      data: { revokedAt: now },
+    });
     const created = await tx.attendanceSession.create({
       data: {
         meetingId: meeting.id,
