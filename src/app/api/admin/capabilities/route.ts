@@ -10,7 +10,7 @@ const modules = [
   { key: "members", permissions: ["members.read", "members.manage"] },
   { key: "registration", permissions: ["members.manage"] },
   { key: "sets", permissions: ["sets.manage"] },
-  { key: "meetings", permissions: ["meetings.manage", "meetings.attendance.manage"] },
+  { key: "meetings", permissions: ["meetings.manage"] },
   { key: "credentials", permissions: ["credentials.manage"] },
   { key: "finance", permissions: ["finance.read"] },
   { key: "withdrawals", permissions: ["finance.withdrawals.manage", "finance.withdrawals.approve"] },
