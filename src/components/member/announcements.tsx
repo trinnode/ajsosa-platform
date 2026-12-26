@@ -39,7 +39,7 @@ export default function MemberAnnouncements() {
     {loading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading announcements…</p> : items.length === 0 ? <div className="news-empty"><h3>No new announcements.</h3><p>Notices for your membership and graduating set will appear here.</p></div> : <div className="news-list">{items.map(item => <article className="news-card" key={item.id}>
       <span>{item.audience === "SET" ? "YOUR GRADUATING SET" : item.audience === "MEMBERS" ? "MEMBER NOTICE" : "PUBLIC NOTICE"} · {item.publishedAt ? new Date(item.publishedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" }) : ""}</span>
       <h2>{item.title}</h2>
-      <p>{item.summary || item.content.slice(0, 220) + (item.content.length > 220 ? "…" : "")}</p>
+      <p>{item.summary || item.content}</p>
       {item.audience === "PUBLIC" && <Link className="underlined-link" href={"/news/" + item.slug}>Read public notice ↗</Link>}
     </article>)}</div>}
   </section>;
