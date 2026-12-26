@@ -12,6 +12,7 @@ type Announcement = {
   content: string;
   audience: string;
   publishedAt: string | null;
+  media: { name: string; contentType: string; url: string }[];
 };
 
 export default function MemberAnnouncements() {
@@ -40,6 +41,7 @@ export default function MemberAnnouncements() {
       <span>{item.audience === "SET" ? "YOUR GRADUATING SET" : item.audience === "MEMBERS" ? "MEMBER NOTICE" : "PUBLIC NOTICE"} · {item.publishedAt ? new Date(item.publishedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" }) : ""}</span>
       <h2>{item.title}</h2>
       <p>{item.summary || item.content}</p>
+      {item.media?.filter(Boolean).map((asset, index) => asset.contentType.startsWith("image/") ? <a key={index} href={asset.url} target="_blank" rel="noreferrer"><img className="content-cover-image" src={asset.url} alt={asset.name} loading="lazy"/></a> : <p key={index}><a href={asset.url} target="_blank" rel="noreferrer">Download attachment: {asset.name}</a></p>)}
       {item.audience === "PUBLIC" && <Link className="underlined-link" href={"/news/" + item.slug}>Read public notice ↗</Link>}
     </article>)}</div>}
   </section>;
