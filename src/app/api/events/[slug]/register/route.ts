@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
+export async function POST(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
     const { slug } = await params;
