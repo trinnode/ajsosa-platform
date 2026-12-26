@@ -34,8 +34,9 @@ export async function GET() {
     const canFinance = hasAssociation("finance.read") || hasAssociation("finance.manage") || scopedPermissionSetIds("finance.read").length > 0;
     const canMeetings = hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage") || scopedPermissionSetIds("meetings.manage").length > 0 || scopedPermissionSetIds("meetings.attendance.manage").length > 0;
     const canAnnouncements = hasAssociation("announcements.manage") || scopedPermissionSetIds("announcements.manage").length > 0;
+    const canWithdrawals = hasAssociation("finance.withdrawals.manage") || hasAssociation("finance.withdrawals.approve");
     const canReports = hasAssociation("reports.read");
-    if (!roles.length || (!isAdmin && !canMembers && !canFinance && !canMeetings && !canAnnouncements && !canReports && !hasAssociation("governance.manage"))) {
+    if (!roles.length || (!isAdmin && !canMembers && !canFinance && !canMeetings && !canAnnouncements && !canWithdrawals && !canReports && !hasAssociation("governance.manage"))) {
       return NextResponse.json({ error: "No active officer permissions are assigned to this account." }, { status: 403 });
     }
 
@@ -66,7 +67,7 @@ export async function GET() {
       canMeetings || canReports ? prisma.attendanceRecord.count({ where: { ...meetingWhere, status: { in: ["PRESENT", "LATE"] } } }) : Promise.resolve(0),
       canFinance ? prisma.payment.aggregate({ where: { ...paymentWhere, status: "VERIFIED" }, _sum: { amountMinor: true }, _count: { _all: true } }) : Promise.resolve({ _sum: { amountMinor: null }, _count: { _all: 0 } }),
       canFinance ? prisma.payment.count({ where: { ...paymentWhere, status: { in: ["UNDER_REVIEW", "PENDING"] } } }) : Promise.resolve(0),
-      isAdmin || hasAssociation("approvals.read") || hasAssociation("finance.withdrawals.approve") ? prisma.approvalRequest.count({ where: { status: "PENDING" } }) : Promise.resolve(0),
+      isAdmin || hasAssociation("approvals.read") ? prisma.approvalRequest.count({ where: { status: "PENDING" } }) : canWithdrawals ? prisma.approvalRequest.count({ where: { status: "PENDING", actionKey: "WITHDRAWAL" } }) : Promise.resolve(0),
       isAdmin || canReports ? prisma.auditLog.findMany({ take: 8, orderBy: { createdAt: "desc" }, include: { actor: { select: { name: true } } } }) : Promise.resolve([]),
       canMeetings ? prisma.meeting.findMany({ where: upcomingMeetingWhere, orderBy: { startsAt: "asc" }, take: 5, include: { _count: { select: { attendance: true } }, graduatingSet: { select: { graduationYear: true } } } }) : Promise.resolve([]),
       canMeetings ? prisma.meeting.findMany({ where: { ...((isAdmin || hasAssociation("meetings.manage") || hasAssociation("meetings.attendance.manage")) ? {} : meetingSetIds.length ? { graduatingSetId: { in: meetingSetIds } } : { id: "__no_access__" }), startsAt: { lte: now } }, orderBy: { startsAt: "desc" }, take: 5, include: { _count: { select: { attendance: true } }, graduatingSet: { select: { graduationYear: true } } } }) : Promise.resolve([]),
@@ -82,6 +83,7 @@ export async function GET() {
         finance: canFinance,
         meetings: canMeetings,
         announcements: canAnnouncements,
+        withdrawals: canWithdrawals,
         reports: canReports,
         governance: hasAssociation("governance.manage"),
       },
