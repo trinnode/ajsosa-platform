@@ -147,7 +147,7 @@ export async function PATCH(request: Request) {
         entityType: "Announcement", entityId: announcement.id,
         metadata: { previousStatus: current.status, status: announcement.status, audience: announcement.audience, graduatingSetId: announcement.graduatingSetId },
       } });
-      if (data.status === "PUBLISHED" && current.status !== "PUBLISHED" && data.audience !== "PUBLIC") {
+      if (data.status === "PUBLISHED" && (current.status !== "PUBLISHED" || current.audience !== data.audience || current.graduatingSetId !== announcement.graduatingSetId) && data.audience !== "PUBLIC") {
         const recipients = await tx.memberProfile.findMany({
           where: { status: "ACTIVE", ...(announcement.audience === "SET" ? { graduatingSetId: announcement.graduatingSetId! } : {}) },
           select: { userId: true },
