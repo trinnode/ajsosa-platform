@@ -1,0 +1,69 @@
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { requirePermission } from "@/server/governance/permissions";
+
+const schema = z.object({ action: z.enum(["OPEN_NOMINATIONS", "OPEN_VOTING", "CLOSE", "CANCEL"]) });
+
+export async function POST(request: Request, context: { params: Promise<{ electionId: string }> }) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Choose a valid election action." }, { status: 400 });
+
+  try {
+    await requirePermission({ userId: session.user.id, permission: "elections.manage" });
+    const { electionId } = await context.params;
+    const election = await prisma.election.findUnique({
+      where: { id: electionId },
+      select: { id: true, status: true, startsAt: true, endsAt: true },
+    });
+    if (!election) return NextResponse.json({ error: "Election not found." }, { status: 404 });
+
+    const action = parsed.data.action;
+    let nextStatus: "NOMINATIONS" | "OPEN" | "CLOSED" | "CANCELLED";
+    if (action === "OPEN_NOMINATIONS" && election.status === "DRAFT") nextStatus = "NOMINATIONS";
+    else if (action === "OPEN_VOTING" && election.status === "NOMINATIONS") nextStatus = "OPEN";
+    else if (action === "CLOSE" && election.status === "OPEN") nextStatus = "CLOSED";
+    else if (action === "CANCEL" && ["DRAFT", "NOMINATIONS", "OPEN"].includes(election.status)) nextStatus = "CANCELLED";
+    else return NextResponse.json({ error: "This election cannot move to that status." }, { status: 409 });
+
+    if (action === "OPEN_VOTING") {
+      const now = new Date();
+      if (now < election.startsAt || now >= election.endsAt) return NextResponse.json({ error: "Voting can only open within the configured voting period." }, { status: 409 });
+      const offices = await prisma.electionOffice.findMany({
+        where: { electionId },
+        select: { id: true, title: true, _count: { select: { candidates: true } } },
+      });
+      const approved = await prisma.electionCandidate.groupBy({
+        by: ["officeId"],
+        where: { officeId: { in: offices.map(office => office.id) }, status: "APPROVED" },
+        _count: { _all: true },
+      });
+      const approvedByOffice = new Map(approved.map(item => [item.officeId, item._count._all]));
+      const missing = offices.filter(office => (approvedByOffice.get(office.id) ?? 0) === 0);
+      if (missing.length) return NextResponse.json({ error: "Approve at least one candidate for every office before voting opens: " + missing.map(item => item.title).join(", ") }, { status: 409 });
+    }
+
+    const updated = await prisma.$transaction(async tx => {
+      const changed = await tx.election.updateMany({
+        where: { id: election.id, status: election.status },
+        data: { status: nextStatus },
+      });
+      if (changed.count !== 1) throw new Error("ELECTION_STATE_CHANGED");
+      await tx.auditLog.create({ data: {
+        actorId: session.user.id, action: "ELECTION_STATUS_CHANGED", entityType: "Election", entityId: election.id,
+        metadata: { previousStatus: election.status, status: nextStatus, action },
+      } });
+      return { id: election.id, status: nextStatus };
+    });
+    return NextResponse.json({ success: true, election: updated });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "ELECTION_STATUS_FAILED";
+    if (code === "FORBIDDEN") return NextResponse.json({ error: "You do not have permission to manage elections." }, { status: 403 });
+    if (code === "ELECTION_STATE_CHANGED") return NextResponse.json({ error: "The election status changed in another session. Refresh and try again." }, { status: 409 });
+    return NextResponse.json({ error: "Election status could not be updated." }, { status: 500 });
+  }
+}
