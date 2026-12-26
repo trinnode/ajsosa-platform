@@ -12,7 +12,7 @@ function getRedis() {
       enableReadyCheck: true,
       connectTimeout: 5_000,
       commandTimeout: 3_000,
-      retryStrategy: (attempt) => (attempt <= 3 ? Math.min(attempt * 250, 1_000) : null),
+      retryStrategy: (attempt) => Math.min(attempt * 250, 3_000),
     });
   }
   return redis;
