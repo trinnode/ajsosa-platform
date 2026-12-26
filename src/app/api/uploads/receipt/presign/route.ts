@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   if (!member) return NextResponse.json({ error: "Complete your membership application first." }, { status: 404 });
 
   const extension = parsed.data.contentType === "image/jpeg" ? "jpg" : parsed.data.contentType === "image/png" ? "png" : "pdf";
-  const objectKey = `private/members/${member.id}/receipts/${randomUUID()}.${extension}`;
+  const objectKey = `staging/receipts/${member.id}/${randomUUID()}.${extension}`;
 
   try {
     const signed = await createPrivateUploadUrl({ objectKey, contentType: parsed.data.contentType, contentLength: parsed.data.fileSize });
