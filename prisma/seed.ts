@@ -107,6 +107,13 @@ async function main() {
     update: {},
     create: { positionId: setSecretary.id, permissionId: announcementPermission.id },
   });
+  const meetingPermission = permissions.find((permission) => permission.key === "meetings.manage");
+  if (!meetingPermission) throw new Error("Meeting management permission was not created.");
+  await prisma.positionPermission.upsert({
+    where: { positionId_permissionId: { positionId: setSecretary.id, permissionId: meetingPermission.id } },
+    update: {},
+    create: { positionId: setSecretary.id, permissionId: meetingPermission.id },
+  });
 
   await Promise.all(
     approverPositions.map((item) =>
