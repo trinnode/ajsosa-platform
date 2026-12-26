@@ -200,7 +200,7 @@ export async function PATCH(request: Request) {
       if (changed.count !== 1) throw new Error("ANNOUNCEMENT_CONFLICT");
       const announcement = await tx.announcement.findUniqueOrThrow({
         where: { id: data.id },
-        select: { id: true, title: true, slug: true, summary: true, status: true, audience: true, graduatingSetId: true, publishedAt: true },
+        select: { id: true, title: true, slug: true, summary: true, status: true, audience: true, graduatingSetId: true, publishedAt: true, updatedAt: true },
       });
       await tx.auditLog.create({ data: {
         actorId: session.user.id,
