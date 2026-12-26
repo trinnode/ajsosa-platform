@@ -24,7 +24,7 @@
     "three": "^0.188.0",
     "@react-three/fiber": "^9.4.2",
     "@react-three/drei": "^10.7.7",
-    "@prisma/client": "^6.19.3",
+    "@prisma/client": "^7.10.1",
     "better-auth": "^1.4.9",
     "zod": "^4.1.13",
     "nodemailer": "^11.1.0",
