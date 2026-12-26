@@ -62,6 +62,7 @@ export async function POST(request:Request){
     metadata:{paymentId:payment.id,memberId:member.id,category:payment.category},
    }),
    cache:"no-store",
+   signal:AbortSignal.timeout(10_000),
   });
   const providerData=await providerResponse.json();
   if(!providerResponse.ok||!providerData.status||!providerData.data?.authorization_url){
