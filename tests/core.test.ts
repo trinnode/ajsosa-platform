@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { signCredential, verifyCredential } from "../src/server/credentials/signing";
 import { resolveApprovalStatus } from "../src/server/governance/approval-rules";
 import { resolveMembershipStatus } from "../src/server/membership/status-transition";
@@ -65,7 +65,7 @@ test("concurrent election expiry workers close once and write one audit event", 
   try {
     const election = await prisma.election.create({
       data: {
-        title: "CI expiry race " + crypto.randomUUID(),
+        title: "CI expiry race " + randomUUID(),
         scopeType: "ASSOCIATION",
         status: "OPEN",
         startsAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
