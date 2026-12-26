@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ClipboardList, Plus, Save, ToggleLeft, ToggleRight } from "lucide-react";
+import { ClipboardList, Plus, ToggleLeft, ToggleRight } from "lucide-react";
 import { toast } from "sonner";
 
 type Field={id:string;label:string;key:string;type:string;required:boolean;helpText:string|null;options:unknown;isActive:boolean;sortOrder:number};
