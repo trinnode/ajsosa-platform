@@ -149,7 +149,7 @@ export default function ElectionManagement() {
         <h4>{office.title}</h4>
         {office.candidates.length === 0 ? <small>No nominations yet.</small> : office.candidates.map(candidate => <div className="election-admin-candidate" key={candidate.id}>
           <div><strong>{candidate.name}</strong><span>{candidate.status}</span>{candidate.manifesto && <p>{candidate.manifesto}</p>}</div>
-          {candidate.status === "PENDING" && election.status !== "OPEN" && election.status !== "CLOSED" && <div><button disabled={busy === candidate.id} onClick={() => void review(candidate, "APPROVE")} title="Approve candidate"><Check size={14}/> Approve</button><button disabled={busy === candidate.id} onClick={() => void review(candidate, "REJECT")} title="Reject candidate"><X size={14}/> Reject</button></div>}
+          {candidate.status === "PENDING" && election.status !== "OPEN" && election.status !== "CLOSED" && election.status !== "CANCELLED" && <div><button disabled={busy === candidate.id} onClick={() => void review(candidate, "APPROVE")} title="Approve candidate"><Check size={14}/> Approve</button><button disabled={busy === candidate.id} onClick={() => void review(candidate, "REJECT")} title="Reject candidate"><X size={14}/> Reject</button></div>}
         </div>)}
       </section>)}
       <div className="election-admin-actions">
