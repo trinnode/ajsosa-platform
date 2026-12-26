@@ -63,7 +63,7 @@ export default function Admin() {
   }, []);
 
   const availableLinks = useMemo(() => links.filter(link => capability?.modules?.[link.key]), [capability]);
-  const canSeeOverview = capability?.positions.some(position => position.code === "SYSTEM_ADMIN") || capability?.modules.reports;
+  const canSeeOverview = capability?.positions.some(position => position.code === "SYSTEM_ADMIN");
   const positionLabel = capability?.positions.map(position => position.name).filter((name, index, all) => all.indexOf(name) === index).join(" · ") || "Authorised officer";
 
   if (loading) return <main className="workspace admin-workspace"><section className="workspace-main"><div className="workspace-content"><p className="workspace-empty">Checking your active appointments and permissions…</p></div></section></main>;
