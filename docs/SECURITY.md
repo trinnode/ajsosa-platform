@@ -34,11 +34,11 @@ Verify provider webhook signatures and idempotency. A screenshot is not settleme
 
 ## Files and exports
 
-Validate file type and size, store objects privately outside the web root and serve them through short lived authorised links. Receipt malware scanning and file signature inspection are not yet implemented. Generate exports after permission checks and record export actor, filters and time.
+Validate file type and size, store objects privately outside the web root and serve them through short lived authorised links. Announcement and event media is uploaded to a staging prefix, checked for MIME and file signature, scanned by ClamAV, and promoted only after a clean result. Infected or signature-invalid files are moved into a private quarantine prefix and are never attached to public or member content. Scanner outages and timeouts fail closed. Receipt malware scanning is still not implemented and remains a separate release requirement. Generate exports after permission checks and record export actor, filters and time.
 
 ## Operations
 
-Use TLS, security headers, dependency updates, shared rate limits, encrypted backups and tested restore procedures. Keep production secrets out of source control. The readiness endpoint checks database and Redis connectivity plus the presence of critical configuration; it does not replace live provider tests or penetration testing.
+Use TLS, security headers, dependency updates, shared rate limits, encrypted backups and tested restore procedures. Keep production secrets out of source control. The readiness endpoint checks database and Redis connectivity, the active ClamAV daemon and the presence of critical configuration; it does not replace live provider tests or penetration testing.
 
 ## Credential key setup
 
@@ -75,3 +75,10 @@ The current build records and approves withdrawal requests but does not execute 
 Announcement and event attachments are stored in the private S3-compatible bucket. Upload URLs are short lived, limited by content type and size, and scoped to the authenticated uploader. Before an asset is attached to a published record, the server checks object ownership, stored content type, stored length and the leading file signature for JPEG, PNG, WebP or PDF. Public/member pages receive expiring signed download URLs only after the page's audience checks pass.
 
 File signature checks are not malware scanning. Before accepting unrestricted public uploads at production scale, add an asynchronous malware scanning/quarantine service, object lifecycle cleanup for abandoned uploads, and an operational review process for reported files. Configure bucket CORS for the exact application origins; do not make the bucket public.
+
+
+## Announcement and event media scanning
+
+ClamAV is reached only over a trusted private network. Its TCP protocol has no authentication or encryption; do not publish port 3310 to the public internet. The Docker Compose host mapping is loopback-only for local development. The application rejects uploads when the scanner is missing, unhealthy, times out or returns an unexpected response. Clean files are copied from staging into the approved private prefix, preserving their content type. Infected files are moved to quarantine, which has no application download route.
+
+Run `npm run storage:cleanup` daily. The job removes staging objects older than 24 hours, approved objects not referenced by announcement or event records after a 24-hour grace period, and quarantine objects older than 30 days. Verify storage-provider support for copy, list, delete and tagging operations before enabling the pipeline. Receipts still require a separate malware-scanning implementation.
