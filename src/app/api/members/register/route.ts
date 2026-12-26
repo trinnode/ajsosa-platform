@@ -40,10 +40,11 @@ export async function POST(request: Request) {
       for (const field of definitions) {
         const raw = submittedFields[field.key];
         const missing = raw === undefined || raw === null || raw === "";
-        if (missing) {
+        if (missing || (typeof raw === "string" && raw.trim() === "")) {
           if (field.required) throw new Error("REQUIRED_FIELD:" + field.label);
           continue;
         }
+        if (field.type === "CHECKBOX" && field.required && raw !== true) throw new Error("REQUIRED_FIELD:" + field.label);
         if (field.type === "TEXT" || field.type === "TEXTAREA" || field.type === "EMAIL" || field.type === "PHONE" || field.type === "DATE" || field.type === "SELECT") {
           if (typeof raw !== "string") throw new Error("INVALID_FIELD:" + field.label);
           const value = raw.trim();
