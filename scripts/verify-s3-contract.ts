@@ -25,7 +25,7 @@ async function main() {
   const endpoint = required("S3_ENDPOINT");
   const origin = new URL(required("S3_TEST_ORIGIN")).origin;
   const prefix = required("S3_TEST_PREFIX");
-  if (!prefix.startsWith("release-validation/") || prefix.includes("..") || prefix.startsWith("/")) {
+  if (!/^release-validation\/[A-Za-z0-9._/-]*$/.test(prefix) || prefix.includes("..") || prefix.startsWith("/")) {
     throw new Error("S3_TEST_PREFIX must be a dedicated release-validation/ prefix");
   }
   const client = new S3Client({
@@ -37,7 +37,7 @@ async function main() {
   const runId = randomUUID();
   const sourceKey = prefix + runId + "/source.txt";
   const copyKey = prefix + runId + "/copy.txt";
-  let sourceVersion: string | undefined;
+  const sourceVersions: string[] = [];
   let copyVersion: string | undefined;
 
   try {
@@ -66,7 +66,8 @@ async function main() {
       Bucket: bucket, Key: sourceKey, Body: payload, ContentType: "text/plain",
       Metadata: { "release-validation": "true" },
     }));
-    sourceVersion = put.VersionId;
+    if (!put.VersionId) throw new Error("Bucket did not return a version ID for the uploaded test object");
+    sourceVersions.push(put.VersionId);
     const head = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: sourceKey }));
     if (head.ContentLength !== Buffer.byteLength(payload) || head.ContentType !== "text/plain") {
       throw new Error("S3 object metadata or content length did not round-trip");
@@ -75,11 +76,18 @@ async function main() {
     const downloaded = await get.Body?.transformToString();
     if (downloaded !== payload) throw new Error("S3 download content did not match the uploaded object");
 
+    const overwrite = await client.send(new PutObjectCommand({ Bucket: bucket, Key: sourceKey, Body: payload + " version two", ContentType: "text/plain" }));
+    if (!overwrite.VersionId) throw new Error("Bucket did not retain the overwritten object version");
+    sourceVersions.push(overwrite.VersionId);
+    const restored = await client.send(new GetObjectCommand({ Bucket: bucket, Key: sourceKey, VersionId: put.VersionId }));
+    if (await restored.Body?.transformToString() !== payload) throw new Error("Previous S3 object version could not be restored");
+
     const copy = await client.send(new CopyObjectCommand({
       Bucket: bucket, Key: copyKey, CopySource: bucket + "/" + sourceKey,
       MetadataDirective: "COPY",
     }));
     copyVersion = copy.VersionId;
+    if (!copyVersion) throw new Error("Bucket did not return a version ID for the copied object");
     const copied = await client.send(new GetObjectCommand({ Bucket: bucket, Key: copyKey }));
     if (await copied.Body?.transformToString() !== payload) throw new Error("S3 copy did not preserve object content");
 
@@ -98,13 +106,12 @@ async function main() {
       versioning: versioning.Status,
       publicAccessBlocked: true,
       cors: "PUT and GET configured",
-      operations: ["put", "head", "get", "copy", "tag"],
+      operations: ["put", "head", "get", "version-restore", "copy", "tag", "delete"],
     }) + "\n");
   } finally {
-    await Promise.allSettled([
-      client.send(new DeleteObjectCommand({ Bucket: bucket, Key: sourceKey, VersionId: sourceVersion })),
-      client.send(new DeleteObjectCommand({ Bucket: bucket, Key: copyKey, VersionId: copyVersion })),
-    ]);
+    const removals = sourceVersions.map(VersionId => client.send(new DeleteObjectCommand({ Bucket: bucket, Key: sourceKey, VersionId })));
+    if (copyVersion) removals.push(client.send(new DeleteObjectCommand({ Bucket: bucket, Key: copyKey, VersionId: copyVersion })));
+    await Promise.allSettled(removals);
     client.destroy();
   }
 }
