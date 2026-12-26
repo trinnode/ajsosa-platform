@@ -1,7 +1,11 @@
 "use client";
-import { useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Award, Banknote, Bell, CalendarDays, ClipboardList, Fingerprint, LayoutDashboard, LogOut, Settings2, Users, Vote, Wallet } from "lucide-react";
+import {
+  Award, Banknote, Bell, CalendarDays, ClipboardList, Fingerprint,
+  LayoutDashboard, LogOut, Settings2, Users, Vote, Wallet, ShieldAlert,
+} from "lucide-react";
 import AdminOverview from "@/components/admin/admin-overview";
 import MemberManagement from "@/components/admin/member-management";
 import MeetingManagement from "@/components/admin/meeting-management";
@@ -15,21 +19,87 @@ import AnnouncementManagement from "@/components/admin/announcement-management";
 import ElectionManagement from "@/components/admin/election-management";
 import RegistrationFormManagement from "@/components/admin/registration-form-management";
 
+type ModuleKey = "members" | "registration" | "sets" | "meetings" | "credentials" | "finance" | "withdrawals" | "elections" | "announcements" | "reports" | "governance";
+type Capability = { user: { name: string; email: string }; positions: { name: string; code: string; scope: string }[]; modules: Record<ModuleKey, boolean> };
+
+const links = [
+  { name: "Members", key: "members", icon: Users },
+  { name: "Registration form", key: "registration", icon: ClipboardList },
+  { name: "Graduating sets", key: "sets", icon: Fingerprint },
+  { name: "Meetings and attendance", key: "meetings", icon: CalendarDays },
+  { name: "Credentials", key: "credentials", icon: Award },
+  { name: "Finance and dues", key: "finance", icon: Wallet },
+  { name: "Withdrawals", key: "withdrawals", icon: Banknote },
+  { name: "Elections", key: "elections", icon: Vote },
+  { name: "Announcements", key: "announcements", icon: Bell },
+  { name: "Reports and exports", key: "reports", icon: ClipboardList },
+  { name: "Governance settings", key: "governance", icon: Settings2 },
+] as const;
+
 export default function Admin() {
-  const [active,setActive]=useState("Overview");
-  const links=[["Overview",LayoutDashboard],["Members",Users],["Registration form",ClipboardList],["Graduating sets",Fingerprint],["Meetings and attendance",CalendarDays],["Credentials",Award],["Finance and dues",Wallet],["Withdrawals",Banknote],["Elections",Vote],["Announcements",Bell],["Reports and exports",ClipboardList],["Governance settings",Settings2]] as const;
+  const [active, setActive] = useState("Overview");
+  const [capability, setCapability] = useState<Capability | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/admin/capabilities", { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Your administration permissions could not be loaded.");
+        return result as Capability;
+      })
+      .then(result => {
+        setCapability(result);
+        const first = links.find(link => result.modules[link.key]);
+        setActive(first?.name ?? "Overview");
+      })
+      .catch(reason => {
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Administration access unavailable.");
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
+
+  const availableLinks = useMemo(() => links.filter(link => capability?.modules?.[link.key]), [capability]);
+  const canSeeOverview = capability?.positions.some(position => position.code === "SYSTEM_ADMIN") || capability?.modules.reports;
+  const positionLabel = capability?.positions.map(position => position.name).filter((name, index, all) => all.indexOf(name) === index).join(" · ") || "Authorised officer";
+
+  if (loading) return <main className="workspace admin-workspace"><section className="workspace-main"><div className="workspace-content"><p className="workspace-empty">Checking your active appointments and permissions…</p></div></section></main>;
+  if (error || !capability) return <main className="workspace admin-workspace"><section className="workspace-main"><div className="workspace-content"><section className="workspace-panel" role="alert"><ShieldAlert/><h2>Administration access unavailable</h2><p>{error || "Your active officer permissions could not be confirmed."}</p><Link href="/portal">Return to member portal</Link></section></div></section></main>;
+
+  const selectedLink = links.find(link => link.name === active);
+  const permitted = active === "Overview" ? canSeeOverview : Boolean(selectedLink && capability.modules[selectedLink.key]);
+
   return <main className="workspace admin-workspace">
     <aside className="workspace-side">
       <Link href="/" className="workspace-brand"><span className="workspace-brand-mark">A</span><span>AJSOSA<small>ADMINISTRATION</small></span></Link>
-      <div className="workspace-label">ASSOCIATION OFFICE</div>
-      <nav>{links.map(([name,Icon])=><button key={name} onClick={()=>setActive(name)} className={active===name?"workspace-nav active":"workspace-nav"}><Icon size={17}/>{name}</button>)}</nav>
-      <div className="workspace-side-bottom"><div className="workspace-help"><span>GOVERNANCE STATUS</span><p>Your actions are recorded.</p><small>Permissions follow active appointments.</small></div><Link href="/" className="workspace-logout"><LogOut size={15}/> Return to website</Link></div>
+      <div className="workspace-label">YOUR AUTHORISED WORKSPACE</div>
+      <nav aria-label="Administration modules">
+        {canSeeOverview && <button onClick={() => setActive("Overview")} className={active === "Overview" ? "workspace-nav active" : "workspace-nav"}><LayoutDashboard size={17}/>Overview</button>}
+        {availableLinks.map(({ name, icon: Icon }) => <button key={name} onClick={() => setActive(name)} className={active === name ? "workspace-nav active" : "workspace-nav"}><Icon size={17}/>{name}</button>)}
+      </nav>
+      <div className="workspace-side-bottom"><div className="workspace-help"><span>ACCESS SCOPE</span><p>{positionLabel}</p><small>Actions are checked again by the server when submitted.</small></div><Link href="/portal" className="workspace-logout"><LogOut size={15}/> Return to member portal</Link></div>
     </aside>
     <section className="workspace-main">
-      <header className="workspace-top"><div><span className="workspace-overline">AJSOSA / ADMINISTRATION</span><h1>{active}</h1></div><div className="profile-chip"><span>A</span><div><b>Association officer</b><small>AUTHORISED ACCESS</small></div></div></header>
+      <header className="workspace-top"><div><span className="workspace-overline">AJSOSA / AUTHORISED WORKSPACE</span><h1>{active}</h1></div><div className="profile-chip"><span>{capability.user.name?.trim()?.charAt(0)?.toUpperCase() || "A"}</span><div><b>{capability.user.name || capability.user.email}</b><small>{positionLabel}</small></div></div></header>
       <div className="workspace-content">
-        {active==="Overview"?<AdminOverview onNavigate={setActive}/>:active==="Members"?<MemberManagement/>:active==="Registration form"?<RegistrationFormManagement/>:active==="Graduating sets"?<SetManagement/>:active==="Credentials"?<CredentialManagement/>:active==="Announcements"?<AnnouncementManagement/>:active==="Elections"?<ElectionManagement/>:active==="Meetings and attendance"?<MeetingManagement/>:active==="Finance and dues"?<FinanceManagement/>:active==="Withdrawals"?<WithdrawalManagement/>:active==="Governance settings"?<GovernanceManagement/>:active==="Reports and exports"?<AnalyticsDashboard/>:<section className="workspace-panel member-section-placeholder"><span className="workspace-kicker">ASSOCIATION OFFICE</span><h3>{active}</h3><p>This administrative area is being connected to its live records and permission controlled workflows. Actions will become available as each module is completed.</p><button className="member-return-button" onClick={()=>setActive("Overview")}>Return to overview <span>↗</span></button></section>}
-        <div className="workspace-footnote">Administrative data is loaded from AJSOSA records. Every protected action is checked against active officer permissions and recorded in the audit trail.</div>
+        {!permitted ? <section className="workspace-panel" role="alert"><ShieldAlert/><h3>This module is not assigned to your active appointment.</h3><p>Only modules covered by your current association or graduating-set permissions are shown here.</p></section>
+        : active === "Overview" ? <AdminOverview onNavigate={setActive}/>
+        : active === "Members" ? <MemberManagement/>
+        : active === "Registration form" ? <RegistrationFormManagement/>
+        : active === "Graduating sets" ? <SetManagement/>
+        : active === "Credentials" ? <CredentialManagement/>
+        : active === "Announcements" ? <AnnouncementManagement/>
+        : active === "Elections" ? <ElectionManagement/>
+        : active === "Meetings and attendance" ? <MeetingManagement/>
+        : active === "Finance and dues" ? <FinanceManagement/>
+        : active === "Withdrawals" ? <WithdrawalManagement/>
+        : active === "Governance settings" ? <GovernanceManagement/>
+        : active === "Reports and exports" ? <AnalyticsDashboard/>
+        : <section className="workspace-panel"><h3>Module unavailable</h3><p>This module is not registered as an active workflow.</p></section>}
+        <div className="workspace-footnote">Permissions are evaluated from active appointments and verified again by protected server actions. Navigation visibility is not a substitute for server-side access control.</div>
       </div>
     </section>
   </main>;
