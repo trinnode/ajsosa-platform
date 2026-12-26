@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
+import { createNotifications } from "@/server/notifications/create";
 
 const createSchema = z.object({
   title: z.string().trim().min(4).max(140),
@@ -100,6 +101,17 @@ export async function POST(request:Request) {
           entityId:created.id,
           metadata:{scope:created.scope,title:created.title},
         },
+      });
+      const recipients = await tx.memberProfile.findMany({
+        where: { status: "ACTIVE", ...(data.scope === "SET" ? { graduatingSetId: data.graduatingSetId } : {}) },
+        select: { userId: true },
+      });
+      await createNotifications(tx, recipients.map(member => member.userId), {
+        type: "MEETING",
+        title: "Meeting scheduled: " + created.title,
+        body: "A new meeting is scheduled for " + created.startsAt.toLocaleString("en-GB") + (data.venue ? " at " + data.venue : "") + ".",
+        href: "/portal",
+        dedupeKey: "meeting:" + created.id,
       });
       return created;
     });
