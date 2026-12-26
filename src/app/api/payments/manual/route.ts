@@ -43,12 +43,20 @@ export async function POST(request: Request) {
   try {
     const object = await inspectPrivateObject(parsed.data.receiptObjectKey);
     if (!["image/jpeg","image/png","application/pdf"].includes(object.contentType || "") || object.contentLength > 5 * 1024 * 1024 || object.contentLength === 0 || !object.signatureValid) {
-      await quarantinePrivateObject(parsed.data.receiptObjectKey, member.id).catch(() => undefined);
+      const quarantineKey = await quarantinePrivateObject(parsed.data.receiptObjectKey, member.id).catch(() => null);
+      await prisma.auditLog.create({ data: {
+        actorId: session.user.id, action: "PAYMENT_RECEIPT_QUARANTINED", entityType: "PaymentReceipt", entityId: parsed.data.receiptObjectKey,
+        metadata: { memberId: member.id, reason: "signature_or_metadata_mismatch", quarantineKey },
+      } });
       return NextResponse.json({ error: "The uploaded receipt is invalid or exceeds the permitted size. The file has been quarantined." }, { status: 400 });
     }
     const scan = await scanPrivateObject(parsed.data.receiptObjectKey);
     if (scan === "INFECTED") {
-      await quarantinePrivateObject(parsed.data.receiptObjectKey, member.id);
+      const quarantineKey = await quarantinePrivateObject(parsed.data.receiptObjectKey, member.id);
+      await prisma.auditLog.create({ data: {
+        actorId: session.user.id, action: "PAYMENT_RECEIPT_QUARANTINED", entityType: "PaymentReceipt", entityId: parsed.data.receiptObjectKey,
+        metadata: { memberId: member.id, reason: "clamav_detected", quarantineKey },
+      } });
       return NextResponse.json({ error: "The receipt was detected as malicious and moved to private quarantine." }, { status: 422 });
     }
     approvedReceiptObjectKey = await promotePrivateObject(parsed.data.receiptObjectKey, member.id);
