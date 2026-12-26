@@ -66,7 +66,7 @@ export async function POST(request: Request, context: { params: Promise<{ electi
       } });
       if (nextStatus === "NOMINATIONS" || nextStatus === "OPEN") {
         const recipients = await tx.memberProfile.findMany({
-          where: { status: "ACTIVE", ...(election.scopeType === "SET" ? { graduatingSetId: election.graduatingSetId ?? undefined } : {}) },
+          where: { status: "ACTIVE", ...(election.scopeType === "SET" ? { graduatingSetId: election.graduatingSetId ?? null } : {}) },
           select: { userId: true },
         });
         const votingStarted = new Date() >= election.startsAt;
