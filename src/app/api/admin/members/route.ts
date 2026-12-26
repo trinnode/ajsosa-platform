@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/server/governance/permissions";
+import { requireAnyPermission, requirePermission } from "@/server/governance/permissions";
 
 const querySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid member search filters." }, { status: 400 });
 
   try {
-    await requirePermission({ userId: session.user.id, permission: "members.read" });
+    await requireAnyPermission({ userId: session.user.id, permissions: ["members.read", "members.manage"] });
     let canReadCustomFields = false;
     try { await requirePermission({ userId: session.user.id, permission: "members.manage" }); canReadCustomFields = true; } catch { canReadCustomFields = false; }
     const { q, status, graduationYear, limit } = parsed.data;
