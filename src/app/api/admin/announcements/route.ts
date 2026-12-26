@@ -137,13 +137,13 @@ export async function PATCH(request: Request) {
       } });
       if (data.status === "PUBLISHED" && current.status !== "PUBLISHED") {
         const recipients = await tx.memberProfile.findMany({
-          where: { status: "ACTIVE", ...(data.audience === "SET" ? { graduatingSetId: data.graduatingSetId } : {}) },
+          where: { status: "ACTIVE", ...(announcement.audience === "SET" ? { graduatingSetId: announcement.graduatingSetId ?? undefined } : {}) },
           select: { userId: true },
         });
         await createNotifications(tx, recipients.map(member => member.userId), {
           type: "ANNOUNCEMENT",
           title: announcement.title,
-          body: data.summary || "A new association announcement has been published.",
+          body: announcement.summary || "A new association announcement has been published.",
           href: "/news/" + announcement.slug,
           dedupeKey: "announcement:" + announcement.id,
         });
