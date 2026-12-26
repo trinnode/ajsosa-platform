@@ -23,6 +23,7 @@ export async function POST(request:Request){
  if(!member)return NextResponse.json({error:"Complete your membership application first."},{status:404});
 
  const reference="AJSOSA-"+randomUUID().replaceAll("-","").toUpperCase();
+ let createdPaymentId:string|null=null;
  try{
   const payment=await prisma.$transaction(async tx=>{
    const obligation=await tx.duesObligation.findFirst({
@@ -47,6 +48,7 @@ export async function POST(request:Request){
    return created;
   });
 
+  createdPaymentId=payment.id;
   const callbackUrl=process.env.PAYSTACK_CALLBACK_URL||(process.env.NEXT_PUBLIC_APP_URL||"http://localhost:3000")+"/portal?payment=returned";
   const providerResponse=await fetch("https://api.paystack.co/transaction/initialize",{
    method:"POST",
@@ -63,11 +65,14 @@ export async function POST(request:Request){
   });
   const providerData=await providerResponse.json();
   if(!providerResponse.ok||!providerData.status||!providerData.data?.authorization_url){
-   await prisma.payment.update({where:{id:payment.id},data:{status:"FAILED"}});
+   await prisma.payment.updateMany({where:{id:payment.id,status:"PENDING"},data:{status:"FAILED"}});
    return NextResponse.json({error:"The payment provider could not start this transaction."},{status:502});
   }
   return NextResponse.json({success:true,authorizationUrl:providerData.data.authorization_url,reference});
  }catch(error){
+  if(createdPaymentId){
+   await prisma.payment.updateMany({where:{id:createdPaymentId,status:"PENDING"},data:{status:"FAILED"}}).catch(()=>undefined);
+  }
   const code=error instanceof Error?error.message:"PAYMENT_INITIALISATION_FAILED";
   if(code==="OBLIGATION_NOT_FOUND")return NextResponse.json({error:"Payment obligation not found."},{status:404});
   if(code==="NO_OUTSTANDING_BALANCE")return NextResponse.json({error:"This obligation has no outstanding balance."},{status:409});
