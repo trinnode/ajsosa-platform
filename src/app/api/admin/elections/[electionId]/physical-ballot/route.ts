@@ -42,6 +42,12 @@ export async function POST(request:Request,context:{params:Promise<{electionId:s
    const current=await tx.election.findUnique({where:{id:electionId},include:{offices:{select:{id:true,title:true}}}});
    if(!current)throw new Error("ELECTION_NOT_FOUND");
    if(!current.allowPhysicalVoting)throw new Error("PHYSICAL_VOTING_DISABLED");
+   const currentActorMember=await tx.memberProfile.findUnique({where:{userId:session.user.id},select:{id:true}});
+   if(currentActorMember){
+    if(currentActorMember.id===member.id)throw new Error("OFFICER_CANNOT_VOTE_SELF");
+    const candidateConflict=await tx.electionCandidate.findFirst({where:{memberId:currentActorMember.id,status:{in:["PENDING","APPROVED"]},office:{electionId}},select:{id:true}});
+    if(candidateConflict)throw new Error("OFFICER_CANDIDATE_CONFLICT");
+   }
    const now=new Date();
    if(current.status!=="OPEN"||now<current.startsAt||now>=current.endsAt)throw new Error("VOTING_NOT_OPEN");
    const eligibility=await checkElectionEligibility(tx,current,member.id);
@@ -72,6 +78,8 @@ export async function POST(request:Request,context:{params:Promise<{electionId:s
  }catch(error){
   const code=error instanceof Error?error.message:"PHYSICAL_BALLOT_FAILED";
   if(code==="ELECTION_NOT_FOUND")return NextResponse.json({error:"Election not found."},{status:404});
+  if(code==="OFFICER_CANNOT_VOTE_SELF")return NextResponse.json({error:"An election officer cannot record their own physical ballot."},{status:403});
+  if(code==="OFFICER_CANDIDATE_CONFLICT")return NextResponse.json({error:"Candidates cannot record physical ballots in the election in which they are standing."},{status:403});
   if(code==="PHYSICAL_VOTING_DISABLED")return NextResponse.json({error:"Physical ballot intake is disabled for this election."},{status:409});
   if(code==="VOTING_NOT_OPEN")return NextResponse.json({error:"Voting is not currently open for this election."},{status:409});
   if(code.startsWith("NOT_ELIGIBLE:"))return NextResponse.json({error:code.slice("NOT_ELIGIBLE:".length)},{status:403});
