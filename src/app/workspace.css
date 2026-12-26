@@ -393,3 +393,23 @@
 
 
 .payment-provider-note{margin:10px 0 0;padding:11px 13px;border-left:2px solid #c2a36e;background:#f7f2ea;color:#756a79;font-size:11px;line-height:1.6}
+
+
+/* Event publishing and public media */
+.event-management,.member-events{display:grid;gap:24px;min-width:0}
+.event-selected-files{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line,#e8e1e8);border-radius:12px;background:rgba(255,255,255,.55)}
+.event-selected-files span{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink,#241b2a);overflow-wrap:anywhere}
+.event-checkbox{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}
+.event-checkbox input{width:18px!important;height:18px!important;accent-color:var(--aubergine,#5a2d62)}
+.member-event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.member-event-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
+.member-event-card h3{margin:0;font-family:var(--font-instrument-serif,Georgia,serif);font-size:clamp(22px,2.3vw,30px);line-height:1.08}
+.member-event-card p{margin:0;color:var(--muted,#756d78);line-height:1.65}
+.member-event-card small{display:flex;align-items:center;gap:8px;color:var(--muted,#756d78);font-size:12px}
+.event-registration-panel{display:grid;gap:14px;margin:30px 0}
+.event-registration-status{display:grid;gap:8px}
+.content-cover-image{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin:0 0 16px}
+.event-media{display:grid;gap:10px;margin:28px 0}
+.event-media h2{font-size:20px}
+.event-media img{max-width:100%;height:auto;border-radius:12px}
+@media(max-width:760px){.member-event-grid{grid-template-columns:1fr}.event-management .form-grid-two{grid-template-columns:1fr}}
