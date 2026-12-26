@@ -17,7 +17,6 @@ async function main() {
     },
     orderBy: [{ nextAttemptAt: "asc" }, { createdAt: "asc" }],
     take: BATCH_SIZE,
-    include: { user: { select: { email: true, emailVerified: true, emailNotificationsEnabled: true } } },
   });
 
   let sent = 0;
