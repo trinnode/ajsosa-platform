@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, Clock3, MapPin, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -15,13 +15,13 @@ export default function MemberAttendance(){
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState("");
  const [error,setError]=useState("");
- async function load(){
+ const load=useCallback(async()=>{
   setLoading(true);setError("");
   try{const response=await fetch("/api/me/attendance",{cache:"no-store"});const result=await response.json();if(!response.ok)throw new Error(result.error||"Attendance records could not be loaded.");setData(result);}
   catch(reason){setError(reason instanceof Error?reason.message:"Attendance records could not be loaded.");}
   finally{setLoading(false);}
- }
- useEffect(()=>{void load();},[]);
+ },[]);
+ useEffect(()=>{void load();},[load]);
  async function checkIn(event:FormEvent<HTMLFormElement>,meeting:Meeting){
   event.preventDefault();setBusy(meeting.id);setError("");
   try{const response=await fetch("/api/meetings/"+meeting.id+"/attendance/check-in",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:codes[meeting.id]||"",verificationMethod:"MANUAL_CODE"})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Attendance could not be recorded.");toast.success("Attendance recorded",{description:meeting.title});setCodes(current=>({...current,[meeting.id]:""}));await load();}
