@@ -45,6 +45,8 @@ jobs:
         run: npm ci
       - name: Generate Prisma client
         if: steps.gate.outputs.enabled == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npx prisma generate
       - name: Remove expired and unreferenced content objects
         if: steps.gate.outputs.enabled == 'true'
