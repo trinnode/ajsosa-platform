@@ -72,7 +72,7 @@ async function hasEventPermissionInTransaction(tx: Prisma.TransactionClient, use
 function mediaFromJson(value: Prisma.JsonValue | null): ContentAsset[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is Prisma.JsonObject =>
-    Boolean(item) && typeof item === "object" && !Array.isArray(item) &&
+    item !== null && typeof item === "object" && !Array.isArray(item) &&
     typeof item.objectKey === "string" && typeof item.name === "string" &&
     typeof item.contentType === "string" && typeof item.fileSize === "number"
   ).map(item => ({
@@ -172,7 +172,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       });
       if (changed.count !== 1) throw new Error("EVENT_CONFLICT");
       const event = await tx.associationEvent.findUniqueOrThrow({ where: { id } });
-      const audienceChanged = current.audience !== event.audience || current.graduatingSetId !== event.graduatingSetId;
       const materialDetailsChanged = current.title !== event.title ||
         current.startsAt.getTime() !== event.startsAt.getTime() ||
         current.endsAt?.getTime() !== event.endsAt?.getTime() ||
