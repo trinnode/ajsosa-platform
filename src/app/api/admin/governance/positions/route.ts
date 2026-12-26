@@ -8,7 +8,7 @@ import { hasPermission, requirePermission } from "@/server/governance/permission
 const schema=z.object({
  code:z.string().trim().regex(/^[A-Z][A-Z0-9_]{1,39}$/),
  name:z.string().trim().min(2).max(80),
- scope:z.enum(["ASSOCIATION","SET","COMMITTEE"]).default("ASSOCIATION"),
+ scope:z.enum(["ASSOCIATION","SET"]).default("ASSOCIATION"),
  permissionKeys:z.array(z.string()).max(40).default([]),
 });
 
@@ -22,7 +22,7 @@ export async function GET(){
     orderBy:{name:"asc"},
     include:{
      permissions:{include:{permission:{select:{key:true,description:true}}}},
-     assignments:{where:{revokedAt:null},include:{user:{select:{id:true,name:true,email:true}},},orderBy:{startsAt:"desc"}},
+     assignments:{where:{revokedAt:null,startsAt:{lte:new Date()},OR:[{endsAt:null},{endsAt:{gt:new Date()}}]},include:{user:{select:{id:true,name:true,email:true}},},orderBy:{startsAt:"desc"}},
     },
    }),
    prisma.permission.findMany({orderBy:{key:"asc"},select:{key:true,description:true}}),
