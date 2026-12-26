@@ -1,4 +1,4 @@
-import { GetObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 
@@ -53,4 +53,34 @@ export async function inspectPrivateObject(objectKey: string) {
 export async function createPrivateDownloadUrl(objectKey: string, expiresIn = 60) {
   const command = new GetObjectCommand({ Bucket: bucketName(), Key: objectKey });
   return getSignedUrl(getStorageClient(), command, { expiresIn });
+}
+
+
+export async function scanAndPromotePrivateObject(input: { quarantineKey: string; contentType: string; userId: string }) {
+  const { scanBufferWithClamAv } = await import("@/lib/clamav");
+  const client = getStorageClient();
+  const bucket = bucketName();
+  const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: input.quarantineKey }));
+  if (!object.Body) throw new Error("UPLOAD_OBJECT_EMPTY");
+  const bytes = await object.Body.transformToByteArray();
+  if (bytes.byteLength > 10 * 1024 * 1024) throw new Error("UPLOAD_TOO_LARGE");
+  const verdict = await scanBufferWithClamAv(bytes);
+  if (verdict === "INFECTED") {
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: input.quarantineKey }));
+    return { status: "INFECTED" as const };
+  }
+  const filename = input.quarantineKey.split("/").pop();
+  if (!filename || !/^[0-9a-f-]{36}\\.(jpg|png|webp|pdf)$/i.test(filename)) throw new Error("INVALID_QUARANTINE_KEY");
+  const objectKey = "private/content/" + input.userId + "/" + filename;
+  const copySource = encodeURIComponent(bucket + "/" + input.quarantineKey).replace(/%2F/g, "/");
+  await client.send(new CopyObjectCommand({
+    Bucket: bucket,
+    Key: objectKey,
+    CopySource: copySource,
+    MetadataDirective: "REPLACE",
+    ContentType: input.contentType,
+    Metadata: { "malware-scan": "clean", "scanner": "clamav" },
+  }));
+  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: input.quarantineKey }));
+  return { status: "CLEAN" as const, objectKey };
 }
