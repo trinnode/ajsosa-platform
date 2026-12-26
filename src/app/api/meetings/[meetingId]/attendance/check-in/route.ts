@@ -49,6 +49,7 @@ export async function POST(
       ATTENDANCE_NOT_YET_OPEN: "Attendance has not opened yet.",
       ATTENDANCE_WINDOW_CLOSED: "The attendance window has closed.",
       MEMBER_NOT_ELIGIBLE_FOR_THIS_SET_MEETING: "This meeting is restricted to another graduating set.",
+      MEETING_SCOPE_NOT_CONFIGURED: "This meeting has no configured eligibility group and cannot accept check-ins.",
       P2002: "Attendance has already been recorded for this meeting.",
     };
     const message = knownErrors[code] || "Attendance could not be recorded.";
