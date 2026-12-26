@@ -62,6 +62,8 @@ export async function POST(request: Request) {
 
   try {
     const payment = await prisma.$transaction(async (tx) => {
+      const activeMember = await tx.memberProfile.findUnique({ where: { id: member.id }, select: { status: true } });
+      if (!activeMember || activeMember.status !== "ACTIVE") throw new Error("MEMBER_INACTIVE");
       const destination = await tx.bankTransferDestination.findFirst({where:{id:parsed.data.destinationId,isActive:true}});
       if (!destination) throw new Error("BANK_DESTINATION_NOT_FOUND");
       const existingReceipt = await tx.payment.findFirst({ where: { receiptObjectKey: approvedReceiptObjectKey }, select: { id: true } });
@@ -119,6 +121,7 @@ export async function POST(request: Request) {
     }, { status: 201 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "PAYMENT_SUBMISSION_FAILED";\n    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return NextResponse.json({ error: "Another payment submission changed the outstanding balance. Refresh and try again." }, { status: 409 });
+    if (code === "MEMBER_INACTIVE") return NextResponse.json({ error: "An active membership is required to submit a payment." }, { status: 403 });
     if (code === "BANK_DESTINATION_NOT_FOUND") return NextResponse.json({ error: "The selected association bank destination is unavailable." }, { status: 400 });
     if (code === "BANK_DESTINATION_CURRENCY_MISMATCH") return NextResponse.json({ error: "The selected bank destination cannot receive this payment currency." }, { status: 400 });
     if (code === "RECEIPT_ALREADY_SUBMITTED") return NextResponse.json({ error: "This receipt has already been submitted for review." }, { status: 409 });
