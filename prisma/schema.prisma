@@ -169,6 +169,9 @@ model MemberProfile {
   membershipNumber  String?            @unique
   status            MembershipStatus   @default(PENDING)
   phone             String?
+  directoryVisible Boolean            @default(false)
+  directoryEmailVisible Boolean        @default(false)
+  directoryPhoneVisible Boolean        @default(false)
   dateOfBirth       DateTime?
   profileImageKey   String?
   joinedAt          DateTime?
