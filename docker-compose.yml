@@ -4,8 +4,6 @@ services:
       context: .
       dockerfile: Dockerfile
       target: migrator
-      args:
-        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set NEXT_PUBLIC_APP_URL before building the production image}
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-ajsosa}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}@postgres:5432/${POSTGRES_DB:-ajsosa}?schema=public
       INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
