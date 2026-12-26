@@ -21,7 +21,9 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
     const member = await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { status: true, graduatingSetId: true } });
     if (!member || member.status !== "ACTIVE" || (event.audience === "SET" && member.graduatingSetId !== event.graduatingSetId)) notFound();
   }
-  const currentMember = session ? await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } }) : null;\n  const registration = currentMember ? await prisma.eventRegistration.findUnique({ where: { eventId_memberId: { eventId: event.id, memberId: currentMember.id } }, select: { status: true } }) : null;\n  const media = Array.isArray(event.media) ? await Promise.all(event.media.map(async (item) => {
+  const currentMember = session ? await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } }) : null;
+  const registration = currentMember ? await prisma.eventRegistration.findUnique({ where: { eventId_memberId: { eventId: event.id, memberId: currentMember.id } }, select: { status: true } }) : null;
+  const media = Array.isArray(event.media) ? await Promise.all(event.media.map(async (item) => {
     if (!item || typeof item !== "object" || !("objectKey" in item) || typeof item.objectKey !== "string" || !("name" in item) || typeof item.name !== "string" || !("contentType" in item) || typeof item.contentType !== "string") return null;
     try { return { name: item.name, contentType: item.contentType, url: await createPrivateDownloadUrl(item.objectKey) }; } catch { return null; }
   })) : [];
