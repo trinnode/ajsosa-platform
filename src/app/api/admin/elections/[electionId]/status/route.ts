@@ -69,12 +69,16 @@ export async function POST(request: Request, context: { params: Promise<{ electi
           where: { status: "ACTIVE", ...(election.scopeType === "SET" ? { graduatingSetId: election.graduatingSetId ?? undefined } : {}) },
           select: { userId: true },
         });
-        const votingMessage = election.allowOnlineVoting
-          ? "Voting is now open. Review the candidates and cast your ballot in the member portal."
-          : "Voting is now open using supervised physical ballots. Contact an authorised election officer to cast your paper ballot.";
+        const votingStarted = new Date() >= election.startsAt;
+        const votingStartLabel = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(election.startsAt);
+        const votingMessage = !votingStarted
+          ? "Voting is scheduled to begin on " + votingStartLabel + "."
+          : election.allowOnlineVoting
+            ? "Voting is now open. Review the candidates and cast your ballot in the member portal."
+            : "Voting is now open using supervised physical ballots. Contact an authorised election officer to cast your paper ballot.";
         await createNotifications(tx, recipients.map(member => member.userId), {
           type: "ELECTION",
-          title: nextStatus === "NOMINATIONS" ? "Nominations are open: " + election.title : "Voting is open: " + election.title,
+          title: nextStatus === "NOMINATIONS" ? "Nominations are open: " + election.title : (votingStarted ? "Voting is open: " : "Voting scheduled: ") + election.title,
           body: nextStatus === "NOMINATIONS" ? "Candidate nominations are now being accepted for this election." : votingMessage,
           href: "/portal",
           dedupeKey: (nextStatus === "NOMINATIONS" ? "election-nominations:" : "election-voting:") + election.id,
