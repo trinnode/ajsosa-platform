@@ -21,7 +21,7 @@ export async function GET() {
         orderBy: { checkedInAt: "desc" },
         include: {
           meeting: { select: { title: true, startsAt: true, scope: true } },
-          credential: { select: { publicId: true, payload: true, signature: true, signingKeyId: true } },
+          credential: { select: { publicId: true } },
         },
       },
       credentials: { where: { type: "MEMBERSHIP", revokedAt: null }, take: 1, orderBy: { issuedAt: "desc" }, select: { publicId: true, payload: true, signature: true, signingKeyId: true } },
