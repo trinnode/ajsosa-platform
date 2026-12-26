@@ -8,6 +8,7 @@ import { checkMalwareScanner, scanBufferWithClamAv } from "../src/lib/storage";
 import { resolveEmailRetry } from "../src/server/notifications/retry";
 import { prisma } from "../src/lib/prisma";
 import { closeExpiredElections } from "../src/server/elections/close-expired";
+import { buildEventRegistrationCsv } from "../src/server/events/csv";
 
 test("Ed25519 credentials verify and reject altered claims", () => {
   const keys = generateKeyPairSync("ed25519");
@@ -41,6 +42,26 @@ test("ClamAV health probe, clean scan and EICAR detection work", { skip: !proces
   assert.equal(await scanBufferWithClamAv(Buffer.from("AJSOSA clean content scanner test")), "CLEAN");
   const eicar = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
   assert.equal(await scanBufferWithClamAv(Buffer.from(eicar)), "INFECTED");
+});
+
+test("event attendee CSV escapes cells and neutralises spreadsheet formulas", () => {
+  const csv = buildEventRegistrationCsv([{
+    name: '=HYPERLINK("https://example.invalid","Open")',
+    membershipNumber: "AJSOSA-2026-000001",
+    graduationYear: 2026,
+    status: "CONFIRMED",
+    registeredAt: new Date("2026-12-26T12:00:00.000Z"),
+  }, {
+    name: 'A Name, With "Quotes"\nand a second line',
+    membershipNumber: null,
+    graduationYear: 2025,
+    status: "WAITLISTED",
+    registeredAt: "2026-12-26T13:00:00.000Z",
+  }]);
+  assert.match(csv, /"'=HYPERLINK\(""https:\/\/example\.invalid"",""Open""\)"/);
+  assert.match(csv, /"A Name, With ""Quotes""\nand a second line"/);
+  assert.match(csv, /"","2025","WAITLISTED"/);
+  assert.ok(csv.endsWith("\r\n"));
 });
 
 test("transactional email retries back off and dead-letter after the configured limit", () => {
