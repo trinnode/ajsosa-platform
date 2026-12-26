@@ -231,6 +231,7 @@ export async function PATCH(request: Request) {
     if (error instanceof Error && ["MALWARE_SCANNER_UNAVAILABLE", "MALWARE_SCANNER_TIMEOUT", "MALWARE_SCANNER_ERROR"].includes(error.message)) return NextResponse.json({ error: "Malware scanning is unavailable. Files cannot be published until the scanner is healthy." }, { status: 503 });
     if (error instanceof Error && error.message === "FORBIDDEN") return denied();
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return NextResponse.json({ error: "Another update happened at the same time. Reload and try again." }, { status: 409 });
     if (error instanceof Error && error.message === "ANNOUNCEMENT_CONFLICT") return NextResponse.json({ error: "This announcement was changed by another officer. Reload the list and review the latest version." }, { status: 409 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "An announcement already uses that URL slug." }, { status: 409 });
     return NextResponse.json({ error: "Announcement could not be updated." }, { status: 500 });
