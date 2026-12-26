@@ -4,7 +4,7 @@ RUN apk add --no-cache libc6-compat
 
 FROM base AS deps
 COPY package.json ./
-RUN npm install
+RUN npm ci
 
 FROM base AS builder
 ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
