@@ -52,16 +52,16 @@ test("event attendee CSV escapes cells and neutralises spreadsheet formulas", ()
     status: "CONFIRMED",
     registeredAt: new Date("2026-12-26T12:00:00.000Z"),
   }, {
-    name: 'A Name, With "Quotes"\\nand a second line',
+    name: 'A Name, With "Quotes"\nand a second line',
     membershipNumber: null,
     graduationYear: 2025,
     status: "WAITLISTED",
     registeredAt: "2026-12-26T13:00:00.000Z",
   }]);
   assert.match(csv, /"'=HYPERLINK\(""https:\/\/example\.invalid"",""Open""\)"/);
-  assert.match(csv, /"A Name, With ""Quotes""\\nand a second line"/);
+  assert.match(csv, /"A Name, With ""Quotes""\nand a second line"/);
   assert.match(csv, /"","2025","WAITLISTED"/);
-  assert.ok(csv.endsWith("\\r\\n"));
+  assert.ok(csv.endsWith("\r\n"));
 });
 
 test("transactional email retries back off and dead-letter after the configured limit", () => {
