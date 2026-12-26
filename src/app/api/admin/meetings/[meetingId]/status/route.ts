@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
+import { createNotifications } from "@/server/notifications/create";
 
 const schema = z.object({
   action: z.enum(["OPEN", "CLOSE", "CANCEL"]),
@@ -20,7 +21,7 @@ export async function POST(request: Request, context: { params: Promise<{ meetin
     const { meetingId } = await context.params;
     const meeting = await prisma.meeting.findUnique({
       where: { id: meetingId },
-      select: { id: true, status: true, scope: true, graduatingSetId: true },
+      select: { id: true, title: true, startsAt: true, venue: true, status: true, scope: true, graduatingSetId: true },
     });
     if (!meeting) return NextResponse.json({ error: "Meeting not found." }, { status: 404 });
 
@@ -63,6 +64,19 @@ export async function POST(request: Request, context: { params: Promise<{ meetin
           metadata: { previousStatus: meeting.status, status: nextStatus, reason: parsed.data.reason ?? null },
         },
       });
+      if (nextStatus === "OPEN") {
+        const recipients = await tx.memberProfile.findMany({
+          where: { status: "ACTIVE", ...(meeting.scope === "SET" ? { graduatingSetId: meeting.graduatingSetId ?? undefined } : {}) },
+          select: { userId: true },
+        });
+        await createNotifications(tx, recipients.map(member => member.userId), {
+          type: "MEETING",
+          title: "Attendance is open: " + meeting.title,
+          body: "Attendance is now open. Enter the temporary meeting code in your member portal before the session expires.",
+          href: "/portal",
+          dedupeKey: "meeting-open:" + meeting.id,
+        });
+      }
       return { id: meeting.id, status: nextStatus };
     });
 
