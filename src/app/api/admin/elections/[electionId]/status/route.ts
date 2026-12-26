@@ -49,6 +49,11 @@ export async function POST(request: Request, context: { params: Promise<{ electi
         if (conflict) throw new Error("CANDIDATE_CONFLICT");
       }
 
+      if (action === "OPEN_NOMINATIONS" && current.status !== "DRAFT") throw new Error("ELECTION_STATE_CHANGED");
+      if (action === "OPEN_VOTING" && current.status !== "NOMINATIONS") throw new Error("ELECTION_STATE_CHANGED");
+      if (action === "CLOSE" && current.status !== "OPEN") throw new Error("ELECTION_STATE_CHANGED");
+      if (action === "CANCEL" && ["CLOSED", "CANCELLED"].includes(current.status)) throw new Error("ELECTION_STATE_CHANGED");
+
       const now = new Date();
       if (action === "OPEN_NOMINATIONS") {
         if (current.nominationStartsAt && now < current.nominationStartsAt) throw new Error("NOMINATIONS_NOT_OPEN");
