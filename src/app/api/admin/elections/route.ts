@@ -23,6 +23,7 @@ const schema = z.object({
   if (value.scopeType === "ASSOCIATION" && value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "Association elections cannot be restricted to a graduating set." });
   if (new Date(value.endsAt) <= new Date(value.startsAt)) ctx.addIssue({ code: "custom", path: ["endsAt"], message: "Voting must end after it starts." });
   if (value.nominationStartsAt && value.nominationEndsAt && new Date(value.nominationEndsAt) <= new Date(value.nominationStartsAt)) ctx.addIssue({ code: "custom", path: ["nominationEndsAt"], message: "Nomination closing time must follow its opening time." });
+  if (value.nominationStartsAt && new Date(value.nominationStartsAt) >= new Date(value.startsAt)) ctx.addIssue({ code: "custom", path: ["nominationStartsAt"], message: "Nominations must open before voting begins." });
   if (value.nominationEndsAt && new Date(value.nominationEndsAt) > new Date(value.startsAt)) ctx.addIssue({ code: "custom", path: ["nominationEndsAt"], message: "Nominations must close before voting begins." });
   if (new Set(value.offices.map(item => item.title.toLowerCase())).size !== value.offices.length) ctx.addIssue({ code: "custom", path: ["offices"], message: "Election office titles must be unique." });
 });
