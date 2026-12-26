@@ -23,7 +23,9 @@ async function main() {
   if (process.env.S3_ACCEPT_RELEASE_TESTS !== "YES") throw new Error("Set S3_ACCEPT_RELEASE_TESTS=YES to authorise isolated storage contract tests");
   const bucket = required("S3_BUCKET");
   const endpoint = required("S3_ENDPOINT");
-  const origin = new URL(required("S3_TEST_ORIGIN")).origin;
+  const parsedOrigin = new URL(required("S3_TEST_ORIGIN"));
+  if (parsedOrigin.protocol !== "https:") throw new Error("S3_TEST_ORIGIN must use HTTPS");
+  const origin = parsedOrigin.origin;
   const prefix = required("S3_TEST_PREFIX");
   if (!/^release-validation\/[A-Za-z0-9._/-]*$/.test(prefix) || prefix.includes("..") || prefix.startsWith("/")) {
     throw new Error("S3_TEST_PREFIX must be a dedicated release-validation/ prefix");
@@ -59,6 +61,9 @@ async function main() {
     const headers = originRule.AllowedHeaders || [];
     if (!headers.includes("*") && !headers.some(header => header.toLowerCase() === "content-type")) {
       throw new Error("Bucket CORS must allow Content-Type");
+    }
+    if (!(originRule.ExposeHeaders || []).some(header => header.toLowerCase() === "etag")) {
+      throw new Error("Bucket CORS must expose ETag for upload verification");
     }
 
     const payload = "AJSOSA isolated storage release contract " + runId;
