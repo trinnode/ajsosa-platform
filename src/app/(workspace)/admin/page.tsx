@@ -22,7 +22,7 @@ const OFFICER_LINKS = [
   ["Registration form", ClipboardList, "registration"],
   ["Graduating sets", Fingerprint, "sets"],
   ["Meetings and attendance", CalendarDays, "meetings"],
-  ["Events", CalendarDays, "meetings"],
+  ["Events", CalendarDays, "events"],
   ["Credentials", Award, "credentials"],
   ["Finance and dues", Wallet, "finance"],
   ["Withdrawals", Banknote, "withdrawals"],
