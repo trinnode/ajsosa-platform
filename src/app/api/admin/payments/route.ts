@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/server/governance/permissions";
+import { requireAnyPermission } from "@/server/governance/permissions";
 
 export const dynamic="force-dynamic";
 
@@ -10,7 +10,7 @@ export async function GET(){
  const session=await auth.api.getSession({headers:await headers()});
  if(!session)return NextResponse.json({error:"Authentication required"},{status:401});
  try{
-  await requirePermission({userId:session.user.id,permission:"finance.read"});
+  await requireAnyPermission({userId:session.user.id,permissions:["finance.read","finance.manage","finance.payments.verify"]});
   const payments=await prisma.payment.findMany({
    where:{status:{in:["PENDING","UNDER_REVIEW","VERIFIED","REJECTED","FAILED"]}},
    take:100,orderBy:{submittedAt:"desc"},
