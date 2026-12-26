@@ -51,6 +51,7 @@ export async function GET() {
       nominationStartsAt: election.nominationStartsAt, nominationEndsAt: election.nominationEndsAt,
       startsAt: election.startsAt, endsAt: election.endsAt,
       minimumAttendance: election.minimumAttendance, requireDuesCurrent: election.requireDuesCurrent,
+      allowOnlineVoting: election.allowOnlineVoting, allowPhysicalVoting: election.allowPhysicalVoting,
       eligible: eligibility[index].eligible, eligibilityReason: eligibility[index].reason ?? null,
       hasVoted: voted.has(election.id),
       offices: election.offices.map(office => ({
