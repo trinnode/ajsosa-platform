@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Ballot, CheckCircle2, Clock3, LoaderCircle, Send, ShieldCheck } from "lucide-react";
+import { Vote, CheckCircle2, Clock3, LoaderCircle, Send, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 type Candidate = { id: string; name: string; manifesto: string | null };
@@ -84,7 +84,7 @@ export default function ElectionCentre() {
   }
 
   return <section className="election-centre">
-    <div className="member-management-heading"><div><span className="workspace-kicker">ASSOCIATION DEMOCRACY</span><h2>Your voice, properly counted.</h2><p>Review election notices, submit nominations and cast one private ballot when voting opens.</p></div><Ballot size={22}/></div>
+    <div className="member-management-heading"><div><span className="workspace-kicker">ASSOCIATION DEMOCRACY</span><h2>Your voice, properly counted.</h2><p>Review election notices, submit nominations and cast one private ballot when voting opens.</p></div><Vote size={22}/></div>
     {error && <p className="auth-error" role="alert">{error}</p>}
     {loading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading election records…</p> : elections.length === 0 ? <div className="news-empty"><h3>No current elections.</h3><p>Published nominations and voting periods will appear here when announced.</p></div> : elections.map(election => {
       const votingOpen = election.status === "OPEN" && Date.now() >= new Date(election.startsAt).getTime() && Date.now() < new Date(election.endsAt).getTime();
