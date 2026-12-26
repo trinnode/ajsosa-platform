@@ -69,6 +69,7 @@ export async function GET() {
       email: member.user.email,
       phone: member.phone,
       dateOfBirth: member.dateOfBirth,
+      customFields: member.customFields,
       membershipNumber: member.membershipNumber,
       status: member.status,
       directoryVisible: member.directoryVisible,
