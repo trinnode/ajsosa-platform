@@ -1,7 +1,7 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Clock3, MapPin, Plus, Users } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Clock3, Lock, MapPin, Play, Plus, Users, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 type Meeting={id:string;title:string;scope:string;status:string;startsAt:string;venue:string|null;graduatingYear:number|null;attendanceCount:number};
@@ -12,6 +12,7 @@ export default function MeetingManagement(){
  const [data,setData]=useState<Payload>({meetings:[],sets:[]});
  const [loading,setLoading]=useState(true);
  const [creating,setCreating]=useState(false);
+ const [changingId,setChangingId]=useState("");
  const [showForm,setShowForm]=useState(false);
  const [error,setError]=useState("");
  const [title,setTitle]=useState("");
@@ -33,6 +34,16 @@ export default function MeetingManagement(){
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void load();},[load]);
+
+ async function changeStatus(meeting:Meeting,action:"OPEN"|"CLOSE"|"CANCEL"){
+  setChangingId(meeting.id);setError("");
+  try{
+   const response=await fetch("/api/admin/meetings/"+meeting.id+"/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,reason:action==="CANCEL"?"Meeting cancelled by association administration.":undefined})});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||"Meeting status could not be updated.");
+   toast.success("Meeting "+result.meeting.status.toLowerCase(),{description:meeting.title});await load();
+  }catch(reason){const message=reason instanceof Error?reason.message:"Meeting status could not be updated.";setError(message);toast.error("Meeting status unchanged",{description:message});}
+  finally{setChangingId("");}
+ }
 
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setCreating(true);setError("");
@@ -65,6 +76,6 @@ export default function MeetingManagement(){
   </form>}
   {error&&!showForm&&<p className="auth-error" role="alert">{error}</p>}
   <div className="meeting-list-heading"><span className="workspace-kicker">SCHEDULED AND PAST MEETINGS</span><span>{data.meetings.length} RECORDS</span></div>
-  {loading?<p className="workspace-empty">Loading meeting records…</p>:data.meetings.length===0?<div className="meeting-empty"><CalendarDays size={25}/><h3>No meetings published yet.</h3><p>Create the first association meeting or graduating set gathering.</p></div>:<div className="meeting-list">{data.meetings.map(meeting=><article className="meeting-row" key={meeting.id}><div className="meeting-date"><span>{new Date(meeting.startsAt).toLocaleDateString("en-GB",{month:"short"}).toUpperCase()}</span><strong>{new Date(meeting.startsAt).getDate()}</strong></div><div className="meeting-row-main"><span className="meeting-scope">{meeting.scope==="SET"?"SET "+meeting.graduatingYear:meeting.scope}</span><h3>{meeting.title}</h3><div className="meeting-row-meta"><span><Clock3 size={13}/>{new Date(meeting.startsAt).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span><span><MapPin size={13}/>{meeting.venue||"Venue not set"}</span><span><Users size={13}/>{meeting.attendanceCount} present</span></div></div><div className="meeting-row-actions"><span className={"meeting-status status-"+meeting.status.toLowerCase()}>{meeting.status}</span><Link href={"/admin/meetings/"+meeting.id+"/attendance"}>Attendance control <ArrowUpRight size={14}/></Link></div></article>)}</div>}
+  {loading?<p className="workspace-empty">Loading meeting records…</p>:data.meetings.length===0?<div className="meeting-empty"><CalendarDays size={25}/><h3>No meetings published yet.</h3><p>Create the first association meeting or graduating set gathering.</p></div>:<div className="meeting-list">{data.meetings.map(meeting=><article className="meeting-row" key={meeting.id}><div className="meeting-date"><span>{new Date(meeting.startsAt).toLocaleDateString("en-GB",{month:"short"}).toUpperCase()}</span><strong>{new Date(meeting.startsAt).getDate()}</strong></div><div className="meeting-row-main"><span className="meeting-scope">{meeting.scope==="SET"?"SET "+meeting.graduatingYear:meeting.scope}</span><h3>{meeting.title}</h3><div className="meeting-row-meta"><span><Clock3 size={13}/>{new Date(meeting.startsAt).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}</span><span><MapPin size={13}/>{meeting.venue||"Venue not set"}</span><span><Users size={13}/>{meeting.attendanceCount} present</span></div></div><div className="meeting-row-actions"><span className={"meeting-status status-"+meeting.status.toLowerCase()}>{meeting.status}</span><Link href={"/admin/meetings/"+meeting.id+"/attendance"}>Attendance control <ArrowUpRight size={14}/></Link>{meeting.status==="SCHEDULED"&&<button disabled={changingId===meeting.id} onClick={()=>void changeStatus(meeting,"OPEN")} title="Open meeting"><Play size={14}/> Open</button>}{meeting.status==="OPEN"&&<button disabled={changingId===meeting.id} onClick={()=>void changeStatus(meeting,"CLOSE")} title="Close meeting"><Lock size={14}/> Close</button>}{(meeting.status==="SCHEDULED"||meeting.status==="OPEN")&&<button disabled={changingId===meeting.id} onClick={()=>void changeStatus(meeting,"CANCEL")} title="Cancel meeting"><XCircle size={14}/> Cancel</button>}</div></article>)}</div>}
  </section>;
 }
