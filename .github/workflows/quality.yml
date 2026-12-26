@@ -34,6 +34,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://ajsosa:local_test_password@localhost:5432/ajsosa
+      REDIS_URL: redis://localhost:6379
       BETTER_AUTH_SECRET: local-ci-secret-that-is-long-enough-for-testing-only
       BETTER_AUTH_URL: http://localhost:3000
       ATTENDANCE_CODE_PEPPER: local-ci-attendance-pepper
