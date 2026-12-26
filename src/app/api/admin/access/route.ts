@@ -41,7 +41,7 @@ export async function GET() {
     finance: has("finance.read") || has("finance.manage") || has("dues.manage") || has("finance.payments.verify"),
     withdrawals: has("finance.withdrawals.manage") || has("finance.withdrawals.approve"),
     elections: has("elections.manage"),
-    announcements: has("announcements.manage"),
+    announcements: associationPermissions.has("announcements.manage") || associationPermissions.has("admin.access") || scopedPermissions.some((item) => item.permissions.includes("announcements.manage")),
     reports: associationPermissions.has("admin.access") || associationPermissions.has("reports.read") || associationPermissions.has("reports.export"),
     governance: associationPermissions.has("admin.access") || associationPermissions.has("governance.manage"),
   };
