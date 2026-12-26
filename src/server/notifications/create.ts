@@ -18,7 +18,8 @@ function notificationEmail(title: string, body: string, href: string | null) {
   if (href && base) {
     try {
       const origin = new URL(base);
-      link = new URL(href, origin).toString();
+      const target = new URL(href, origin);
+      if (target.origin === origin.origin) link = target.toString();
     } catch {
       link = null;
     }
