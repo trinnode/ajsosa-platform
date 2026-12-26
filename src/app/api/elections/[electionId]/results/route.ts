@@ -24,9 +24,11 @@ export async function GET(_request: Request, context: { params: Promise<{ electi
   if (!election) return NextResponse.json({ error: "Election not found." }, { status: 404 });
   if (election.status !== "CLOSED") return NextResponse.json({ error: "Election results are not available until the election is closed." }, { status: 409 });
 
-  const [ballotCount, participationCount] = await Promise.all([
+  const [ballotCount, participationCount, onlineBallots, physicalBallots] = await Promise.all([
     prisma.electionBallot.count({ where: { electionId } }),
     prisma.electionParticipation.count({ where: { electionId } }),
+    prisma.electionBallot.count({ where: { electionId, source: "ONLINE" } }),
+    prisma.electionBallot.count({ where: { electionId, source: "PHYSICAL" } }),
   ]);
 
   const results = await Promise.all(election.offices.map(async office => {
@@ -44,7 +46,7 @@ export async function GET(_request: Request, context: { params: Promise<{ electi
 
   return NextResponse.json({
     election: { id: election.id, title: election.title, scopeType: election.scopeType, startsAt: election.startsAt, endsAt: election.endsAt },
-    turnout: { ballots: ballotCount, participants: participationCount },
+    turnout: { ballots: ballotCount, participants: participationCount, onlineBallots, physicalBallots },
     results,
     ballotPrivacy: "Voter participation records are stored separately from anonymous ballots.",
   });
