@@ -9,7 +9,8 @@ export async function onRequestError(
     revalidateReason?: string;
   },
 ) {
-  const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
+  const suppliedRequestId = request.headers.get("x-request-id");
+  const requestId = suppliedRequestId && /^[A-Za-z0-9._-]{1,128}$/.test(suppliedRequestId) ? suppliedRequestId : crypto.randomUUID();
   const message = error instanceof Error ? error.message.slice(0, 500) : "Unknown request error";
   const name = error instanceof Error ? error.name : "UnknownError";
   const digest = error && typeof error === "object" && "digest" in error && typeof error.digest === "string"
