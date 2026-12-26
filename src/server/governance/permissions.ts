@@ -39,3 +39,29 @@ export async function requirePermission(input: {
     throw new Error("FORBIDDEN");
   }
 }
+
+const ADMIN_WORKSPACE_PERMISSIONS = [
+  "members.read", "members.manage", "sets.manage", "meetings.manage",
+  "meetings.attendance.manage", "credentials.manage", "finance.read",
+  "finance.manage", "dues.manage", "finance.payments.verify",
+  "finance.withdrawals.manage", "finance.withdrawals.approve",
+  "approvals.read", "governance.manage", "elections.manage",
+  "reports.read", "reports.export", "announcements.manage",
+];
+
+export async function hasAdminWorkspaceAccess(userId: string): Promise<boolean> {
+  if (await hasPermission({ userId, permission: "admin.access" })) return true;
+  const now = new Date();
+  const scoped = await prisma.positionAssignment.findFirst({
+    where: {
+      userId, scopeType: "SET", revokedAt: null, startsAt: { lte: now },
+      AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
+      position: {
+        isActive: true,
+        permissions: { some: { permission: { key: { in: ADMIN_WORKSPACE_PERMISSIONS } } } },
+      },
+    },
+    select: { id: true },
+  });
+  return Boolean(scoped);
+}
