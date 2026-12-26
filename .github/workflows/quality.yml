@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: ["build/**", "chore/node26-latest-dependencies", "main"]
+    branches: ["build/**", "chore/node24-vercel-dependencies", "main"]
   pull_request:
     branches: [main]
 
@@ -54,16 +54,16 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
-      - name: Set up Node.js 26 LTS
+      - name: Set up Node.js 24 LTS
         uses: actions/setup-node@v7
         with:
-          node-version: 26.15.1
+          node-version: 24
           cache: npm
       - name: Verify runtime and npm
         run: |
           node --version
           npm --version
-          test "$(node -p 'Number(process.versions.node.split(".")[0])')" -eq 26
+          test "$(node -p 'Number(process.versions.node.split(".")[0])')" -eq 24
       - name: Install dependencies
         run: npm ci
       - name: Enforce zero dependency advisories
@@ -155,5 +155,3 @@ jobs:
         run: docker build --target email-worker -t ajsosa-email-worker:ci .
       - name: Smoke run the compiled maintenance worker against the CI database
         run: docker run --rm --network host -e DATABASE_URL=postgresql://ajsosa:local_test_password@localhost:5432/ajsosa ajsosa-email-worker:ci
-      - name: Build Render deployment image
-        run: docker build -f Dockerfile.render --build-arg NEXT_PUBLIC_APP_URL=https://ajsosa-platform.onrender.com -t ajsosa-render-web:ci .
