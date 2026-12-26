@@ -133,7 +133,7 @@ export async function POST(request: Request) {
           title: data.title, slug: data.slug, summary: data.summary, content: data.content,
           audience: data.audience, graduatingSetId: data.audience === "SET" ? data.graduatingSetId : null,
           status: data.status, publishedAt: data.status === "PUBLISHED" ? new Date() : null,
-          expiresAt: data.expiresAt ? new Date(data.expiresAt) : null, media: data.media as Prisma.InputJsonValue, media: data.media as Prisma.InputJsonValue, createdById: session.user.id,
+          expiresAt: data.expiresAt ? new Date(data.expiresAt) : null, media: data.media as Prisma.InputJsonValue, createdById: session.user.id,
         },
         select: { id: true, title: true, slug: true, summary: true, status: true, audience: true, graduatingSetId: true, publishedAt: true },
       });
@@ -157,7 +157,9 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ success: true, announcement }, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });\n    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification." }, { status: 400 });\n    if (error instanceof Error && error.message === "FORBIDDEN") return denied();
+    if (error instanceof Error && error.message === "INVALID_MEDIA_OWNER") return NextResponse.json({ error: "One or more uploaded files do not belong to your account." }, { status: 400 });
+    if (error instanceof Error && error.message === "MEDIA_MISMATCH") return NextResponse.json({ error: "An uploaded file failed storage verification." }, { status: 400 });
+    if (error instanceof Error && error.message === "FORBIDDEN") return denied();
     if (error instanceof Error && error.message === "SET_UNAVAILABLE") return NextResponse.json({ error: "The selected graduating set is unavailable or archived." }, { status: 404 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "An announcement already uses that URL slug." }, { status: 409 });
     return NextResponse.json({ error: "Announcement could not be created." }, { status: 500 });
