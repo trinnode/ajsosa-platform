@@ -43,6 +43,7 @@ export async function createNotifications(
   const title = input.title.slice(0, 120);
   const body = input.body.slice(0, 500);
   const dedupeKeys = recipients.map(userId => input.dedupeKey + ":" + userId);
+  const createdAt = new Date();
   const result = await tx.notification.createMany({
     data: recipients.map((userId, index) => ({
       userId,
@@ -51,14 +52,18 @@ export async function createNotifications(
       body,
       href,
       dedupeKey: dedupeKeys[index],
+      createdAt,
+      updatedAt: createdAt,
     })),
     skipDuplicates: true,
   });
 
-  // Persist email work in the same transaction as the in-app notification.
-  // Only verified addresses are eligible; the unique notification relation prevents duplicate sends.
+  if (result.count === 0) return 0;
+
+  // Persist email work only for newly created notifications in the same transaction.
+  // Existing deduplicated notifications must never be replayed as stale email.
   const notifications = await tx.notification.findMany({
-    where: { dedupeKey: { in: dedupeKeys } },
+    where: { dedupeKey: { in: dedupeKeys }, createdAt },
     include: { user: { select: { email: true, emailVerified: true } } },
   });
   const email = notificationEmail(title, body, href);
@@ -72,6 +77,8 @@ export async function createNotifications(
         subject: title,
         html: email.html,
         text: email.text,
+        createdAt,
+        updatedAt: createdAt,
       })),
     skipDuplicates: true,
   });
