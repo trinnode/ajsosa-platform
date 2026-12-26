@@ -1,58 +1,59 @@
 # Implementation status
 
-This file distinguishes implemented foundations from work that must not be treated as production complete.
+This document separates implemented workflows from release requirements and product areas that are not yet complete. A passing build is not evidence of production readiness.
 
-## Implemented in the foundation branch
+## Implemented
 
 - Private repository and Next.js TypeScript application.
-- Editorial public website with responsive navigation, parallax storytelling, scroll reveals, an interactive set carousel and a lazy loaded Three.js sculpture.
-- Member and administration workspace shells.
-- Email and password account flow using Better Auth with SMTP email verification.
-- PostgreSQL Prisma schema for accounts, members, graduating sets, meetings, attendance, credentials, dues, payments, approval requests, officer positions, scoped assignments, permissions and audit records.
-- Authenticated membership application endpoint.
-- Server generated membership ID service with six digit random serial, database uniqueness and payment plus approval prerequisites.
-- Ed25519 signed membership credential issuance and public verification.
-- QR rendering component and authenticated Code 128 membership barcode endpoint.
-- Meeting attendance session creation with short lived server generated codes.
-- Authenticated attendance check in with membership, scope, expiry and duplicate checks.
-- Ed25519 signed attendance credentials with public verification and downloadable SVG artwork.
-- Member credential gallery with QR verification and credential artwork.
-- Officer permission checks and a protected organiser attendance session endpoint.
-- Member dashboard API backed by member records.
-- Searchable administration member register with application approval and membership issuance actions.
-- Private S3 compatible receipt upload links with file type and size restrictions.
-- Member bank transfer submission and receipt review workflow.
-- Paystack payment initialization and signature verified webhook settlement.
-- Finance officer payment verification and rejection with balanced double entry ledger posting.
-- Configurable bank transfer destinations and dues obligation generation by association or graduating set.
-- Association and graduating set meeting creation, meeting listing and organiser attendance controls.
-- Live administration overview metrics and audit activity.
-- Association analytics for membership, graduating sets, attendance, verified payments and recent meetings.
-- On demand Excel workbooks for members, attendance and payments with graduating set filters.
-- Configurable executive positions, scoped member appointments, permission assignment and revocation.
-- Versioned withdrawal approval policies with a seeded two of three President, Treasurer and Secretary threshold.
-- Withdrawal initiation, distinct officer signatures, rejection, expiry, progress tracking and audit history.
-- Docker image, Compose services and quality workflow.
-- Product, architecture, design, security, reference and operations documentation.
+- Responsive public website with custom typography, scroll motion, parallax storytelling, set carousel and lazy loaded Three.js sculpture.
+- Member and administration workspaces with permission protected API routes.
+- Better Auth email and password authentication with mandatory email verification and SMTP delivery integration.
+- PostgreSQL Prisma schema and committed initial migration for accounts, members, graduating sets, meetings, attendance, credentials, payments, finance, governance, announcements and elections.
+- Docker multi stage build and Compose services for PostgreSQL, Redis, one shot Prisma migration and web startup.
+- Readiness endpoint checks database, Redis, authentication configuration, credential signing key pair, SMTP configuration and private object storage configuration.
+- Baseline browser security headers and hidden framework identification header.
+- Authenticated membership applications, graduating set registration controls and application approval.
+- Membership issuance only after email verification, application approval and verified registration payment.
+- Ed25519 signed membership credentials, QR verification, Code 128 barcode and public credential artwork.
+- Public credential verification checks signature, signed claims, revocation and current membership status.
+- Permission protected credential register and credential revocation with audit history.
+- Member status actions for suspension, resignation, deceased records and reinstatement of suspended members, with audit history.
+- Association and graduating set meetings, meeting opening, closing and cancellation.
+- Attendance sessions with ten minute codes, dynamic QR, previous code revocation, meeting time enforcement, scope checks, duplicate check in protection and signed attendance credentials.
+- Committee and event meeting scopes fail closed until eligibility models are implemented.
+- Member payment centre, private receipt upload links, bank transfer submissions and Paystack initialisation and signed webhook settlement.
+- Atomic manual payment verification and rejection, duplicate receipt prevention, obligation allocation controls and balanced double entry ledger posting.
+- Configurable bank destinations, association and set dues generation, finance exports and audited report downloads.
+- Configurable executive positions, scoped appointments, privilege escalation protection and audited revocation.
+- Versioned withdrawal approval policies, distinct signatories, approval threshold validation, automatic expiry reconciliation and audit history.
+- Withdrawal approval is separate from payout execution; the current system does not transfer funds.
+- Announcement drafting, publishing, archiving and audience targeting for public, members and graduating sets.
+- Public announcement pages and a member announcement feed.
+- Graduating set administration with registration activation and archive controls.
+- Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, result aggregation and automatic voting window closure.
+- Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
+- Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
+- CI checks for Prisma validation, client generation, type checking, unit tests, lint, production build and high/critical dependency audit.
+- Architecture, security, design, operations and implementation documentation.
 
-## Not yet production complete
+## Release boundaries and remaining work
 
-- Live Paystack account configuration, deployed webhook verification and provider reconciliation tests.
-- Finance export workflows.
-- Initial database migration files and deployment migration process.
-- Email delivery provider configuration and live delivery test.
-- Credential key generation, secure storage, key rotation rehearsal and independent signature test.
-- Optional blockchain NFT issuance or chain anchoring. Signed credentials are the default and do not require member wallets.
-- Dynamic QR attendance check in end to end browser test.
-- Full administration CRUD for sets, credential templates and all approval policy types beyond withdrawals.
-- Paystack bank payout execution after withdrawal approval, transfer webhook settlement and withdrawal ledger posting. The approval workflow is implemented; no funds are transferred by the current build.
-- Election eligibility policy editor, candidate review, secret ballot and results.
-- Notifications, welfare, mentorship, volunteer and project modules.
-- Membership certificate PDF templates and issuance.
-- PDF report layouts, advanced field selection and large asynchronous export jobs.
-- End to end accessibility, mobile performance and security testing.
-- Production hosting, domain, backups, monitoring and recovery test.
+- **Election privacy assurance:** current ballot storage separates participation from ballot records, but it is not cryptographic unlinkability against a privileged database operator. Independent election security review, threat modelling, secret ballot acceptance tests, observer procedures and a tamper evident election audit are still required before official elections.
+- **Live provider validation:** configure a real Paystack account, deploy the webhook endpoint, verify provider reconciliation and complete staging payment tests.
+- **Payout execution:** no bank payout is performed after withdrawal approval. Provider transfer initiation, idempotency, webhook settlement, ledger posting and failure reconciliation remain disabled.
+- **Credential operations:** generate production Ed25519 keys in a secret manager, rehearse rotation and recovery, and test revocation and key retention independently.
+- **Receipt storage:** run real S3 upload, download, CORS and access isolation tests; add malware scanning and content signature inspection before accepting high risk documents.
+- **Email operations:** configure production SMTP, verify delivery and bounce handling, and implement notification dispatch for announcements, meeting reminders, payment receipts and approval requests.
+- **Membership documents:** polished PDF membership cards and certificates, bulk printing and downloadable archive packages.
+- **Member directory:** privacy preferences, verified contact sharing, set level directory access and member search.
+- **Committee and event management:** committee records, committee membership, event records and scoped meeting eligibility.
+- **Governance:** election rules and policy editor, nomination appeal flow, independent observer workflow and formal results certification.
+- **Additional association services:** welfare cases, mentorship, volunteering, projects and alumni opportunities.
+- **Reporting:** PDF layouts, field selection, large asynchronous exports and scheduled reports.
+- **Testing:** browser based end to end tests for all critical member, officer, payment, attendance, credential, election and governance journeys; accessibility, mobile performance and penetration testing.
+- **Operations:** production hosting, domain and TLS, monitored logs and alerts, database and object storage backups, tested restore, incident drills and rollback.
+- **Privacy and legal:** retention schedule, consent and privacy notices, data export and deletion processes, and Nigeria Data Protection Act compliance review.
 
 ## Release rule
 
-No demonstration values, placeholder routes or unconfigured integrations may be presented as live association records. Production activation requires successful automated checks, a staging database, synthetic member records, verified provider configuration and approval from the authorised AJSOSA leadership.
+The platform must not be described as 9/10 production ready until all critical release checks have passed in a staging environment with synthetic records and authorised association officers. No placeholder values, unconfigured integrations or untested governance decisions may be represented as live association records.
