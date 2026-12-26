@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkRedisConnection } from "@/lib/redis";
 import { signCredential, verifyCredential } from "@/server/credentials/signing";
+import { checkMalwareScanner } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export async function GET() {
     authentication: Boolean(process.env.BETTER_AUTH_SECRET && (process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL)),
     credentialSigning: checkCredentialKeys(),
     privateStorage: Boolean(process.env.S3_ENDPOINT && process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY),
-    emailDelivery: Boolean(process.env.SMTP_HOST && process.env.SMTP_PORT && process.env.SMTP_USER && process.env.SMTP_PASSWORD && process.env.SMTP_FROM),\n    malwareScanning: Boolean(process.env.CLAMD_HOST && process.env.CLAMD_PORT),
+    emailDelivery: Boolean(process.env.SMTP_HOST && process.env.SMTP_PORT && process.env.SMTP_USER && process.env.SMTP_PASSWORD && process.env.SMTP_FROM),\n    malwareScanning: malwareScanner,
   };
   const ready = database && redis && Object.values(configuration).every(Boolean);
 
