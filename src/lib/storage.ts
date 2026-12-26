@@ -46,7 +46,7 @@ export async function inspectPrivateObject(objectKey: string) {
   };
 }
 
-export async function createPrivateDownloadUrl(objectKey: string) {
+export async function createPrivateDownloadUrl(objectKey: string, expiresIn = 60) {
   const command = new GetObjectCommand({ Bucket: bucketName(), Key: objectKey });
-  return getSignedUrl(getStorageClient(), command, { expiresIn: 60 });
+  return getSignedUrl(getStorageClient(), command, { expiresIn });
 }
