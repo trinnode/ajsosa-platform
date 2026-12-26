@@ -5,6 +5,7 @@ type TransactionalEmail = {
   subject: string;
   html: string;
   text?: string;
+  messageId?: string;
 };
 
 let transporter: ReturnType<typeof nodemailer.createTransport> | undefined;
@@ -45,6 +46,7 @@ export async function sendTransactionalEmail(input: TransactionalEmail) {
     subject: input.subject,
     html: input.html,
     text: input.text,
+    messageId: input.messageId,
   });
   return { messageId: result.messageId, accepted: result.accepted.length, rejected: result.rejected.length };
 }
