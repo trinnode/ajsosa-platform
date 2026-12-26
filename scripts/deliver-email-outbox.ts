@@ -17,6 +17,7 @@ async function main() {
     },
     orderBy: [{ nextAttemptAt: "asc" }, { createdAt: "asc" }],
     take: BATCH_SIZE,
+    include: { user: { select: { email: true, emailVerified: true, emailNotificationsEnabled: true } } },
   });
 
   let sent = 0;
@@ -37,6 +38,11 @@ async function main() {
     if (claim.count !== 1) continue;
     claimed += 1;
     const attempt = candidate.attempts + 1;
+
+    if (!candidate.user.emailVerified || !candidate.user.emailNotificationsEnabled || candidate.user.email !== candidate.toEmail) {
+      await prisma.emailDelivery.update({ where: { id: candidate.id }, data: { status: "CANCELLED", lockedAt: null, lastError: null } });
+      continue;
+    }
 
     try {
       const result = await sendTransactionalEmail({
