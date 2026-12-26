@@ -1,4 +1,5 @@
 import { inspectPrivateObject, promotePrivateObject, quarantinePrivateObject, scanPrivateObject } from "@/lib/storage";
+import { prisma } from "@/lib/prisma";
 
 export type ContentAsset = {
   objectKey: string;
@@ -31,13 +32,21 @@ export async function verifyAndPromoteContentMedia(
 
     const actual = await inspectPrivateObject(asset.objectKey);
     if (actual.contentType !== asset.contentType || actual.contentLength !== asset.fileSize || !actual.signatureValid) {
-      await quarantinePrivateObject(asset.objectKey, userId).catch(() => undefined);
+      const quarantineKey = await quarantinePrivateObject(asset.objectKey, userId).catch(() => null);
+      await prisma.auditLog.create({ data: {
+        actorId: userId, action: "CONTENT_UPLOAD_QUARANTINED", entityType: "ContentUpload", entityId: asset.objectKey,
+        metadata: { name: asset.name, contentType: asset.contentType, fileSize: asset.fileSize, reason: "signature_mismatch", quarantineKey },
+      } });
       throw new Error("MEDIA_MISMATCH");
     }
 
     const scan = await scanPrivateObject(asset.objectKey);
     if (scan === "INFECTED") {
-      await quarantinePrivateObject(asset.objectKey, userId);
+      const quarantineKey = await quarantinePrivateObject(asset.objectKey, userId);
+      await prisma.auditLog.create({ data: {
+        actorId: userId, action: "CONTENT_UPLOAD_QUARANTINED", entityType: "ContentUpload", entityId: asset.objectKey,
+        metadata: { name: asset.name, contentType: asset.contentType, fileSize: asset.fileSize, reason: "clamav_detected", quarantineKey },
+      } });
       throw new Error("MEDIA_INFECTED");
     }
     prepared.push({ asset, isNew: true });
