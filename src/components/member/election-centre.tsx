@@ -21,6 +21,7 @@ export default function ElectionCentre() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [now, setNow] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -30,6 +31,7 @@ export default function ElectionCentre() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Election information could not be loaded.");
       setElections(result.elections);
+      setNow(Date.now());
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Election information could not be loaded.");
     } finally {
@@ -87,7 +89,7 @@ export default function ElectionCentre() {
     <div className="member-management-heading"><div><span className="workspace-kicker">ASSOCIATION DEMOCRACY</span><h2>Your voice, properly counted.</h2><p>Review election notices, submit nominations and cast one private ballot when voting opens.</p></div><Vote size={22}/></div>
     {error && <p className="auth-error" role="alert">{error}</p>}
     {loading ? <p className="workspace-empty"><LoaderCircle className="spin-icon" size={17}/> Loading election records…</p> : elections.length === 0 ? <div className="news-empty"><h3>No current elections.</h3><p>Published nominations and voting periods will appear here when announced.</p></div> : elections.map(election => {
-      const votingOpen = election.status === "OPEN" && Date.now() >= new Date(election.startsAt).getTime() && Date.now() < new Date(election.endsAt).getTime();
+      const votingOpen = election.status === "OPEN" && now >= new Date(election.startsAt).getTime() && now < new Date(election.endsAt).getTime();
       return <article className="election-card" key={election.id}>
         <div className="election-card-head"><div><span className="workspace-kicker">{election.scopeType === "SET" ? "GRADUATING SET ELECTION" : "ASSOCIATION ELECTION"}</span><h3>{election.title}</h3></div><span className={"announcement-status "+election.status.toLowerCase()}>{election.status}</span></div>
         {election.description && <p className="election-description">{election.description}</p>}
