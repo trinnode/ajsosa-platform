@@ -22,6 +22,8 @@ export async function issueMembershipNumber(memberId: string, issuerUserId: stri
 
           if (!member) throw new Error("MEMBER_NOT_FOUND");
           if (member.membershipNumber) return member.membershipNumber;
+          if (member.status !== "PENDING") throw new Error("MEMBERSHIP_NOT_ELIGIBLE");
+          if (!member.user.emailVerified) throw new Error("EMAIL_NOT_VERIFIED");
           if (!member.approvedAt) throw new Error("REGISTRATION_NOT_APPROVED");
           if (member.payments.length === 0) throw new Error("REGISTRATION_PAYMENT_NOT_VERIFIED");
 
