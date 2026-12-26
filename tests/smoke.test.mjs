@@ -31,16 +31,25 @@ test("readiness reports healthy database, Redis and configured signing", async (
   assert.equal(health.checks.configuration.credentialSigning, "configured");
 });
 
+test("public registration form definitions are served safely", async () => {
+  const response = await get("/api/registration-fields");
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.ok(Array.isArray(result.fields));
+});
+
 test("member and officer APIs reject unauthenticated requests", async () => {
   const paths = [
     "/api/me",
     "/api/me/attendance",
     "/api/me/announcements",
+    "/api/me/notifications",
     "/api/me/credentials",
     "/api/me/directory",
     "/api/me/set",
     "/api/admin/members",
     "/api/admin/announcements",
+    "/api/admin/registration-fields",
     "/api/admin/elections",
   ];
   for (const path of paths) {

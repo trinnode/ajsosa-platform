@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { createNotifications } from "@/server/notifications/create";
 
 export async function verifyManualPayment(paymentId: string, verifierUserId: string) {
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({
       where: { id: paymentId },
-      include: { allocations: true, bankTransferDestination: true },
+      include: { allocations: true, bankTransferDestination: true, member: { select: { userId: true } } },
     });
     if (!payment) throw new Error("PAYMENT_NOT_FOUND");
     if (payment.status !== "UNDER_REVIEW") throw new Error("PAYMENT_NOT_AWAITING_REVIEW");
@@ -86,6 +87,13 @@ export async function verifyManualPayment(paymentId: string, verifierUserId: str
         entityId: payment.id,
         metadata: { financialTransactionId: financialTransaction.id, reference: financialTransaction.reference },
       },
+    });
+    await createNotifications(tx, [payment.member.userId], {
+      type: "PAYMENT",
+      title: "Your payment has been verified",
+      body: "Your " + payment.category.toLowerCase().replaceAll("_", " ") + " payment has been verified and posted to the association ledger.",
+      href: "/portal",
+      dedupeKey: "payment-verified:" + payment.id,
     });
 
     return financialTransaction;

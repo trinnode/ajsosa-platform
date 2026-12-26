@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { BadgeCheck, LockKeyhole, Save } from "lucide-react";
 
 type MemberProfile = {
-  name:string;email:string;phone:string|null;dateOfBirth:string|null;membershipNumber:string|null;status:string;
+  name:string;email:string;phone:string|null;dateOfBirth:string|null;customFields:Record<string,string|number|boolean>|null;membershipNumber:string|null;status:string;
   graduationYear:number;joinedAt:string|null;membershipCredentialReference:string|null;
   directoryVisible:boolean;directoryEmailVisible:boolean;directoryPhoneVisible:boolean;
   duesStatus:string;
@@ -44,6 +44,7 @@ export default function MyMembership({member}:{member:MemberProfile}) {
       <div className="membership-contact-grid"><div><span>EMAIL ADDRESS</span><strong>{member.email}</strong></div><div><span>PHONE NUMBER</span><strong>{member.phone||"Not provided"}</strong></div><div><span>DATE OF BIRTH</span><strong>{member.dateOfBirth?new Date(member.dateOfBirth).toLocaleDateString("en-GB"):"Not provided"}</strong></div></div>
       <p className="member-table-note">These details are private and are not displayed in the member directory unless you separately enable the relevant visibility settings.</p>
     </section>
+    {member.customFields&&Object.keys(member.customFields).length>0&&<section className="workspace-panel"><div className="panel-heading"><div><span className="workspace-kicker">ADDITIONAL REGISTRATION DETAILS</span><h3>Your submitted information.</h3></div></div><div className="membership-contact-grid">{Object.entries(member.customFields).map(([key,value])=><div key={key}><span>{key.replaceAll("_"," ").toUpperCase()}</span><strong>{typeof value==="boolean"?(value?"Yes":"No"):String(value)}</strong></div>)}</div></section>}
     <section className="workspace-panel membership-privacy-panel">
       <div className="panel-heading"><div><span className="workspace-kicker">DIRECTORY PRIVACY</span><h3>Choose how other members find you.</h3></div><LockKeyhole size={18}/></div>
       <label className="privacy-toggle"><input type="checkbox" checked={directoryVisible} disabled={member.status!=="ACTIVE"&&!directoryVisible} onChange={event=>{setDirectoryVisible(event.target.checked);if(!event.target.checked){setEmailVisible(false);setPhoneVisible(false);}}}/><span><strong>Show my profile in the alumni directory</strong><small>Other active members can see your name and graduating set.</small></span></label>

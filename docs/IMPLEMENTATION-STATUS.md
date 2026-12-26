@@ -35,6 +35,8 @@ This document separates implemented workflows from release requirements and prod
 - Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, online voting, supervised physical ballot intake, separate turnout counts, result aggregation and automatic voting window closure.
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
 - Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
+- Configurable member registration fields with type, required, options and ordering controls; applicant answers are validated server side and visible only in the member and authorised administration views.
+- In app notifications for published announcements, scheduled meetings and meeting opening, membership approval, verified payments and election nomination/voting windows. Notification reads are private to the owning account and deduplicated.
 - CI checks for zero npm dependency advisories, Prisma validation and clean PostgreSQL migrations, type checking, unit tests, lint, production build, public route and unauthenticated access control smoke tests, live database/Redis/signing readiness checks, Docker Compose validation, and web plus migration image builds.
 - Architecture, security, design, operations and implementation documentation.
 
@@ -45,7 +47,7 @@ This document separates implemented workflows from release requirements and prod
 - **Payout execution:** no bank payout is performed after withdrawal approval. Provider transfer initiation, idempotency, webhook settlement, ledger posting and failure reconciliation remain disabled.
 - **Credential operations:** generate production Ed25519 keys in a secret manager, rehearse rotation and recovery, and test revocation and key retention independently.
 - **Receipt storage:** run real S3 upload, download, CORS and access isolation tests; add malware scanning and content signature inspection before accepting high risk documents.
-- **Email operations:** configure production SMTP, verify delivery and bounce handling, and implement notification dispatch for announcements, meeting reminders, payment receipts and approval requests.
+- **Email operations:** configure production SMTP, verify delivery and bounce handling, and implement outbound email notification delivery for announcements, meeting reminders, payment receipts and approval requests. The in app notification centre is implemented.
 - **Membership documents:** server generated PDF files, bulk printing and downloadable archive packages. Members can currently print the authenticated A4 certificate page to PDF from their browser.
 
 - **Committee and event management:** committee records, committee membership, event records and scoped meeting eligibility.
