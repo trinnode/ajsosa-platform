@@ -93,7 +93,7 @@ export default function Admin() {
         : active === "Announcements" ? <AnnouncementManagement/>
         : active === "Elections" ? <ElectionManagement/>
         : active === "Meetings and attendance" ? <MeetingManagement/>
-        : active === "Finance and dues" ? <FinanceManagement/>
+        : active === "Finance and dues" ? <FinanceManagement canManage={Boolean(capability.permissions["finance.manage"])} canManageDues={Boolean(capability.permissions["dues.manage"])} canVerifyPayments={Boolean(capability.permissions["finance.payments.verify"])}/>
         : active === "Withdrawals" ? <WithdrawalManagement/>
         : active === "Governance settings" ? <GovernanceManagement/>
         : active === "Reports and exports" ? <AnalyticsDashboard/>
