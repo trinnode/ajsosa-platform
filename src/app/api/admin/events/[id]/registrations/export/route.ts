@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { enforceRateLimit } from "@/lib/redis";
 import { buildEventRegistrationCsv } from "@/server/events/csv";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,14 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
   const { id } = await context.params;
+  try {
+    if (!(await enforceRateLimit({ key: "event-registration-export:" + session.user.id, limit: 20, windowSeconds: 3600 }))) {
+      return NextResponse.json({ error: "Attendee export limit reached. Try again later." }, { status: 429 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Export protection is temporarily unavailable." }, { status: 503 });
+  }
+
   try {
     const exported = await prisma.$transaction(async tx => {
       const event = await tx.associationEvent.findUnique({
