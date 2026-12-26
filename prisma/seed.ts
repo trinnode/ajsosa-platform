@@ -123,6 +123,23 @@ async function main() {
     ),
   );
 
+  const rolePermissionGrants: Record<string, string[]> = {
+    PRESIDENT: ["reports.read", "members.read", "finance.read", "meetings.manage", "announcements.manage", "finance.withdrawals.approve"],
+    SECRETARY: ["reports.read", "members.read", "meetings.manage", "meetings.attendance.manage", "announcements.manage"],
+    TREASURER: ["reports.read", "finance.read", "finance.manage", "dues.manage", "finance.payments.verify", "finance.withdrawals.manage", "finance.withdrawals.approve"],
+  };
+  for (const item of approverPositions) {
+    for (const key of rolePermissionGrants[item.code] ?? []) {
+      const permission = permissions.find((candidate) => candidate.key === key);
+      if (!permission) throw new Error("Missing default permission: " + key);
+      await prisma.positionPermission.upsert({
+        where: { positionId_permissionId: { positionId: item.id, permissionId: permission.id } },
+        update: {},
+        create: { positionId: item.id, permissionId: permission.id },
+      });
+    }
+  }
+
   const withdrawalPolicy = await prisma.approvalPolicy.findFirst({
     where: { actionKey: "WITHDRAWAL", scope: "ASSOCIATION" },
   });
