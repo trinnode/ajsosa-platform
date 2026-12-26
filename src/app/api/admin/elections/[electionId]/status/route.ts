@@ -23,7 +23,7 @@ export async function POST(request: Request, context: { params: Promise<{ electi
     await requirePermission({ userId: session.user.id, permission: "elections.manage", scopeType: election.scopeType, scopeId: election.graduatingSetId });
     const actorMember = await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
     if (actorMember) {
-      const conflict = await prisma.electionCandidate.findFirst({ where: { memberId: actorMember.id, office: { electionId } }, select: { id: true } });
+      const conflict = await prisma.electionCandidate.findFirst({ where: { memberId: actorMember.id, status: { in: ["PENDING", "APPROVED"] }, office: { electionId } }, select: { id: true } });
       if (conflict) return NextResponse.json({ error: "Candidates cannot administer the election in which they are standing." }, { status: 403 });
     }
 
