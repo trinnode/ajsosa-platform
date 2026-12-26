@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/server/governance/permissions";
+import { hasPermission, requirePermission } from "@/server/governance/permissions";
 
 const schema=z.object({
  userId:z.string().min(1),
@@ -27,10 +27,15 @@ export async function POST(request:Request){
   await requirePermission({userId:session.user.id,permission:"governance.manage"});
   const [user,position]=await Promise.all([
    prisma.user.findUnique({where:{id:data.userId},select:{id:true,member:{select:{graduatingSetId:true}}}}),
-   prisma.associationPosition.findUnique({where:{id:data.positionId},select:{id:true,scope:true,isActive:true}}),
+   prisma.associationPosition.findUnique({where:{id:data.positionId},select:{id:true,scope:true,isActive:true,permissions:{select:{permission:{select:{key:true}}}}}}),
   ]);
   if(!user||!position||!position.isActive)return NextResponse.json({error:"The selected member or position is unavailable."},{status:404});
   if(position.scope!==data.scopeType)return NextResponse.json({error:"The appointment scope does not match the position scope."},{status:400});
+  for (const item of position.permissions) {
+   if (!(await hasPermission({userId:session.user.id,permission:item.permission.key}))) {
+    return NextResponse.json({error:"You cannot assign a position containing a permission you do not hold: "+item.permission.key},{status:403});
+   }
+  }
   if(data.scopeType==="SET"){
    const set=await prisma.graduatingSet.findUnique({where:{id:data.scopeId},select:{id:true}});
    if(!set)return NextResponse.json({error:"Graduating set not found."},{status:404});
