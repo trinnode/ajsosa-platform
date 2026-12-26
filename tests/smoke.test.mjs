@@ -90,8 +90,13 @@ test("public events page and event feed are served", async () => {
 });
 
 test("event administration and content uploads reject unauthenticated requests", async () => {
-  for (const path of ["/api/admin/events", "/api/uploads/content/presign", "/api/events/not-a-real-event/register"]) {
-    const response = await get(path);
+  const requests = [
+    ["/api/admin/events", "GET"],
+    ["/api/uploads/content/presign", "POST"],
+    ["/api/events/not-a-real-event/register", "POST"],
+  ];
+  for (const [path, method] of requests) {
+    const response = await fetch(new URL(path, base), { method, headers: { "Content-Type": "application/json" }, body: method === "POST" ? JSON.stringify({}) : undefined });
     assert.equal(response.status, 401, path + " must require authentication");
   }
 });
