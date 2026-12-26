@@ -11,8 +11,8 @@ Public visitors, members, graduating set coordinators, executive officers, finan
 ## Delivered product areas
 
 - **Public website:** association story, history, news and public credential verification.
-- **Member portal:** personal membership record, printable membership and attendance certificates, payment obligations, attendance history and code check in, graduating set activity, announcements, election participation and an opt in directory with separate email and phone consent.
-- **Administration:** member application review, graduating set management, executive appointments, scoped permissions, meetings, attendance sessions, financial verification, withdrawal approvals, exports, announcements, elections, credential revocation and audit history.
+- **Member portal:** personal membership record, printable membership and attendance certificates, payment obligations, attendance history and code check in, graduating set activity, announcements, election participation, an in app notification inbox and an opt in directory with separate email and phone consent.
+- **Administration:** member application review, configurable registration form fields, graduating set management, executive appointments, scoped permissions, meetings, attendance sessions, financial verification, withdrawal approvals, exports, announcements, elections, credential revocation and audit history.
 - **Participation:** association wide and graduating set meetings, temporary attendance codes, dynamic QR, server time enforcement, duplicate prevention and signed attendance evidence.
 - **Credentials:** membership and attendance credentials have unique identifiers, signed payloads, issuer information, public verification and revocation status.
 - **Finance:** registration obligations, dues, manual bank transfer evidence, Paystack initialisation and webhook settlement, provider reconciliation, balanced ledger entries, approval policies and withdrawal requests. Bank payout execution is not enabled.
@@ -24,9 +24,9 @@ Public visitors, members, graduating set coordinators, executive officers, finan
 - Committee records, committee membership, committee scoped meetings and committee administration.
 - Event attendance eligibility and event participant records.
 - Welfare cases, mentorship, volunteering, alumni projects and opportunity listings.
-- Configurable registration form builder and approval workflows beyond the current fixed member application.
+- Additional registration workflow stages, conditional field logic, file upload questions and approval workflows beyond the current configurable field set.
 - Document archive, downloadable association records and server generated bulk PDF packages.
-- Notification centre and delivery for announcements, meeting reminders, payment receipts and approval requests.
+- Outbound email notification delivery, scheduled meeting reminders and notification preferences. The current notification centre is in app only.
 - Governance terms, endorsements, nomination appeals, election disputes, independent observer workflows and formal handover records.
 - Additional financial categories and scheduled recurring contribution generation.
 
