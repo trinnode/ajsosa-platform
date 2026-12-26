@@ -91,6 +91,11 @@ enum CandidateStatus {
   WITHDRAWN
 }
 
+enum ElectionBallotSource {
+  ONLINE
+  PHYSICAL
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String
@@ -575,6 +580,7 @@ model ElectionBallot {
   id        String @id @default(cuid())
   electionId String
   election  Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  source    ElectionBallotSource @default(ONLINE)
   castAt    DateTime @default(now())
   votes     ElectionVote[]
   @@index([electionId, castAt])
