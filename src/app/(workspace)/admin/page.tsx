@@ -15,6 +15,21 @@ import AnnouncementManagement from "@/components/admin/announcement-management";
 import ElectionManagement from "@/components/admin/election-management";
 import RegistrationFormManagement from "@/components/admin/registration-form-management";
 
+const OFFICER_LINKS = [
+  ["Overview", LayoutDashboard, "overview"],
+  ["Members", Users, "members"],
+  ["Registration form", ClipboardList, "registration"],
+  ["Graduating sets", Fingerprint, "sets"],
+  ["Meetings and attendance", CalendarDays, "meetings"],
+  ["Credentials", Award, "credentials"],
+  ["Finance and dues", Wallet, "finance"],
+  ["Withdrawals", Banknote, "withdrawals"],
+  ["Elections", Vote, "elections"],
+  ["Announcements", Bell, "announcements"],
+  ["Reports and exports", ClipboardList, "reports"],
+  ["Governance settings", Settings2, "governance"],
+] as const;
+
 type Access = {
   user: { name: string; email: string };
   roles: { position: string; code: string; scopeType: string; scopeId: string | null; permissions: string[] }[];
@@ -41,23 +56,9 @@ export default function Admin() {
     return () => { current = false; };
   }, []);
 
-  const links = [
-    ["Overview", LayoutDashboard, "overview"],
-    ["Members", Users, "members"],
-    ["Registration form", ClipboardList, "registration"],
-    ["Graduating sets", Fingerprint, "sets"],
-    ["Meetings and attendance", CalendarDays, "meetings"],
-    ["Credentials", Award, "credentials"],
-    ["Finance and dues", Wallet, "finance"],
-    ["Withdrawals", Banknote, "withdrawals"],
-    ["Elections", Vote, "elections"],
-    ["Announcements", Bell, "announcements"],
-    ["Reports and exports", ClipboardList, "reports"],
-    ["Governance settings", Settings2, "governance"],
-  ] as const;
-  const visibleLinks = links.filter(([, , key]) => access?.allowed[key]);
+  const visibleLinks = OFFICER_LINKS.filter(([, , key]) => access?.allowed[key]);
   useEffect(() => {
-    if (access && !visibleLinks.some(([name]) => name === active)) setActive("Overview");
+    if (access && !OFFICER_LINKS.some(([name, , key]) => name === active && access.allowed[key])) setActive("Overview");
   }, [access, active]);
 
   const roles = access?.roles.map(role => role.position).filter((value, index, array) => array.indexOf(value) === index).join(" · ");
