@@ -72,6 +72,6 @@ export default function EmailPreferences() {
     {!preferences.emailVerified && <p role="note">Verify your email address before enabling notifications.</p>}
     {message && <p role="status" aria-live="polite">{message}</p>}
     {saving && <p>Saving your preference…</p>}
-    <p>You can change this setting at any time. Essential account security and email verification messages remain separate.</p>
+    <p>You can change this setting at any time. Essential account security and email verification messages remain separate. A message already accepted by the mail provider cannot be recalled.</p>
   </section>;
 }
