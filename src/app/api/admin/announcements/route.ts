@@ -61,7 +61,7 @@ export async function POST(request: Request) {
           audience: data.audience,
           graduatingSetId: data.audience === "SET" ? data.graduatingSetId : null,
           status: data.status,
-          publishedAt: data.status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt,
+          publishedAt: data.status === "PUBLISHED" ? new Date() : null,
           expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
           createdById: session.user.id,
         },
