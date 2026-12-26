@@ -23,7 +23,7 @@ export async function GET(){
    id:payment.id,memberName:payment.member.user.name,email:payment.member.user.email,
    membershipNumber:payment.member.membershipNumber,graduationYear:payment.member.graduatingSet.graduationYear,
    amountMinor:payment.amountMinor.toString(),currency:payment.currency,category:payment.category,
-   status:payment.status,method:payment.method,submittedAt:payment.submittedAt,
+   status:payment.status,method:payment.method,provider:payment.provider,submittedAt:payment.submittedAt,
    receiptAvailable:Boolean(payment.receiptObjectKey),
    allocations:payment.allocations.map(row=>({category:row.obligation.category,period:row.obligation.periodLabel,amountMinor:row.amountMinor.toString()})),
   }))});
