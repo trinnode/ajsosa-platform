@@ -1,11 +1,13 @@
 import { prisma } from "../src/lib/prisma";
 import { sendTransactionalEmail } from "../src/lib/mailer";
 import { resolveEmailRetry } from "../src/server/notifications/retry";
+import { closeExpiredElections } from "../src/server/elections/close-expired";
 
 const BATCH_SIZE = 25;
 const STALE_LOCK_MS = 15 * 60 * 1000;
 
 async function main() {
+  const closedElections = await closeExpiredElections();
   const now = new Date();
   const staleBefore = new Date(now.getTime() - STALE_LOCK_MS);
   const candidates = await prisma.emailDelivery.findMany({
@@ -79,7 +81,7 @@ async function main() {
 
   const pending = await prisma.emailDelivery.count({ where: { status: { in: ["PENDING", "FAILED", "SENDING"] } } });
   const dead = await prisma.emailDelivery.count({ where: { status: "DEAD" } });
-  process.stdout.write(JSON.stringify({ event: "email_outbox_batch_complete", candidates: candidates.length, claimed, sent, failed, pending, dead }) + "\n");
+  process.stdout.write(JSON.stringify({ event: "maintenance_batch_complete", closedElections, candidates: candidates.length, claimed, sent, failed, pending, dead }) + "\n");
   if (failed > 0) process.exitCode = 1;
 }
 
