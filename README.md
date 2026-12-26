@@ -1,37 +1,33 @@
 # AJSOSA Digital Alumni Platform
 
-A secure digital home for the AJSOSA community. Membership identity, association governance, meetings, attendance, finance and alumni engagement are brought together in one institutionally managed platform.
+A secure digital operating environment for the AJSOSA community. Membership identity, association governance, meetings, attendance, finance and alumni engagement are managed through a public website, member portal and permission-controlled administration workspace.
 
 ## Product principles
 
-- **Institutional trust:** important records have provenance, an accountable officer and an audit history.
-- **Member first:** the public website, member experience and administration tools share one design language.
-- **Verifiable by design:** membership and attendance credentials are signed and can be checked without exposing private member data.
-- **Configurable governance:** offices, permissions, approval thresholds and dues policies are data, not hard coded assumptions.
-- **Accessible and resilient:** responsive layouts, keyboard support, reduced motion and graceful behaviour on slower connections.
-- **Portable deployment:** Docker first, PostgreSQL as the system of record and no mandatory hosting provider.
+- **Institutional trust:** important records have provenance, accountable officers and an audit history.
+- **Member first:** public, member and administration experiences share one design system.
+- **Verifiable identity:** membership and attendance credentials are signed and can be checked without exposing private member data.
+- **Scoped governance:** active appointments and permissions determine which association-wide or graduating-set actions an officer can perform.
+- **Accessible and resilient:** responsive layouts, keyboard support, reduced motion and explicit loading, error and empty states.
+- **Portable deployment:** Docker, PostgreSQL and Redis; no hosting provider is mandatory.
 
-## Current implementation
+## Implemented product areas
 
-The `build/foundation` branch contains the public website, custom design system, member and administration workspaces, Better Auth email verification, member application flow, server generated membership numbers, signed membership and attendance credentials, public verification, QR and Code 128 rendering, meeting creation, expiring attendance codes, attendance check in, member register, application approval, dues generation, bank transfer receipt submission, Paystack initialization and signed webhook settlement, finance review and double entry ledger posting.
+- Public association website, public announcements and credential verification.
+- Member applications, configurable registration fields, approval, membership numbering and signed membership credentials.
+- Member portal with membership card, attendance history, payments and dues, credential gallery, graduating-set activity, opt-in directory, announcements, elections and in-app notifications.
+- Association-wide and graduating-set meetings with time-limited attendance codes, dynamic QR check-in, duplicate prevention and signed attendance evidence.
+- Permission-controlled administration for members, registration fields, graduating sets, meetings, attendance, credentials, finance, withdrawals, elections, announcements, governance and reporting.
+- Announcement drafting, publishing and archiving with public, all-member and graduating-set audiences. Publishing authority is checked against the relevant association or graduating-set permission scope.
+- Paystack payment initialization, signed webhook settlement, manual payment review, reconciliation and double-entry ledger posting.
+- Executive positions, scoped appointments, approval policies and audited governance actions.
+- Analytics, Excel exports, audit history, Docker images and database migrations.
 
-The administration dashboard, member portal, member register, meeting management, finance review, executive appointment, withdrawal approval and analytics areas use database backed APIs where connected. Member, attendance and payment workbooks can be generated on request. Some sections remain planned or display clearly identified empty states. No real member records, bank destinations or production secrets are seeded.
-
-## Main product areas
-
-| Area | Responsibility |
-| --- | --- |
-| Public website | Association story, news, events, membership information and credential verification |
-| Member portal | Profile, membership identity, dues, attendance, credentials and community |
-| Administration | Member applications, graduating sets, meetings, attendance, finance and reports |
-| Governance | Officer positions, scoped permissions, approvals, committees and elections |
-| Credential service | Signed membership and attendance credentials, QR verification and revocation status |
-| Finance | Dues obligations, private receipts, payment review, bank destinations and ledger entries |
-| Reporting | Filtered reports, analytics and controlled exports |
+See [Implementation status](docs/IMPLEMENTATION-STATUS.md) for the precise boundary between implemented workflows and release requirements. A feature is not production-ready merely because its page or API exists.
 
 ## Local development
 
-Requirements: Node.js 22 or later, npm and PostgreSQL.
+Requirements: Node.js 22 or later, npm 10 and PostgreSQL.
 
 ```sh
 npm install
@@ -41,34 +37,30 @@ npm run db:push
 npm run dev
 ```
 
-Set a real local `DATABASE_URL`, `BETTER_AUTH_SECRET`, `ATTENDANCE_CODE_PEPPER` and SMTP configuration in `.env.local`. Email verification requires a working SMTP provider. Membership and attendance credential issuance requires an Ed25519 key pair configured through the credential key environment variables. Receipt submission requires a private S3 compatible bucket.
+Configure a local `DATABASE_URL`, `BETTER_AUTH_SECRET`, `ATTENDANCE_CODE_PEPPER` and SMTP settings in `.env.local`. Email verification requires a working SMTP provider. Credential issuance requires an Ed25519 key pair. Receipt submission requires a private S3-compatible bucket. Redis is used for rate limiting and runtime coordination.
 
-`npm run db:push` is for local development only. It synchronises the Prisma schema without a migration history. Production migrations must be generated, reviewed and deployed before a live release.
+`npm run db:push` is for local development only. Production environments must apply reviewed migrations using `npm run db:deploy`. Do not use `db:push` against production.
 
 ## Docker
 
-Copy the environment template to the Compose environment file:
-
 ```sh
 cp .env.example .env
-docker compose up -d postgres redis
-npm install
-npm run db:generate
-npm run db:push
 docker compose up --build
 ```
 
-The PostgreSQL port is bound to loopback for local schema initialisation. Remove or override that port mapping in production. The web container, PostgreSQL and Redis run as separate services. Configure SMTP, credential keys and private object storage before enabling their respective workflows.
+Review `docker-compose.yml` and `.env.example` before deployment. Use strong unique secrets, persistent database and object-storage volumes, private networking for data services, TLS at the edge and a tested backup schedule. Do not expose PostgreSQL or Redis publicly.
 
 ## Quality checks
 
 ```sh
+npm run db:generate
 npm run typecheck
 npm run lint
+npm test
 npm run build
 ```
 
-A GitHub Actions pull request workflow validates the Prisma schema, generates the Prisma client, type checks, lints and builds the application.
+The GitHub Actions workflow performs dependency auditing, migration and schema validation, tests, static checks, production builds and container validation. Check the workflow run for the exact commit before merging.
 
 ## Documentation
 
@@ -80,9 +72,11 @@ A GitHub Actions pull request workflow validates the Prisma schema, generates th
 - [Implementation status](docs/IMPLEMENTATION-STATUS.md)
 - [Design and engineering references](docs/REFERENCES.md)
 
-## Security
+## Production release boundary
 
-Never commit credentials, payment keys, private signing keys or real member information. Payment screenshots are not proof of settlement. Paystack settlement is accepted only after the signed webhook matches the stored amount and currency. Attendance codes are server generated, short lived, rate limited and validated against server time. Withdrawal requests use a versioned approval policy and distinct officer signatures; the current build does not transfer funds after approval. Sensitive governance and financial actions require scoped server side authorization and an audit record.
+Before real member data or association money is used, complete the release checks in `docs/IMPLEMENTATION-STATUS.md`. In particular: configure and verify SMTP, Paystack and private object storage; test webhook replay and provider reconciliation; generate and protect production signing keys; run browser end-to-end and accessibility tests; obtain an independent election security review; configure monitoring and incident response; and rehearse encrypted backups and restores.
+
+The current withdrawal workflow records approvals but does not transfer funds. Election ballot separation is not cryptographic unlinkability from privileged database operators. Membership and attendance certificates are currently printable from authenticated pages; server-generated PDF and bulk archive workflows remain future work.
 
 ## Licence
 
