@@ -31,7 +31,7 @@ The administration dashboard, member portal, member register, meeting management
 
 ## Local development
 
-Requirements: Node.js 26 LTS (26.15.1 or later in the 26.x line), npm and PostgreSQL.
+Requirements: Node.js 24 LTS, npm and PostgreSQL.
 
 ```sh
 npm ci
