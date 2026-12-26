@@ -1,4 +1,4 @@
-import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 import { createConnection } from "node:net";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
@@ -115,12 +115,16 @@ function copySource(objectKey: string) {
 
 async function movePrivateObject(objectKey: string, destinationKey: string, metadata: Record<string, string>) {
   const client = getStorageClient();
+  const source = await client.send(new HeadObjectCommand({ Bucket: bucketName(), Key: objectKey }));
   await client.send(new CopyObjectCommand({
     Bucket: bucketName(),
     Key: destinationKey,
     CopySource: copySource(objectKey),
     MetadataDirective: "REPLACE",
-    Metadata: metadata,
+    Metadata: { ...(source.Metadata || {}), ...metadata },
+    ContentType: source.ContentType,
+    ContentDisposition: source.ContentDisposition,
+    CacheControl: source.CacheControl,
     TaggingDirective: "REPLACE",
     Tagging: Object.entries(metadata).map(([key, value]) => encodeURIComponent(key) + "=" + encodeURIComponent(value)).join("&"),
   }));
@@ -149,4 +153,40 @@ export async function quarantinePrivateObject(objectKey: string, userId: string)
   const quarantineKey = "quarantine/content/" + userId + "/" + Date.now() + "-" + filename;
   await movePrivateObject(objectKey, quarantineKey, { scanStatus: "infected", quarantinedAt: new Date().toISOString() });
   return quarantineKey;
+}
+
+
+export async function cleanupContentStorage(referencedKeys: Set<string>, options: { stagingAgeMs?: number; orphanAgeMs?: number; quarantineAgeMs?: number } = {}) {
+  const client = getStorageClient();
+  const now = Date.now();
+  const rules = [
+    { prefix: "staging/content/", age: options.stagingAgeMs ?? 24 * 60 * 60 * 1000, referenced: false },
+    { prefix: "private/content/", age: options.orphanAgeMs ?? 24 * 60 * 60 * 1000, referenced: true },
+    { prefix: "quarantine/content/", age: options.quarantineAgeMs ?? 30 * 24 * 60 * 60 * 1000, referenced: false },
+  ];
+  const deleted: string[] = [];
+  for (const rule of rules) {
+    let continuationToken: string | undefined;
+    do {
+      const page = await client.send(new ListObjectsV2Command({
+        Bucket: bucketName(), Prefix: rule.prefix, ContinuationToken: continuationToken,
+      }));
+      const candidates = (page.Contents || []).filter(item =>
+        item.Key && item.LastModified && now - item.LastModified.getTime() >= rule.age &&
+        (!rule.referenced || !referencedKeys.has(item.Key)),
+      );
+      for (let offset = 0; offset < candidates.length; offset += 1000) {
+        const batch = candidates.slice(offset, offset + 1000);
+        if (!batch.length) continue;
+        const result = await client.send(new DeleteObjectsCommand({
+          Bucket: bucketName(),
+          Delete: { Objects: batch.map(item => ({ Key: item.Key! })), Quiet: true },
+        }));
+        if (result.Errors?.length) throw new Error("CONTENT_CLEANUP_FAILED");
+        deleted.push(...batch.map(item => item.Key!));
+      }
+      continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (continuationToken);
+  }
+  return { deletedCount: deleted.length };
 }
