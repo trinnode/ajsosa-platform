@@ -1,0 +1,91 @@
+name: Refresh dependencies on Node.js 26
+
+on:
+  push:
+    branches:
+      - chore/node26-latest-dependencies
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dependency-refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-verify:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out upgrade branch
+        uses: actions/checkout@v7
+        with:
+          ref: chore/node26-latest-dependencies
+          persist-credentials: true
+      - name: Set up Node.js 26 LTS
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
+          cache: npm
+      - name: Verify runtime
+        run: |
+          node --version
+          npm --version
+          test "$(node -p 'Number(process.versions.node.split(".")[0])')" -eq 26
+      - name: Update every direct dependency to its latest stable release
+        run: |
+          npx --yes npm-check-updates@latest --upgrade --target latest
+          npm install
+      - name: Check dependency advisories
+        run: npm audit
+      - name: Validate and generate Prisma client
+        run: |
+          npx prisma validate
+          npx prisma generate
+        env:
+          DATABASE_URL: postgresql://build:build@localhost:5432/build
+          DIRECT_URL: postgresql://build:build@localhost:5432/build
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_APP_URL: https://ajsosa.example.invalid
+          BETTER_AUTH_SECRET: ci-only-secret-long-enough-for-build
+          BETTER_AUTH_URL: https://ajsosa.example.invalid
+          DATABASE_URL: postgresql://build:build@localhost:5432/build
+          DIRECT_URL: postgresql://build:build@localhost:5432/build
+          ATTENDANCE_CODE_PEPPER: ci-only-pepper-long-enough-for-build
+      - name: Commit verified dependency manifest and lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(deps): update direct dependencies to latest stable"
+          git push origin chore/node26-latest-dependencies
+      - name: Open or update pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr create \
+            --base main \
+            --head chore/node26-latest-dependencies \
+            --title "chore: move to Node.js 26 and refresh dependencies" \
+            --body "## Runtime and dependency refresh
+
+          - Move CI, Docker and Render images to patched Node.js 26 LTS.
+          - Update all direct npm dependencies and development dependencies to the latest stable releases available at run time.
+          - Regenerate package-lock.json with Node.js 26's bundled npm.
+          - Run npm audit, Prisma validation/generation, TypeScript checks, unit tests, lint and a production build.
+
+          Please review any major-version migration notes and run the full PostgreSQL/browser/Docker CI before merging." \
+            || gh pr view chore/node26-latest-dependencies --json url
