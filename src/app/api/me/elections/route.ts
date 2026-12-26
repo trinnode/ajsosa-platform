@@ -3,12 +3,14 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { checkElectionEligibility } from "@/server/elections/eligibility";
+import { closeExpiredElections } from "@/server/elections/close-expired";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  await closeExpiredElections();
   const member = await prisma.memberProfile.findUnique({ where: { userId: session.user.id }, select: { id: true, graduatingSetId: true, status: true } });
   if (!member || member.status !== "ACTIVE") return NextResponse.json({ error: "An active membership is required to participate in elections." }, { status: 403 });
 
