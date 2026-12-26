@@ -71,8 +71,8 @@ export async function POST(request: Request, context: { params: Promise<{ meetin
         });
         await createNotifications(tx, recipients.map(member => member.userId), {
           type: "MEETING",
-          title: "Attendance is open: " + meeting.title,
-          body: "Attendance is now open. Enter the temporary meeting code in your member portal before the session expires.",
+          title: "Meeting is now open: " + meeting.title,
+          body: "This meeting is now open. Check your member portal for attendance details and the temporary code issued by the organiser.",
           href: "/portal",
           dedupeKey: "meeting-open:" + meeting.id,
         });
