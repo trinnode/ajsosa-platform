@@ -24,12 +24,15 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   try {
     await requirePermission({ userId: session.user.id, permission: "announcements.manage" });
-    const announcements = await prisma.announcement.findMany({
-      take: 100,
-      orderBy: [{ updatedAt: "desc" }],
-      include: { graduatingSet: { select: { graduationYear: true } } },
-    });
-    return NextResponse.json({ announcements });
+    const [announcements, sets] = await Promise.all([
+      prisma.announcement.findMany({
+        take: 100,
+        orderBy: [{ updatedAt: "desc" }],
+        include: { graduatingSet: { select: { graduationYear: true } } },
+      }),
+      prisma.graduatingSet.findMany({ where: { isActive: true }, orderBy: { graduationYear: "desc" }, select: { id: true, graduationYear: true } }),
+    ]);
+    return NextResponse.json({ announcements, sets });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") return NextResponse.json({ error: "You do not have permission to manage announcements." }, { status: 403 });
     return NextResponse.json({ error: "Announcements could not be loaded." }, { status: 500 });
@@ -58,7 +61,7 @@ export async function POST(request: Request) {
           audience: data.audience,
           graduatingSetId: data.audience === "SET" ? data.graduatingSetId : null,
           status: data.status,
-          publishedAt: data.status === "PUBLISHED" ? new Date() : null,
+          publishedAt: data.status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt,
           expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
           createdById: session.user.id,
         },
