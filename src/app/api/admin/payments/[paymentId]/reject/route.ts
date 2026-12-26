@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
@@ -19,16 +20,18 @@ export async function POST(request:Request,context:{params:Promise<{paymentId:st
    const payment=await tx.payment.findUnique({where:{id:paymentId},select:{id:true,status:true}});
    if(!payment)throw new Error("PAYMENT_NOT_FOUND");
    if(payment.status!=="UNDER_REVIEW")throw new Error("PAYMENT_NOT_AWAITING_REVIEW");
-   const updated=await tx.payment.update({where:{id:paymentId},data:{status:"REJECTED",rejectionReason:parsed.data.reason}});
+   const updated=await tx.payment.updateMany({where:{id:paymentId,status:"UNDER_REVIEW"},data:{status:"REJECTED",rejectionReason:parsed.data.reason}});
+   if(updated.count!==1)throw new Error("PAYMENT_STATE_CHANGED");
    await tx.auditLog.create({data:{actorId:session.user.id,action:"MANUAL_PAYMENT_REJECTED",entityType:"Payment",entityId:paymentId,metadata:{reason:parsed.data.reason}}});
    return {id:updated.id,status:updated.status};
-  });
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   return NextResponse.json({success:true,payment:result});
  }catch(error){
   const code=error instanceof Error?error.message:"PAYMENT_REJECTION_FAILED";
   if(code==="FORBIDDEN")return NextResponse.json({error:"You do not have permission to reject payments."},{status:403});
   if(code==="PAYMENT_NOT_FOUND")return NextResponse.json({error:"Payment record not found."},{status:404});
-  if(code==="PAYMENT_NOT_AWAITING_REVIEW")return NextResponse.json({error:"Only payments awaiting review can be rejected."},{status:409});
+  if(code==="PAYMENT_NOT_AWAITING_REVIEW"||code==="PAYMENT_STATE_CHANGED")return NextResponse.json({error:"This payment is no longer awaiting review. Refresh the record."},{status:409});
+  if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==="P2034")return NextResponse.json({error:"This payment was updated by another officer. Refresh the record."},{status:409});
   return NextResponse.json({error:"Payment rejection failed."},{status:500});
  }
 }
