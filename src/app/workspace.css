@@ -390,3 +390,6 @@
 @media(max-width:430px){
  .officer-overview .admin-stats{grid-template-columns:1fr}
 }
+
+
+.payment-provider-note{margin:10px 0 0;padding:11px 13px;border-left:2px solid #c2a36e;background:#f7f2ea;color:#756a79;font-size:11px;line-height:1.6}
