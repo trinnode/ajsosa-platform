@@ -87,7 +87,7 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (section: st
     {!loading && !error && cards.length === 0 && <section className="workspace-panel"><h3>No dashboard metrics assigned</h3><p>Your appointment grants access to specific modules, but no summary metrics are currently assigned. Use the authorised navigation to carry out your duties.</p></section>}
     {cards.length > 0 && <div className="admin-stats">{cards.map(({ label, value, note, icon: Icon }) => <article key={label}><span>{label}</span><div className="admin-stat-icon"><Icon size={16}/></div><strong>{loading ? "…" : value ?? "—"}</strong><small>{note}</small></article>)}</div>}
     <div className="admin-content-grid">
-      {(can["reports.read"] || can["governance.manage"]) && <section className="workspace-panel">
+      {can["audit.read.global"] && <section className="workspace-panel">
         <div className="panel-heading"><div><span className="workspace-kicker">AUDIT TRAIL</span><h3>Recent activity</h3></div><button onClick={() => onNavigate("Reports and exports")}>Full activity <ArrowUpRight size={14}/></button></div>
         {loading ? <p className="workspace-empty">Loading authorised activity…</p> : data?.recentActivity.length ? data.recentActivity.map(event => <div className="admin-activity" key={event.id}><span className="admin-activity-icon"><ShieldCheck size={16}/></span><div><b>{actionLabels[event.action] || event.action.replaceAll("_", " ").toLowerCase()}</b><small>{event.actor} · {event.entityType} · {new Date(event.createdAt).toLocaleString("en-GB")}</small></div></div>) : <p className="workspace-empty">No activity is available within your reporting permissions.</p>}
       </section>}
