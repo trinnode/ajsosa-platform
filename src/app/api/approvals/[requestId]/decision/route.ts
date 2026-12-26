@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
+import { resolveApprovalStatus } from "@/server/governance/approval-rules";
 import { prisma } from "@/lib/prisma";
 
 const schema=z.object({decision:z.enum(["APPROVE","REJECT"]),note:z.string().trim().max(500).optional()});
@@ -44,7 +45,7 @@ export async function POST(request:Request,context:{params:Promise<{requestId:st
     data:{requestId:approval.id,approverId:session.user.id,decision:parsed.data.decision,note:parsed.data.note},
    });
    const approvals=approval.decisions.filter(decision=>decision.decision==="APPROVE").length+(parsed.data.decision==="APPROVE"?1:0);
-   const nextStatus=parsed.data.decision==="REJECT"?"REJECTED":approvals>=approval.policy.requiredApprovals?"APPROVED":"PENDING";
+   const nextStatus=resolveApprovalStatus({decision:parsed.data.decision,approvalsBeforeDecision:approval.decisions.filter(decision=>decision.decision==="APPROVE").length,requiredApprovals:approval.policy.requiredApprovals});
    if(nextStatus!=="PENDING"){
     await tx.approvalRequest.update({where:{id:approval.id},data:{status:nextStatus}});
     if(approval.withdrawal){
