@@ -84,7 +84,7 @@ export async function POST(request: Request) {
           type: "ANNOUNCEMENT",
           title: created.title,
           body: data.summary || "A new association announcement has been published.",
-          href: "/news/" + created.slug,
+          href: "/portal",
           dedupeKey: "announcement:" + created.id,
         });
       }
@@ -144,7 +144,7 @@ export async function PATCH(request: Request) {
           type: "ANNOUNCEMENT",
           title: announcement.title,
           body: announcement.summary || "A new association announcement has been published.",
-          href: "/news/" + announcement.slug,
+          href: "/portal",
           dedupeKey: "announcement:" + announcement.id,
         });
       }
