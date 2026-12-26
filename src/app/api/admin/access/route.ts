@@ -43,6 +43,7 @@ export async function GET() {
     elections: has("elections.manage"),
     announcements: associationPermissions.has("announcements.manage") || associationPermissions.has("admin.access") || scopedPermissions.some((item) => item.permissions.includes("announcements.manage")),
     reports: associationPermissions.has("admin.access") || associationPermissions.has("reports.read") || associationPermissions.has("reports.export"),
+    reportsExport: associationPermissions.has("admin.access") || associationPermissions.has("reports.export"),
     governance: associationPermissions.has("admin.access") || associationPermissions.has("governance.manage"),
   };
   if (!Object.values(allowed).some(Boolean)) return NextResponse.json({ error: "No active officer permissions are assigned to this account." }, { status: 403 });
