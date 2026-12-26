@@ -49,11 +49,11 @@ export default function FinanceManagement({canManage=false,canManageDues=false,c
    if(bankResponse&&!bankResponse.ok)throw new Error(bankData.error||"Bank destinations unavailable.");
    if(setResponse&&!setResponse.ok)throw new Error(setData.error||"Graduating sets unavailable.");
    setPayments(paymentData.payments||[]);setDestinations(bankData.destinations||[]);setSets(setData.sets||[]);
-   if(!canManageGeneralDues&&setData.sets?.length&&!setId)setSetId(setData.sets[0].id);
   }catch(reason){setError(reason instanceof Error?reason.message:"Finance records could not be loaded.");}
   finally{setLoading(false);}
- },[canReadPayments,canReadDestinations,canManageDues,canManageGeneralDues,setId]);
+ },[canReadPayments,canReadDestinations,canManageDues]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{if(!canManageGeneralDues&&sets.length>0&&!setId)setSetId(sets[0].id);},[canManageGeneralDues,sets,setId]);
 
  async function verify(id:string){
   setBusyId(id);setError("");
