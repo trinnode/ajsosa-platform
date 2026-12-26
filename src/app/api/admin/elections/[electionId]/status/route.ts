@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
+import { createNotifications } from "@/server/notifications/create";
 
 const schema = z.object({ action: z.enum(["OPEN_NOMINATIONS", "OPEN_VOTING", "CLOSE", "CANCEL"]) });
 
@@ -17,7 +18,7 @@ export async function POST(request: Request, context: { params: Promise<{ electi
     const { electionId } = await context.params;
     const election = await prisma.election.findUnique({
       where: { id: electionId },
-      select: { id: true, status: true, scopeType: true, graduatingSetId: true, startsAt: true, endsAt: true, nominationEndsAt: true },
+      select: { id: true, title: true, status: true, scopeType: true, graduatingSetId: true, startsAt: true, endsAt: true, nominationEndsAt: true, allowOnlineVoting: true, allowPhysicalVoting: true },
     });
     if (!election) return NextResponse.json({ error: "Election not found." }, { status: 404 });
     await requirePermission({ userId: session.user.id, permission: "elections.manage", scopeType: election.scopeType, scopeId: election.graduatingSetId });
@@ -63,6 +64,22 @@ export async function POST(request: Request, context: { params: Promise<{ electi
         actorId: session.user.id, action: "ELECTION_STATUS_CHANGED", entityType: "Election", entityId: election.id,
         metadata: { previousStatus: election.status, status: nextStatus, action },
       } });
+      if (nextStatus === "NOMINATIONS" || nextStatus === "OPEN") {
+        const recipients = await tx.memberProfile.findMany({
+          where: { status: "ACTIVE", ...(election.scopeType === "SET" ? { graduatingSetId: election.graduatingSetId ?? undefined } : {}) },
+          select: { userId: true },
+        });
+        const votingMessage = election.allowOnlineVoting
+          ? "Voting is now open. Review the candidates and cast your ballot in the member portal."
+          : "Voting is now open using supervised physical ballots. Contact an authorised election officer to cast your paper ballot.";
+        await createNotifications(tx, recipients.map(member => member.userId), {
+          type: "ELECTION",
+          title: nextStatus === "NOMINATIONS" ? "Nominations are open: " + election.title : "Voting is open: " + election.title,
+          body: nextStatus === "NOMINATIONS" ? "Candidate nominations are now being accepted for this election." : votingMessage,
+          href: "/portal",
+          dedupeKey: (nextStatus === "NOMINATIONS" ? "election-nominations:" : "election-voting:") + election.id,
+        });
+      }
       return { id: election.id, status: nextStatus };
     });
     return NextResponse.json({ success: true, election: updated });
