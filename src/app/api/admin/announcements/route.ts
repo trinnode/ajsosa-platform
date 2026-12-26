@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/server/governance/permissions";
+import { createNotifications } from "@/server/notifications/create";
 
 const schema = z.object({
   title: z.string().trim().min(4).max(160),
@@ -74,6 +75,19 @@ export async function POST(request: Request) {
         entityId: created.id,
         metadata: { title: created.title, audience: created.audience, slug: created.slug },
       } });
+      if (data.status === "PUBLISHED") {
+        const recipients = await tx.memberProfile.findMany({
+          where: { status: "ACTIVE", ...(data.audience === "SET" ? { graduatingSetId: data.graduatingSetId } : {}) },
+          select: { userId: true },
+        });
+        await createNotifications(tx, recipients.map(member => member.userId), {
+          type: "ANNOUNCEMENT",
+          title: created.title,
+          body: data.summary || "A new association announcement has been published.",
+          href: "/news/" + created.slug,
+          dedupeKey: "announcement:" + created.id,
+        });
+      }
       return created;
     });
     return NextResponse.json({ success: true, announcement }, { status: 201 });
@@ -121,6 +135,19 @@ export async function PATCH(request: Request) {
         entityId: announcement.id,
         metadata: { previousStatus: current.status, status: announcement.status, audience: announcement.audience },
       } });
+      if (data.status === "PUBLISHED" && current.status !== "PUBLISHED") {
+        const recipients = await tx.memberProfile.findMany({
+          where: { status: "ACTIVE", ...(data.audience === "SET" ? { graduatingSetId: data.graduatingSetId } : {}) },
+          select: { userId: true },
+        });
+        await createNotifications(tx, recipients.map(member => member.userId), {
+          type: "ANNOUNCEMENT",
+          title: announcement.title,
+          body: data.summary || "A new association announcement has been published.",
+          href: "/news/" + announcement.slug,
+          dedupeKey: "announcement:" + announcement.id,
+        });
+      }
       return announcement;
     });
     return NextResponse.json({ success: true, announcement: updated });
