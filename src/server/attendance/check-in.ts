@@ -47,10 +47,10 @@ export async function checkInMember(input: {
       if (meeting.status !== "SCHEDULED" && meeting.status !== "OPEN") {
         throw new Error("MEETING_NOT_OPEN");
       }
-      if (meeting.attendanceOpensAt && meeting.attendanceOpensAt > now) {
+      if ((meeting.attendanceOpensAt ?? meeting.startsAt) > now) {
         throw new Error("ATTENDANCE_NOT_YET_OPEN");
       }
-      if (meeting.attendanceClosesAt && meeting.attendanceClosesAt <= now) {
+      if ((meeting.attendanceClosesAt ?? meeting.endsAt) && (meeting.attendanceClosesAt ?? meeting.endsAt)! <= now) {
         throw new Error("ATTENDANCE_WINDOW_CLOSED");
       }
       if (meeting.scope === "SET" && meeting.graduatingSetId !== member.graduatingSetId) {
