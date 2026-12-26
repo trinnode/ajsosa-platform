@@ -46,6 +46,7 @@ jobs:
       BETTER_AUTH_SECRET: local-ci-secret-that-is-long-enough-for-testing-only
       BETTER_AUTH_URL: http://localhost:3000
       ATTENDANCE_CODE_PEPPER: local-ci-attendance-pepper
+      ELECTION_DB_TESTS: "true"
       CLAMD_HOST: 127.0.0.1
       CLAMD_PORT: 3310
     steps:
