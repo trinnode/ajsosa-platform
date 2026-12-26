@@ -38,7 +38,9 @@ const schema = z.object({
   if (value.audience === "SET" && !value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "Choose a graduating set." });
   if (value.audience !== "SET" && value.graduatingSetId) ctx.addIssue({ code: "custom", path: ["graduatingSetId"], message: "A graduating set is only valid for set events." });
   if (value.endsAt && new Date(value.endsAt) <= new Date(value.startsAt)) ctx.addIssue({ code: "custom", path: ["endsAt"], message: "Event end must be after its start." });
+  if (value.registrationOpensAt && new Date(value.registrationOpensAt) >= new Date(value.startsAt)) ctx.addIssue({ code: "custom", path: ["registrationOpensAt"], message: "Registration must open before the event starts." });
   if (value.registrationClosesAt && new Date(value.registrationClosesAt) <= new Date(value.registrationOpensAt || value.startsAt)) ctx.addIssue({ code: "custom", path: ["registrationClosesAt"], message: "Registration must close after it opens." });
+  if (value.registrationClosesAt && new Date(value.registrationClosesAt) > new Date(value.startsAt)) ctx.addIssue({ code: "custom", path: ["registrationClosesAt"], message: "Registration must close no later than the event start." });
 });
 
 async function verifyMedia(userId: string, media: z.infer<typeof mediaSchema>) {
