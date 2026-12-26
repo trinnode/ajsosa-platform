@@ -221,3 +221,66 @@
   .membership-certificate h1{font-size:42pt}
   .certificate-footer{margin-top:25mm}
 }
+
+
+.my-membership,.community-directory,.my-set,.member-attendance{display:grid;gap:20px}
+.membership-profile-card{position:relative;display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:22px;padding:26px;border-radius:20px;background:linear-gradient(120deg,#2b1d36,#493552);color:#fff;overflow:hidden}
+.membership-profile-mark{display:grid;place-items:center;width:72px;height:72px;border:1px solid rgba(255,255,255,.3);border-radius:50%;font-family:var(--serif);font-size:36px;color:#e3c98c}
+.membership-profile-main{display:grid;gap:7px}
+.membership-profile-main>strong{font-family:var(--mono);font-size:18px;letter-spacing:.06em}
+.membership-profile-main h3{margin:3px 0 0;font-family:var(--serif);font-size:27px;font-weight:400}
+.membership-profile-status{justify-self:start;padding:5px 9px;border:1px solid rgba(255,255,255,.25);border-radius:20px;font-size:9px;letter-spacing:.13em}
+.membership-profile-details{display:grid;gap:13px;min-width:180px}
+.membership-profile-details>div{display:grid;gap:4px}
+.membership-profile-details span{font-size:8px;letter-spacing:.15em;color:#cdb9d3}
+.membership-profile-details strong{font-size:12px;font-weight:500}
+.membership-contact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.membership-contact-grid>div{display:grid;gap:7px;min-width:0}
+.membership-contact-grid span{font-size:9px;letter-spacing:.13em;color:#8b7c91}
+.membership-contact-grid strong{font-size:13px;overflow-wrap:anywhere;color:#3f3347}
+.membership-privacy-panel{display:grid;gap:14px}
+.privacy-toggle{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid #eee7f0}
+.privacy-toggle input{margin-top:3px;accent-color:#62466e}
+.privacy-toggle span{display:grid;gap:4px}
+.privacy-toggle strong{font-size:13px;color:#3e3346}
+.privacy-toggle small{font-size:11px;color:#82768a}
+.membership-credential-panel{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.membership-credential-panel h3{margin:7px 0;font-family:var(--serif);font-size:22px;font-weight:400}
+.membership-credential-panel p{margin:0;color:#82768a;font-size:12px}
+.membership-credential-panel>div:last-child{display:flex;gap:10px;flex-wrap:wrap}
+.membership-credential-panel a{color:#62466e;font-size:12px;text-decoration:underline;text-underline-offset:4px}
+.directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.directory-card{display:flex;align-items:center;gap:13px;padding:16px;border:1px solid rgba(66,47,79,.1);border-radius:14px;background:#fffdf9;min-width:0}
+.directory-monogram{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#f1eaf3;color:#5b4266;font-family:var(--serif);font-size:17px}
+.directory-card>div{display:grid;gap:5px;min-width:0}
+.directory-card strong{font-family:var(--serif);font-size:17px;font-weight:400;color:#33253c}
+.directory-card small{font-size:10px;color:#82768a}
+.directory-card a{display:flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere;color:#6b5874;font-size:10px;text-decoration:none}
+.my-set-hero{padding:30px;border-radius:20px;background:linear-gradient(120deg,#30223a,#62466e);color:#fff}
+.my-set-hero>span{font-size:9px;letter-spacing:.18em;color:#d6c6dc}
+.my-set-hero>strong{display:block;margin:7px 0;font-family:var(--serif);font-size:62px;font-weight:400;color:#e4cf9b}
+.my-set-hero h3{margin:0;font-family:var(--serif);font-size:24px;font-weight:400}
+.my-set-hero p{margin:8px 0 0;color:#d9cbdc;font-size:12px}
+.set-meeting-row{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid #eee7f0}
+.set-meeting-row>div{display:grid;gap:5px}
+.set-meeting-row strong{font-size:13px;color:#3e3346}
+.set-meeting-row small{display:flex;align-items:center;gap:5px;color:#82768a;font-size:10px}
+.set-meeting-row>span{font-size:9px;color:#8d6b42}
+.member-checkin-card{padding:18px 0;border-bottom:1px solid #eee7f0}
+.member-checkin-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.member-checkin-heading>div{display:grid;gap:6px}
+.member-checkin-heading strong{font-family:var(--serif);font-size:20px;font-weight:400;color:#34263c}
+.member-checkin-heading small{display:flex;align-items:center;gap:5px;color:#82768a;font-size:10px}
+.member-checkin-card>p{color:#766a7e;font-size:12px}
+.member-checkin-card form{display:flex;align-items:end;gap:10px;margin-top:14px}
+.member-checkin-card form label{display:grid;flex:1;gap:6px;color:#6b5874;font-size:10px}
+.member-checkin-card form input{width:100%;border:1px solid #e4dce7;border-radius:10px;padding:10px 12px;background:#fff;color:#261b2e;font:inherit;font-size:13px;letter-spacing:.1em}
+.member-checkin-card form button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.member-checkin-note{display:block;margin-top:9px;color:#927342;font-size:10px}
+.member-attendance-row{display:flex;align-items:center;gap:13px;padding:14px 0;border-bottom:1px solid #eee7f0}
+.member-attendance-row>div{display:grid;gap:5px;flex:1;min-width:0}
+.member-attendance-row strong{font-size:13px;color:#3e3346}
+.member-attendance-row small{color:#82768a;font-size:10px}
+.member-attendance-row a{color:#6b5874;font-size:10px;text-decoration:underline;text-underline-offset:3px}
+.member-attendance-row>.activity-present{font-size:9px}
+@media(max-width:760px){.membership-profile-card{grid-template-columns:58px minmax(0,1fr);gap:14px;padding:20px}.membership-profile-mark{width:56px;height:56px;font-size:29px}.membership-profile-details{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.membership-profile-main h3{font-size:22px}.membership-contact-grid{grid-template-columns:1fr}.membership-credential-panel{align-items:flex-start;flex-direction:column}.directory-grid{grid-template-columns:1fr}.member-checkin-card form{align-items:stretch;flex-direction:column}.member-checkin-card form button{justify-content:center}.member-attendance-row{align-items:flex-start}}
