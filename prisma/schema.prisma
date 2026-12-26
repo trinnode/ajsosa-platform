@@ -586,6 +586,7 @@ model ElectionBallot {
   castAt    DateTime @default(now())
   votes     ElectionVote[]
   @@index([electionId, castAt])
+  @@index([electionId, source])
 }
 
 model ElectionVote {
