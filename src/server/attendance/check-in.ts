@@ -41,6 +41,9 @@ export async function checkInMember(input: {
       if (!session) throw new Error("ATTENDANCE_CODE_INVALID_OR_EXPIRED");
 
       const meeting = session.meeting;
+      if (meeting.scope === "COMMITTEE" || meeting.scope === "EVENT") {
+        throw new Error("MEETING_SCOPE_NOT_CONFIGURED");
+      }
       if (meeting.status !== "SCHEDULED" && meeting.status !== "OPEN") {
         throw new Error("MEETING_NOT_OPEN");
       }
