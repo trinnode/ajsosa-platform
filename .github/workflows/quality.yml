@@ -146,3 +146,6 @@ jobs:
         run: docker build --target email-worker -t ajsosa-email-worker:ci .
       - name: Smoke run the compiled maintenance worker against the CI database
         run: docker run --rm --network host -e DATABASE_URL=postgresql://ajsosa:local_test_password@localhost:5432/ajsosa ajsosa-email-worker:ci
+
+      - name: Build Render deployment image
+        run: docker build -f Dockerfile.render --build-arg NEXT_PUBLIC_APP_URL=https://ajsosa-platform.onrender.com -t ajsosa-render-web:ci .
