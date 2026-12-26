@@ -28,14 +28,14 @@ export async function GET() {
       },
     });
     const assignedKeys = new Set(assignments.flatMap(item => item.position.permissions.map(entry => entry.permission.key)));
-    const setIdsFor = (key: string) => [...new Set(assignments.filter(item => item.scopeType === "SET" && item.scopeId && item.position.permissions.some(entry => entry.permission.key === key)).map(item => item.scopeId!))];
+    const setIdsFor = (...keys: string[]) => [...new Set(assignments.filter(item => item.scopeType === "SET" && item.scopeId && item.position.permissions.some(entry => keys.includes(entry.permission.key))).map(item => item.scopeId!))];
     const association = async (key: string) => hasPermission({ userId: session.user.id, permission: key, scopeType: "ASSOCIATION" });
     const associationChecks = await Promise.all([...assignedKeys].map(async key => [key, await association(key)] as const));
     const associationKeys = new Set(associationChecks.filter(([, allowed]) => allowed).map(([key]) => key));
     const can = (key: string) => associationKeys.has(key) || setIdsFor(key).length > 0;
-    const memberScope = associationKeys.has("members.read") || associationKeys.has("members.manage") ? null : setIdsFor("members.read").length ? setIdsFor("members.read") : setIdsFor("members.manage");
-    const attendanceScope = associationKeys.has("meetings.manage") || associationKeys.has("meetings.attendance.manage") ? null : setIdsFor("meetings.manage").length ? setIdsFor("meetings.manage") : setIdsFor("meetings.attendance.manage");
-    const financeScope = associationKeys.has("finance.read") || associationKeys.has("finance.manage") || associationKeys.has("finance.payments.verify") ? null : setIdsFor("finance.read").length ? setIdsFor("finance.read") : setIdsFor("finance.manage").length ? setIdsFor("finance.manage") : setIdsFor("finance.payments.verify");
+    const memberScope = associationKeys.has("members.read") || associationKeys.has("members.manage") ? null : setIdsFor("members.read", "members.manage");
+    const attendanceScope = associationKeys.has("meetings.manage") || associationKeys.has("meetings.attendance.manage") ? null : setIdsFor("meetings.manage", "meetings.attendance.manage");
+    const financeScope = associationKeys.has("finance.read") || associationKeys.has("finance.manage") || associationKeys.has("finance.payments.verify") ? null : setIdsFor("finance.read", "finance.manage", "finance.payments.verify");
     const canSeeMembers = can("members.read") || can("members.manage");
     const canSeeAttendance = can("meetings.manage") || can("meetings.attendance.manage");
     const canSeeFinance = can("finance.read") || can("finance.manage") || can("finance.payments.verify");
