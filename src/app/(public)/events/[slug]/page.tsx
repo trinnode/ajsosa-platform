@@ -33,7 +33,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
     <p className="news-date">{event.startsAt.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short", timeZone: event.timezone })}{event.venue ? " · " + event.venue : ""}</p>
     {event.summary && <p className="news-summary">{event.summary}</p>}
     <article className="news-content">{event.description}</article>
-    {media.filter(Boolean).length > 0 && <section className="event-media"><h2>Event information and downloads</h2>{media.filter(Boolean).map((asset, index) => asset && <p key={index}><a href={asset.url} target="_blank" rel="noreferrer">{asset.contentType.startsWith("image/") ? "View image" : "Download document"}: {asset.name}</a></p>)}</section>}
+    {media.filter(Boolean).length > 0 && <section className="event-media"><h2>Event information and downloads</h2>{media.filter(Boolean).map((asset, index) => asset && {asset.contentType.startsWith("image/") ? <figure key={index}><a href={asset.url} target="_blank" rel="noreferrer"><img src={asset.url} alt={asset.name} loading="lazy"/></a><figcaption>{asset.name}</figcaption></figure> : <p key={index}><a href={asset.url} target="_blank" rel="noreferrer">Download document: {asset.name}</a></p>})}</section>}
     <section className="workspace-panel event-registration-panel">
       <span className="workspace-kicker">TAKE PART</span>
       <h2>{event.registrationRequired ? "Reserve your place." : "Join the gathering."}</h2>
