@@ -25,7 +25,7 @@ export default function NotificationCentre(){
  async function markRead(item:NotificationItem){
   if(!item.readAt){
    setBusy(item.id);
-   try{await fetch("/api/me/notifications/"+item.id,{method:"PATCH"});setItems(current=>current.map(row=>row.id===item.id?{...row,readAt:new Date().toISOString()}:row));setUnreadCount(count=>Math.max(0,count-1));}
+   try{const response=await fetch("/api/me/notifications/"+item.id,{method:"PATCH"});if(!response.ok)throw new Error("Could not update notification status.");setItems(current=>current.map(row=>row.id===item.id?{...row,readAt:new Date().toISOString()}:row));setUnreadCount(count=>Math.max(0,count-1));}
    catch{toast.error("Could not update notification status");}
    finally{setBusy("");}
   }
