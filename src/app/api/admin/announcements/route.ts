@@ -97,7 +97,7 @@ export async function PATCH(request: Request) {
       if (!set) return NextResponse.json({ error: "Graduating set not found." }, { status: 404 });
     }
     const updated = await prisma.$transaction(async (tx) => {
-      const current = await tx.announcement.findUnique({ where: { id: data.id }, select: { id: true, status: true } });
+      const current = await tx.announcement.findUnique({ where: { id: data.id }, select: { id: true, status: true, publishedAt: true } });
       if (!current) throw new Error("ANNOUNCEMENT_NOT_FOUND");
       const announcement = await tx.announcement.update({
         where: { id: data.id },
@@ -109,7 +109,7 @@ export async function PATCH(request: Request) {
           audience: data.audience,
           graduatingSetId: data.audience === "SET" ? data.graduatingSetId : null,
           status: data.status,
-          publishedAt: data.status === "PUBLISHED" ? new Date() : null,
+          publishedAt: data.status === "PUBLISHED" ? (current.publishedAt ?? new Date()) : current.publishedAt,
           expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
         },
         select: { id: true, title: true, slug: true, status: true, audience: true, publishedAt: true },
