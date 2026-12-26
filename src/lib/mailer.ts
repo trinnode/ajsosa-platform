@@ -22,6 +22,8 @@ function getTransporter() {
       host: SMTP_HOST,
       port,
       secure: process.env.SMTP_SECURE === "true",
+      requireTLS: process.env.SMTP_SECURE !== "true",
+      tls: { minVersion: "TLSv1.2" },
       auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
