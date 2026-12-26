@@ -106,15 +106,16 @@ async function main() {
     "announcements.manage",
   ];
 
-  const permissions = await Promise.all(
-    permissionKeys.map((key) =>
-      prisma.permission.upsert({
-        where: { key },
-        update: {},
-        create: { key, description: `AJSOSA permission: ${key}` },
-      }),
-    ),
-  );
+  // Supabase poolers may expose a single database connection. Avoid bursting
+  // concurrent Prisma operations during deployment bootstrap.
+  const permissions: Awaited<ReturnType<typeof prisma.permission.upsert>>[] = [];
+  for (const key of permissionKeys) {
+    permissions.push(await prisma.permission.upsert({
+      where: { key },
+      update: {},
+      create: { key, description: `AJSOSA permission: ${key}` },
+    }));
+  }
 
   const position = await prisma.associationPosition.upsert({
     where: { code: "SYSTEM_ADMIN" },
@@ -126,50 +127,47 @@ async function main() {
     },
   });
 
-  await Promise.all(
-    permissions.map((permission) =>
-      prisma.positionPermission.upsert({
-        where: {
-          positionId_permissionId: {
-            positionId: position.id,
-            permissionId: permission.id,
-          },
+  for (const permission of permissions) {
+    await prisma.positionPermission.upsert({
+      where: {
+        positionId_permissionId: {
+          positionId: position.id,
+          permissionId: permission.id,
         },
-        update: {},
-        create: { positionId: position.id, permissionId: permission.id },
-      }),
-    ),
-  );
+      },
+      update: {},
+      create: { positionId: position.id, permissionId: permission.id },
+    });
+  }
 
 
   const approverPermission = permissions.find((permission) => permission.key === "finance.withdrawals.approve");
   if (!approverPermission) throw new Error("Withdrawal approval permission was not created.");
 
-  const approverPositions = await Promise.all(
-    [
-      { code: "PRESIDENT", name: "President" },
-      { code: "TREASURER", name: "Treasurer" },
-      { code: "SECRETARY", name: "Secretary" },
-    ].map((item) =>
-      prisma.associationPosition.upsert({
-        where: { code: item.code },
-        update: { name: item.name, isActive: true },
-        create: { code: item.code, name: item.name, scope: "ASSOCIATION" },
-      }),
-    ),
-  );
+  const approverPositions: Awaited<ReturnType<typeof prisma.associationPosition.upsert>>[] = [];
+  for (const item of [
+    { code: "PRESIDENT", name: "President" },
+    { code: "TREASURER", name: "Treasurer" },
+    { code: "SECRETARY", name: "Secretary" },
+  ]) {
+    approverPositions.push(await prisma.associationPosition.upsert({
+      where: { code: item.code },
+      update: { name: item.name, isActive: true },
+      create: { code: item.code, name: item.name, scope: "ASSOCIATION" },
+    }));
+  }
 
   const announcementPermission = permissions.find((permission) => permission.key === "announcements.manage");
   if (!announcementPermission) throw new Error("Announcement management permission was not created.");
 
   const generalPublishers = approverPositions.filter((item) => item.code === "PRESIDENT" || item.code === "SECRETARY");
-  await Promise.all(generalPublishers.map((item) =>
-    prisma.positionPermission.upsert({
+  for (const item of generalPublishers) {
+    await prisma.positionPermission.upsert({
       where: { positionId_permissionId: { positionId: item.id, permissionId: announcementPermission.id } },
       update: {},
       create: { positionId: item.id, permissionId: announcementPermission.id },
-    }),
-  ));
+    });
+  }
 
   const setSecretary = await prisma.associationPosition.upsert({
     where: { code: "SET_SECRETARY" },
@@ -189,20 +187,18 @@ async function main() {
     create: { positionId: setSecretary.id, permissionId: meetingPermission.id },
   });
 
-  await Promise.all(
-    approverPositions.map((item) =>
-      prisma.positionPermission.upsert({
-        where: {
-          positionId_permissionId: {
-            positionId: item.id,
-            permissionId: approverPermission.id,
-          },
+  for (const item of approverPositions) {
+    await prisma.positionPermission.upsert({
+      where: {
+        positionId_permissionId: {
+          positionId: item.id,
+          permissionId: approverPermission.id,
         },
-        update: {},
-        create: { positionId: item.id, permissionId: approverPermission.id },
-      }),
-    ),
-  );
+      },
+      update: {},
+      create: { positionId: item.id, permissionId: approverPermission.id },
+    });
+  }
 
   const rolePermissionGrants: Record<string, string[]> = {
     PRESIDENT: ["reports.read", "members.read", "finance.read", "meetings.manage", "announcements.manage", "finance.withdrawals.approve"],
