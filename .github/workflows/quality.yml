@@ -65,6 +65,8 @@ jobs:
         run: npm test
       - name: Lint
         run: npm run lint
+      - name: Validate operational shell scripts
+        run: bash -n scripts/*.sh
       - name: Build
         run: npm run build
       - name: Run built application smoke and access control tests
