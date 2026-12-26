@@ -1,4 +1,5 @@
-import { GetObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { createConnection } from "node:net";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 
@@ -53,4 +54,99 @@ export async function inspectPrivateObject(objectKey: string) {
 export async function createPrivateDownloadUrl(objectKey: string, expiresIn = 60) {
   const command = new GetObjectCommand({ Bucket: bucketName(), Key: objectKey });
   return getSignedUrl(getStorageClient(), command, { expiresIn });
+}
+
+
+const MAX_SCANNED_FILE_BYTES = 10 * 1024 * 1024;
+
+function scanWithClamAv(bytes: Uint8Array): Promise<"CLEAN" | "INFECTED"> {
+  const host = process.env.CLAMD_HOST;
+  const port = Number(process.env.CLAMD_PORT || 3310);
+  const timeoutMs = Number(process.env.CLAMD_TIMEOUT_MS || 30_000);
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65535) {
+    return Promise.reject(new Error("MALWARE_SCANNER_UNAVAILABLE"));
+  }
+  if (bytes.byteLength > MAX_SCANNED_FILE_BYTES) {
+    return Promise.reject(new Error("MEDIA_TOO_LARGE"));
+  }
+
+  return new Promise((resolve, reject) => {
+    const socket = createConnection({ host, port });
+    let response = "";
+    let settled = false;
+    const finish = (error?: Error, result?: "CLEAN" | "INFECTED") => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      socket.destroy();
+      if (error) reject(error);
+      else resolve(result!);
+    };
+    const timer = setTimeout(() => finish(new Error("MALWARE_SCANNER_TIMEOUT")), timeoutMs);
+    socket.once("connect", () => {
+      socket.write(Buffer.from("zINSTREAM\\0", "binary"));
+      for (let offset = 0; offset < bytes.byteLength; offset += 64 * 1024) {
+        const chunk = Buffer.from(bytes.subarray(offset, Math.min(offset + 64 * 1024, bytes.byteLength)));
+        const length = Buffer.alloc(4);
+        length.writeUInt32BE(chunk.length, 0);
+        socket.write(length);
+        socket.write(chunk);
+      }
+      socket.write(Buffer.alloc(4));
+    });
+    socket.on("data", chunk => {
+      response += chunk.toString("utf8");
+      if (!response.includes("\\0")) return;
+      const result = response.replace(/\\0/g, "").trim();
+      if (result.endsWith(" OK")) finish(undefined, "CLEAN");
+      else if (result.includes(" FOUND")) finish(undefined, "INFECTED");
+      else finish(new Error("MALWARE_SCANNER_ERROR"));
+    });
+    socket.once("error", () => finish(new Error("MALWARE_SCANNER_UNAVAILABLE")));
+    socket.once("close", () => {
+      if (!settled) finish(new Error("MALWARE_SCANNER_UNAVAILABLE"));
+    });
+  });
+}
+
+function copySource(objectKey: string) {
+  return encodeURIComponent(bucketName() + "/" + objectKey).replace(/%2F/g, "/");
+}
+
+async function movePrivateObject(objectKey: string, destinationKey: string, metadata: Record<string, string>) {
+  const client = getStorageClient();
+  await client.send(new CopyObjectCommand({
+    Bucket: bucketName(),
+    Key: destinationKey,
+    CopySource: copySource(objectKey),
+    MetadataDirective: "REPLACE",
+    Metadata: metadata,
+    TaggingDirective: "REPLACE",
+    Tagging: Object.entries(metadata).map(([key, value]) => encodeURIComponent(key) + "=" + encodeURIComponent(value)).join("&"),
+  }));
+  await client.send(new DeleteObjectCommand({ Bucket: bucketName(), Key: objectKey }));
+}
+
+export async function scanPrivateObject(objectKey: string): Promise<"CLEAN" | "INFECTED"> {
+  const result = await getStorageClient().send(new GetObjectCommand({ Bucket: bucketName(), Key: objectKey }));
+  if (!result.Body) throw new Error("MEDIA_MISSING");
+  if ((result.ContentLength ?? 0) > MAX_SCANNED_FILE_BYTES) throw new Error("MEDIA_TOO_LARGE");
+  const bytes = await result.Body.transformToByteArray();
+  return scanWithClamAv(bytes);
+}
+
+export async function promotePrivateObject(objectKey: string, userId: string) {
+  const filename = objectKey.split("/").pop();
+  if (!filename || !objectKey.startsWith("staging/content/" + userId + "/")) throw new Error("INVALID_MEDIA_OWNER");
+  const approvedKey = "private/content/" + userId + "/" + filename;
+  await movePrivateObject(objectKey, approvedKey, { scanStatus: "clean", scannedAt: new Date().toISOString() });
+  return approvedKey;
+}
+
+export async function quarantinePrivateObject(objectKey: string, userId: string) {
+  const filename = objectKey.split("/").pop() || "unknown";
+  if (!objectKey.startsWith("staging/content/" + userId + "/")) throw new Error("INVALID_MEDIA_OWNER");
+  const quarantineKey = "quarantine/content/" + userId + "/" + Date.now() + "-" + filename;
+  await movePrivateObject(objectKey, quarantineKey, { scanStatus: "infected", quarantinedAt: new Date().toISOString() });
+  return quarantineKey;
 }
