@@ -1,14 +1,79 @@
 import { PrismaClient } from "@prisma/client";
+import { hashPassword, verifyPassword } from "better-auth/crypto";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
-  if (!email) throw new Error("Set INITIAL_ADMIN_EMAIL to the verified account that should receive initial administrator access.");
+  const configuredEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const configuredPassword = process.env.ADMIN_PASSWORD;
+  const legacyEmail = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
 
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) throw new Error("The initial administrator account does not exist. Create and verify the account first.");
-  if (!user.emailVerified) throw new Error("The initial administrator account must have a verified email address.");
+  if (Boolean(configuredEmail) !== Boolean(configuredPassword)) {
+    throw new Error("Set both ADMIN_EMAIL and ADMIN_PASSWORD, or leave both unset.");
+  }
+
+  if (!configuredEmail && !legacyEmail) {
+    process.stdout.write("Admin bootstrap skipped: ADMIN_EMAIL and ADMIN_PASSWORD are not configured.\\n");
+    return;
+  }
+
+  let email: string;
+  let user: Awaited<ReturnType<typeof prisma.user.findUnique>>;
+
+  if (configuredEmail && configuredPassword) {
+    email = configuredEmail;
+    if (configuredPassword.length < 12 || configuredPassword.length > 128) {
+      throw new Error("ADMIN_PASSWORD must be between 12 and 128 characters.");
+    }
+
+    const displayName = process.env.ADMIN_NAME?.trim() || "AJSOSA Administrator";
+    user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      user = await prisma.user.create({
+        data: { name: displayName, email, emailVerified: true },
+      });
+    } else {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          emailVerified: true,
+          ...(process.env.ADMIN_NAME?.trim() ? { name: displayName } : {}),
+        },
+      });
+    }
+
+    const credential = await prisma.account.findFirst({
+      where: { userId: user.id, providerId: "credential" },
+    });
+    if (credential?.password) {
+      const matches = await verifyPassword({ password: configuredPassword, hash: credential.password });
+      if (!matches) {
+        const passwordHash = await hashPassword(configuredPassword);
+        await prisma.$transaction([
+          prisma.account.update({ where: { id: credential.id }, data: { password: passwordHash } }),
+          prisma.session.deleteMany({ where: { userId: user.id } }),
+        ]);
+      }
+    } else {
+      const passwordHash = await hashPassword(configuredPassword);
+      await prisma.account.create({
+        data: {
+          accountId: user.id,
+          providerId: "credential",
+          userId: user.id,
+          password: passwordHash,
+        },
+      });
+      await prisma.session.deleteMany({ where: { userId: user.id } });
+    }
+  } else {
+    email = legacyEmail!;
+    user = await prisma.user.findUnique({ where: { email } });
+    if (!user) throw new Error("The initial administrator account does not exist. Set ADMIN_EMAIL and ADMIN_PASSWORD to bootstrap it from Vercel.");
+    if (!user.emailVerified) throw new Error("The initial administrator account must have a verified email address.");
+  }
+
+  if (!user) throw new Error("Administrator account could not be created or loaded.");
 
   const permissionKeys = [
     "admin.access",
@@ -181,6 +246,27 @@ async function main() {
     });
   }
 
+  const previousBootstrapRecords = await prisma.auditLog.findMany({
+    where: {
+      action: "INITIAL_ADMIN_ACCESS_BOOTSTRAPPED",
+      entityId: position.id,
+      actorId: { not: user.id },
+    },
+    select: { actorId: true },
+  });
+  const previousAdminIds = [...new Set(previousBootstrapRecords.map((record) => record.actorId).filter((id): id is string => Boolean(id)))];
+  if (previousAdminIds.length > 0) {
+    await prisma.positionAssignment.updateMany({
+      where: {
+        userId: { in: previousAdminIds },
+        positionId: position.id,
+        revokedAt: null,
+      },
+      data: { revokedAt: new Date() },
+    });
+    await prisma.session.deleteMany({ where: { userId: { in: previousAdminIds } } });
+  }
+
   const bootstrapAudit = await prisma.auditLog.findFirst({
     where: { actorId: user.id, action: "INITIAL_ADMIN_ACCESS_BOOTSTRAPPED", entityId: position.id },
     select: { id: true },
@@ -192,7 +278,7 @@ async function main() {
         action: "INITIAL_ADMIN_ACCESS_BOOTSTRAPPED",
         entityType: "AssociationPosition",
         entityId: position.id,
-        metadata: { email, positionCode: position.code },
+        metadata: { email, positionCode: position.code, source: configuredEmail ? "vercel-environment" : "manual-bootstrap" },
       },
     });
   }
