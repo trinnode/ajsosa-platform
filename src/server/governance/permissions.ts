@@ -65,3 +65,19 @@ export async function hasAdminWorkspaceAccess(userId: string): Promise<boolean> 
   });
   return Boolean(scoped);
 }
+
+export async function hasPermissionInAnyScope(userId: string, permission: string): Promise<boolean> {
+  if (await hasPermission({ userId, permission, scopeType: "ASSOCIATION" })) return true;
+  const assignments = await prisma.positionAssignment.findMany({
+    where: {
+      userId, scopeType: "SET", revokedAt: null, startsAt: { lte: new Date() },
+      AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }],
+      position: { isActive: true, permissions: { some: { permission: { key: permission } } } },
+    },
+    select: { scopeId: true },
+  });
+  for (const assignment of assignments) {
+    if (assignment.scopeId && await hasPermission({ userId, permission, scopeType: "SET", scopeId: assignment.scopeId })) return true;
+  }
+  return false;
+}
