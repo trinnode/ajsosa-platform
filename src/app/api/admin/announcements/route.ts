@@ -171,7 +171,10 @@ export async function PATCH(request: Request) {
     const updated = await prisma.$transaction(async (tx) => {
       if (!(await hasPublishPermissionInTransaction(tx, session.user.id, current.audience, current.graduatingSetId))) throw new Error("FORBIDDEN");
       if (!(await hasPublishPermissionInTransaction(tx, session.user.id, data.audience, data.graduatingSetId))) throw new Error("FORBIDDEN");
-      if (data.audience === "SET" && !(await tx.graduatingSet.findFirst({ where: { id: data.graduatingSetId, isActive: true }, select: { id: true } }))) throw new Error("SET_UNAVAILABLE");
+      if (data.audience === "SET") {
+        const set = await tx.graduatingSet.findUnique({ where: { id: data.graduatingSetId }, select: { id: true, isActive: true } });
+        if (!set || (!set.isActive && data.status === "PUBLISHED")) throw new Error("SET_UNAVAILABLE");
+      }
       const changed = await tx.announcement.updateMany({
         where: { id: data.id, status: current.status, updatedAt: current.updatedAt },
         data: {
