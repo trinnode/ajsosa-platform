@@ -35,7 +35,7 @@ This document separates implemented workflows from release requirements and prod
 - Election setup, office configuration, nomination windows, member eligibility checks, candidate review, one ballot per eligible member, result aggregation and automatic voting window closure.
 - Voter participation records and ballot records are stored in separate tables with no direct voter-to-ballot relation.
 - Unit tests for Ed25519 credential signing, approval threshold decisions and membership status transitions.
-- CI checks for Prisma validation, client generation, type checking, unit tests, lint, production build and high/critical dependency audit.
+- CI checks for zero npm dependency advisories, Prisma validation and clean PostgreSQL migrations, type checking, unit tests, lint, production build, public route and unauthenticated access control smoke tests, live database/Redis/signing readiness checks, Docker Compose validation, and web plus migration image builds.
 - Architecture, security, design, operations and implementation documentation.
 
 ## Release boundaries and remaining work
