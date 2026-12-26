@@ -40,3 +40,20 @@ USER nextjs
 EXPOSE 3000
 ENV PORT=3000
 CMD ["node", "server.js"]
+
+FROM deps AS worker-builder
+ARG DATABASE_URL=postgresql://build:build@localhost:5432/build
+ENV DATABASE_URL=$DATABASE_URL
+COPY . .
+RUN npx prisma generate
+
+FROM base AS email-worker
+ENV NODE_ENV=production
+RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
+COPY --from=worker-builder /app/node_modules ./node_modules
+COPY --from=worker-builder /app/package.json ./package.json
+COPY --from=worker-builder /app/prisma ./prisma
+COPY --from=worker-builder /app/src ./src
+COPY --from=worker-builder /app/scripts ./scripts
+USER nextjs
+CMD ["node", "--import", "tsx", "scripts/deliver-email-outbox.ts"]
