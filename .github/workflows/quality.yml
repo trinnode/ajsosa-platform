@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: ["build/**", "chore/node24-vercel-dependencies", "main"]
+    branches: ["build/**", "chore/node26-latest-dependencies", "main"]
   pull_request:
     branches: [main]
 
