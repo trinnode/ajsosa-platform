@@ -110,7 +110,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  const parsed = schema.extend({ id: z.string().min(1) }).safeParse(await request.json().catch(() => null));
+  const parsed = schema.extend({ id: z.string().min(1), expectedUpdatedAt: z.string().datetime() }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Check the announcement details." }, { status: 400 });
   try {
     const data = parsed.data;
@@ -120,6 +120,7 @@ export async function PATCH(request: Request) {
         select: { id: true, status: true, publishedAt: true, updatedAt: true, audience: true, graduatingSetId: true },
       });
       if (!current) throw new Error("ANNOUNCEMENT_NOT_FOUND");
+      if (current.updatedAt.getTime() !== new Date(data.expectedUpdatedAt).getTime()) throw new Error("ANNOUNCEMENT_CONFLICT");
       await requireAnnouncementScope(session.user.id, current.audience, current.graduatingSetId);
       await requireAnnouncementScope(session.user.id, data.audience, data.graduatingSetId);
       if (data.audience === "SET") {
@@ -127,7 +128,7 @@ export async function PATCH(request: Request) {
         if (!set || !set.isActive) throw new Error("SET_NOT_FOUND");
       }
       const write = await tx.announcement.updateMany({
-        where: { id: data.id, updatedAt: current.updatedAt },
+        where: { id: data.id, updatedAt: new Date(data.expectedUpdatedAt) },
         data: {
           title: data.title, slug: data.slug, summary: data.summary, content: data.content,
           audience: data.audience, graduatingSetId: data.audience === "SET" ? data.graduatingSetId : null,
