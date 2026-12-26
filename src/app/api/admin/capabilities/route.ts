@@ -49,6 +49,13 @@ export async function GET() {
     ]);
 
     const permissions = Object.fromEntries(capabilities);
+    const granularPermissions = [...new Set(modules.flatMap(module => module.permissions))];
+    const permissionChecks = await Promise.all(granularPermissions.map(async key => [
+      key,
+      key === "announcements.manage"
+        ? await hasPermissionInAnyScope(session.user.id, key)
+        : await hasPermission({ userId: session.user.id, permission: key, scopeType: "ASSOCIATION" }),
+    ] as const));
     return NextResponse.json({
       user: { name: session.user.name, email: session.user.email },
       positions: assignments.map(item => ({
@@ -56,6 +63,7 @@ export async function GET() {
         scope: item.scopeType === "SET" ? "Graduating set" : "Association",
       })),
       modules: permissions,
+      permissions: Object.fromEntries(permissionChecks),
       canManageAnnouncements: permissions.announcements,
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
