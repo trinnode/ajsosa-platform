@@ -128,7 +128,8 @@ export async function POST(request: Request) {
       message: "Your transfer receipt has been submitted for association verification.",
     }, { status: 201 });
   } catch (error) {
-    const code = error instanceof Error ? error.message : "PAYMENT_SUBMISSION_FAILED";\n    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return NextResponse.json({ error: "Another payment submission changed the outstanding balance. Refresh and try again." }, { status: 409 });
+    const code = error instanceof Error ? error.message : "PAYMENT_SUBMISSION_FAILED";
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") return NextResponse.json({ error: "Another payment submission changed the outstanding balance. Refresh and try again." }, { status: 409 });
     if (code === "MEMBER_INACTIVE") return NextResponse.json({ error: "An active membership is required to submit a payment." }, { status: 403 });
     if (code === "BANK_DESTINATION_NOT_FOUND") return NextResponse.json({ error: "The selected association bank destination is unavailable." }, { status: 400 });
     if (code === "BANK_DESTINATION_CURRENCY_MISMATCH") return NextResponse.json({ error: "The selected bank destination cannot receive this payment currency." }, { status: 400 });
