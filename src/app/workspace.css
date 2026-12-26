@@ -71,3 +71,41 @@
 .announcement-status{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.12em}
 .announcement-status.published{color:#287653}.announcement-status.draft{color:#8d6b42}.announcement-status.archived{color:#9b4c43}
 @media(max-width:760px){.announcement-form{grid-template-columns:1fr}.announcement-form label,.announcement-form-actions{grid-column:1}.announcement-admin-row{grid-template-columns:1fr}.announcement-admin-row>div:last-child{justify-content:flex-start}}
+
+
+.election-centre{display:grid;gap:18px}
+.election-card{padding:24px;border:1px solid rgba(66,47,79,.12);border-radius:18px;background:#fffdf9}
+.election-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}
+.election-card-head h3{margin:8px 0 0;font-family:Georgia,serif;font-size:25px;font-weight:400}
+.election-description{color:#6f6376;font-size:14px;line-height:1.7}
+.election-dates{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0;color:#82768a;font-size:11px}
+.election-dates span{display:inline-flex;align-items:center;gap:6px}
+.election-eligibility{display:flex;align-items:center;gap:8px;margin:14px 0;padding:11px 13px;border-radius:10px;background:#f5f0f6;color:#574263;font-size:12px}
+.election-offices{display:grid;gap:13px;margin-top:18px}
+.election-office{padding:17px;border:1px solid #eee7f0;border-radius:14px}
+.election-office h4{margin:0 0 12px;font-family:Georgia,serif;font-size:19px;font-weight:400}
+.election-candidates{display:grid;gap:8px}
+.election-candidates article{padding:11px 12px;border-radius:10px;background:#f8f5f8}
+.election-candidates strong{font-size:13px;color:#34263c}
+.election-candidates p{margin:6px 0 0;color:#766a7e;font-size:12px;line-height:1.6;white-space:pre-wrap}
+.election-nomination{display:grid;gap:8px;margin-top:13px}
+.election-nomination textarea{width:100%;border:1px solid #e4dce7;border-radius:10px;padding:10px 12px;background:#fff;color:#261b2e;font:inherit;font-size:12px}
+.election-nomination button{justify-self:start;display:inline-flex;align-items:center;gap:7px;border:1px solid #d9cfdf;border-radius:9px;padding:9px 12px;background:#fff;color:#4d3d56;font-size:12px}
+.election-nomination-status{color:#8d6b42;font-size:11px;font-weight:700}
+.election-vote-select{display:grid;gap:7px;margin-top:13px;color:#66556e;font-size:11px;font-weight:700}
+.election-vote-select select{width:100%;border:1px solid #e4dce7;border-radius:10px;padding:10px 12px;background:#fff;color:#261b2e}
+.election-submit{display:inline-flex;align-items:center;gap:8px;margin-top:18px}
+.election-voted{display:flex;align-items:center;gap:8px;margin:18px 0 0;color:#287653;font-size:12px}
+.election-results-page h1{max-width:900px}
+.election-turnout{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:28px 0;padding:18px 20px;border:1px solid #e7dfe9;border-radius:15px;background:#fffdf9}
+.election-turnout strong{font-family:Georgia,serif;font-size:30px;font-weight:400;color:#2b1d36}
+.election-turnout span{margin-right:20px;color:#82768a;font-size:11px}
+.election-result-office{margin:26px 0;padding:22px;border:1px solid #e7dfe9;border-radius:16px;background:#fffdf9}
+.election-result-office h2{font-family:Georgia,serif;font-size:24px;font-weight:400}
+.election-result-candidate{display:flex;justify-content:space-between;gap:18px;padding:14px 0;border-top:1px solid #eee7f0}
+.election-result-candidate>div{display:grid;gap:6px}
+.election-result-candidate strong{font-size:13px}
+.election-result-candidate p{margin:0;color:#766a7e;font-size:12px;white-space:pre-wrap}
+.election-result-candidate>div>span{display:inline-flex;align-items:center;gap:5px;color:#927342;font-size:10px}
+.election-result-candidate>b{font-size:13px;white-space:nowrap}
+.election-result-candidate.winner{background:#fbf8f0}
