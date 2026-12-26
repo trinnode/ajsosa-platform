@@ -8,13 +8,13 @@ import { hasPermission, requirePermission } from "@/server/governance/permission
 const schema=z.object({
  userId:z.string().min(1),
  positionId:z.string().min(1),
- scopeType:z.enum(["ASSOCIATION","SET","COMMITTEE"]).default("ASSOCIATION"),
+ scopeType:z.enum(["ASSOCIATION","SET"]).default("ASSOCIATION"),
  scopeId:z.string().optional(),
  startsAt:z.string().datetime().optional(),
  endsAt:z.string().datetime().optional(),
 }).superRefine((value,ctx)=>{
  if(value.scopeType!=="ASSOCIATION"&&!value.scopeId)ctx.addIssue({code:"custom",path:["scopeId"],message:"Choose a scope record for this appointment."});
- if(value.endsAt&&value.startsAt&&new Date(value.endsAt)<=new Date(value.startsAt))ctx.addIssue({code:"custom",path:["endsAt"],message:"Appointment end date must be after its start date."});
+ if(value.endsAt&&new Date(value.endsAt)<=(value.startsAt?new Date(value.startsAt):new Date()))ctx.addIssue({code:"custom",path:["endsAt"],message:"Appointment end date must be after its start date."});
 });
 
 export async function POST(request:Request){
@@ -26,11 +26,12 @@ export async function POST(request:Request){
  try{
   await requirePermission({userId:session.user.id,permission:"governance.manage"});
   const [user,position]=await Promise.all([
-   prisma.user.findUnique({where:{id:data.userId},select:{id:true,member:{select:{graduatingSetId:true}}}}),
+   prisma.user.findUnique({where:{id:data.userId},select:{id:true,member:{select:{graduatingSetId:true,status:true,membershipNumber:true}}}}),
    prisma.associationPosition.findUnique({where:{id:data.positionId},select:{id:true,scope:true,isActive:true,permissions:{select:{permission:{select:{key:true}}}}}}),
   ]);
   if(!user||!position||!position.isActive)return NextResponse.json({error:"The selected member or position is unavailable."},{status:404});
   if(position.scope!==data.scopeType)return NextResponse.json({error:"The appointment scope does not match the position scope."},{status:400});
+  if(position.code!=="SYSTEM_ADMIN"&&(!user.member||user.member.status!=="ACTIVE"||!user.member.membershipNumber))return NextResponse.json({error:"Executive appointments require an active member with an issued membership number."},{status:409});
   for (const item of position.permissions) {
    if (!(await hasPermission({userId:session.user.id,permission:item.permission.key}))) {
     return NextResponse.json({error:"You cannot assign a position containing a permission you do not hold: "+item.permission.key},{status:403});
