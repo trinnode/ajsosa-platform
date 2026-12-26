@@ -28,7 +28,7 @@ jobs:
         ports:
           - 3310:3310
         options: >-
-          --health-cmd "clamdscan --ping 3 --host 127.0.0.1"
+          --health-cmd "clamdscan --ping 3"
           --health-interval 30s
           --health-timeout 10s
           --health-retries 10
