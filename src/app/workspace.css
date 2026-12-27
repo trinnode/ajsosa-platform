@@ -413,3 +413,23 @@
 .event-media h2{font-size:20px}
 .event-media img{max-width:100%;height:auto;border-radius:12px}
 @media(max-width:760px){.member-event-grid{grid-template-columns:1fr}.event-management .form-grid-two{grid-template-columns:1fr}}
+
+
+/* Mobile navigation for authenticated member and officer workspaces */
+.workspace-mobile-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid #ded5e2;border-radius:10px;background:#fffdf9;color:#392a45;cursor:pointer;flex:0 0 auto}
+.workspace-nav-backdrop{display:none}
+@media(max-width:700px){
+  .workspace-top{justify-content:flex-start;gap:12px}
+  .workspace-top>div:first-of-type{flex:1;min-width:0}
+  .workspace-mobile-toggle{display:inline-flex}
+  .workspace-top .profile-chip{margin-left:auto;max-width:48%}
+  .workspace-top .profile-chip>div{min-width:0}
+  .workspace-top .profile-chip b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .workspace-side{position:fixed;inset:0 auto 0 0;width:min(86vw,320px);height:100dvh;min-height:0;padding:24px 18px;overflow-y:auto;z-index:61;transform:translateX(-105%);transition:transform .24s ease;box-shadow:18px 0 50px rgba(20,12,28,.2)}
+  .workspace-side.workspace-side-open{transform:translateX(0)}
+  .workspace-side.workspace-side-open .workspace-label{display:block;margin-top:30px}
+  .workspace-side.workspace-side-open nav{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+  .workspace-side.workspace-side-open .workspace-side-bottom{display:block;margin-top:auto;padding-top:24px}
+  .workspace-nav-backdrop{display:block;position:fixed;inset:0;z-index:60;border:0;background:rgba(20,13,27,.48);backdrop-filter:blur(2px)}
+}
+@media(prefers-reduced-motion:reduce){.workspace-side{transition:none}}
