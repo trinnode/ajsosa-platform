@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Award, Banknote, Bell, CalendarDays, ClipboardList, Fingerprint, LayoutDashboard, LogOut, Settings2, Users, Vote, Wallet } from "lucide-react";
+import { Award, Banknote, Bell, CalendarDays, ClipboardList, Fingerprint, LayoutDashboard, LogOut, Menu, Settings2, Users, Vote, Wallet, X } from "lucide-react";
 import AdminOverview from "@/components/admin/admin-overview";
 import MemberManagement from "@/components/admin/member-management";
 import MeetingManagement from "@/components/admin/meeting-management";
@@ -40,6 +40,7 @@ type Access = {
 
 export default function Admin() {
   const [active, setActive] = useState("Overview");
+  const [navOpen, setNavOpen] = useState(false);
   const [access, setAccess] = useState<Access | null>(null);
   const [accessLoading, setAccessLoading] = useState(true);
   const [accessError, setAccessError] = useState("");
@@ -66,14 +67,16 @@ export default function Admin() {
   const roles = access?.roles.map(role => role.position).filter((value, index, array) => array.indexOf(value) === index).join(" · ");
 
   return <main className="workspace admin-workspace">
-    <aside className="workspace-side">
+    <aside id="workspace-navigation" className={`workspace-side${navOpen ? " workspace-side-open" : ""}`}>
       <Link href="/" className="workspace-brand"><span className="workspace-brand-mark">A</span><span>AJSOSA<small>OFFICER WORKSPACE</small></span></Link>
       <div className="workspace-label">ASSOCIATION OFFICE</div>
-      <nav>{visibleLinks.map(([name, Icon]) => <button key={name} onClick={() => setActive(name)} className={active === name ? "workspace-nav active" : "workspace-nav"}><Icon size={17}/>{name}</button>)}</nav>
+      <nav>{visibleLinks.map(([name, Icon]) => <button key={name} onClick={() => { setActive(name); setNavOpen(false); }} className={active === name ? "workspace-nav active" : "workspace-nav"}><Icon size={17}/>{name}</button>)}</nav>
       <div className="workspace-side-bottom"><div className="workspace-help"><span>GOVERNANCE STATUS</span><p>Your actions are recorded.</p><small>Permissions follow active appointments.</small></div><Link href="/" className="workspace-logout"><LogOut size={15}/> Return to website</Link></div>
     </aside>
+    {navOpen && <button type="button" className="workspace-nav-backdrop" aria-label="Close navigation" onClick={() => setNavOpen(false)} />}
     <section className="workspace-main">
-      <header className="workspace-top"><div><span className="workspace-overline">AJSOSA / OFFICER WORKSPACE</span><h1>{active}</h1></div><div className="profile-chip"><span>{access?.user.name.split(" ").map(part => part[0]).slice(0, 2).join("") || "A"}</span><div><b>{roles || "Officer"}</b><small>AUTHORISED ACCESS</small></div></div></header>
+      <header className="workspace-top">
+        <button type="button" className="workspace-mobile-toggle" aria-label={navOpen ? "Close navigation" : "Open navigation"} aria-expanded={navOpen} aria-controls="workspace-navigation" onClick={() => setNavOpen(value => !value)}>{navOpen ? <X size={20}/> : <Menu size={20}/>}</button><div><span className="workspace-overline">AJSOSA / OFFICER WORKSPACE</span><h1>{active}</h1></div><div className="profile-chip"><span>{access?.user.name.split(" ").map(part => part[0]).slice(0, 2).join("") || "A"}</span><div><b>{roles || "Officer"}</b><small>AUTHORISED ACCESS</small></div></div></header>
       <div className="workspace-content">
         {accessLoading ? <div className="workspace-loading"><span/><span/><span/></div> : accessError ? <section className="workspace-panel"><h3>Officer workspace unavailable</h3><p>{accessError}</p></section> :
           active === "Overview" ? <AdminOverview onNavigate={setActive}/> :

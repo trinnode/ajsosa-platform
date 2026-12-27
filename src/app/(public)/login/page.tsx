@@ -38,7 +38,14 @@ export default function LoginPage() {
         return;
       }
 
-      router.replace("/portal");
+      let destination = "/portal";
+      try {
+        const accessResponse = await fetch("/api/admin/access", { cache: "no-store" });
+        if (accessResponse.ok) destination = "/admin";
+      } catch {
+        // Authentication succeeded; a temporary permissions lookup failure must not undo sign-in.
+      }
+      router.replace(destination);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error
