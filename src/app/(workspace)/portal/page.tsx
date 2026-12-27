@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Award, Bell, CalendarDays, Check, CircleDollarSign, Fingerprint, GraduationCap, LayoutDashboard, LogOut, Inbox, ShieldCheck, Users, Vote, Wallet, Mail, X } from "lucide-react";
+import { ArrowUpRight, Award, Bell, CalendarDays, Check, CircleDollarSign, Fingerprint, GraduationCap, LayoutDashboard, LogOut, Menu, Inbox, ShieldCheck, Users, Vote, Wallet, Mail, X } from "lucide-react";
 import { CredentialQr } from "@/components/credentials/qr-code";
 import PaymentCentre from "@/components/member/payment-centre";
 import CredentialGallery from "@/components/member/credential-gallery";
