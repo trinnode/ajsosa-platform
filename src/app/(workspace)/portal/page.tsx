@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Award, Bell, CalendarDays, Check, CircleDollarSign, Fingerprint, GraduationCap, LayoutDashboard, LogOut, Inbox, ShieldCheck, Users, Vote, Wallet, Mail } from "lucide-react";
+import { ArrowUpRight, Award, Bell, CalendarDays, Check, CircleDollarSign, Fingerprint, GraduationCap, LayoutDashboard, LogOut, Inbox, ShieldCheck, Users, Vote, Wallet, Mail, X } from "lucide-react";
 import { CredentialQr } from "@/components/credentials/qr-code";
 import PaymentCentre from "@/components/member/payment-centre";
 import CredentialGallery from "@/components/member/credential-gallery";
@@ -38,6 +38,7 @@ type DashboardData = { member: MemberSummary; upcomingMeeting: { title: string; 
 
 export default function Portal() {
   const [tab,setTab]=useState("Overview");
+  const [navOpen,setNavOpen]=useState(false);
   const [data,setData]=useState<DashboardData|null>(null);
   const [loading,setLoading]=useState(true);
   const [loadError,setLoadError]=useState("");
@@ -58,14 +59,16 @@ export default function Portal() {
   const statusLabel=member?.status==="ACTIVE"?"ACTIVE MEMBER":member?.status==="PENDING"?"APPLICATION IN REVIEW":member?.status||"MEMBER STATUS";
 
   return <main className="workspace">
-    <aside className="workspace-side">
+    <aside id="workspace-navigation" className={`workspace-side${navOpen ? " workspace-side-open" : ""}`}>
       <Link href="/" className="workspace-brand"><span className="workspace-brand-mark">A</span><span>AJSOSA<small>MEMBER SPACE</small></span></Link>
       <div className="workspace-label">YOUR SPACE</div>
-      <nav>{links.map(([name,Icon])=><button key={name} onClick={()=>setTab(name)} className={tab===name?"workspace-nav active":"workspace-nav"}><Icon size={17}/>{name}</button>)}</nav>
+      <nav>{links.map(([name,Icon])=><button key={name} onClick={()=>{setTab(name);setNavOpen(false);}} className={tab===name?"workspace-nav active":"workspace-nav"}><Icon size={17}/>{name}</button>)}</nav>
       <div className="workspace-side-bottom"><div className="workspace-help"><span>NEED A HAND?</span><p>Your association is here to help.</p><Link href="/contact">Contact support ↗</Link></div><Link href="/" className="workspace-logout"><LogOut size={15}/> Return to website</Link></div>
     </aside>
+    {navOpen&&<button type="button" className="workspace-nav-backdrop" aria-label="Close navigation" onClick={()=>setNavOpen(false)}/>}
     <section className="workspace-main">
-      <header className="workspace-top"><div><span className="workspace-overline">AJSOSA / MEMBER SPACE</span><h1>{tab}</h1></div><div className="profile-chip"><span>{member?.name?.split(" ").map(part=>part[0]).slice(0,2).join("")||"A"}</span><div><b>{member?.name||"Member"}</b><small>SET {member?.graduationYear||"Not set"}</small></div></div></header>
+      <header className="workspace-top">
+        <button type="button" className="workspace-mobile-toggle" aria-label={navOpen?"Close navigation":"Open navigation"} aria-expanded={navOpen} aria-controls="workspace-navigation" onClick={()=>setNavOpen(value=>!value)}>{navOpen?<X size={20}/>:<Menu size={20}/>}</button><div><span className="workspace-overline">AJSOSA / MEMBER SPACE</span><h1>{tab}</h1></div><div className="profile-chip"><span>{member?.name?.split(" ").map(part=>part[0]).slice(0,2).join("")||"A"}</span><div><b>{member?.name||"Member"}</b><small>SET {member?.graduationYear||"Not set"}</small></div></div></header>
       <div className="workspace-content">
         {loading?<div className="workspace-loading"><span/><span/><span/></div>:loadError?<div className="workspace-panel"><h3>Member information unavailable</h3><p>{loadError}</p></div>:member&&tab==="Overview"?<>
           <div className="welcome-row"><div><p className="workspace-kicker">YOUR AJSOSA MEMBER SPACE</p><h2>Good to have you here, <em>{member.name.split(" ")[0]}.</em></h2><p>Your membership and participation records, in one place.</p></div><span className="member-status"><i/> {statusLabel}</span></div>
