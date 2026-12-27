@@ -57,7 +57,7 @@ test("new accounts can register and sign in without email verification or SMTP",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name: "Auth Smoke Test", email, password }),
   });
-  assert.equal(registration.status, 200, await registration.text().catch(() => ""));
+  assert.equal(registration.status, 200);
   const registrationResult = await registration.json();
   assert.equal(registrationResult.user?.email, email);
   assert.equal(registrationResult.user?.emailVerified, false);
@@ -67,7 +67,7 @@ test("new accounts can register and sign in without email verification or SMTP",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
-  assert.equal(login.status, 200, await login.text().catch(() => ""));
+  assert.equal(login.status, 200);
   const loginResult = await login.json();
   assert.equal(loginResult.user?.email, email);
 });
