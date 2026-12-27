@@ -55,13 +55,13 @@ export default function RegisterPage() {
       {sent ? <>
         <span className="auth-success-icon"><CheckCircle2 size={25}/></span>
         <span className="eyebrow">ONE STEP CLOSER</span>
-        <h1>Check your <em>inbox.</em></h1>
-        <p>We have sent a verification link to <strong>{email}</strong>. Confirm your email address before continuing with your membership details.</p>
+        <h1>Your account is <em>ready.</em></h1>
+        <p>Your account for <strong>{email}</strong> has been created. Email verification is temporarily paused while SMTP is being configured. You can now sign in and continue.</p>
         <Link href="/login" className="button button-dark auth-submit">Continue to sign in <ArrowUpRight size={16}/></Link>
       </> : <>
         <span className="eyebrow">BECOME A MEMBER</span>
         <h1>Your place in<br/><em>the story.</em></h1>
-        <p>Create your secure account first. Your membership application and registration payment will follow after email verification.</p>
+        <p>Create your secure account first. After registration, sign in to continue with your membership details.</p>
         <form className="auth-form" onSubmit={submit}>
           <label>Full name<span className="auth-input"><UserRound size={16}/><input required autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name"/></span></label>
           <label>Email address<span className="auth-input"><Mail size={16}/><input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></span></label>
