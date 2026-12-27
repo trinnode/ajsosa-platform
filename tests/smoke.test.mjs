@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 
 const base = process.env.SMOKE_BASE_URL || "http://localhost:3000";
 
@@ -45,6 +46,30 @@ test("public registration form definitions are served safely", async () => {
   assert.equal(response.status, 200);
   const result = await response.json();
   assert.ok(Array.isArray(result.fields));
+});
+
+test("new accounts can register and sign in without email verification or SMTP", async () => {
+  const email = `auth-smoke-${randomUUID()}@example.org`;
+  const password = "AJSOSA-test-password-2026";
+
+  const registration = await fetch(new URL("/api/auth/sign-up/email", base), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Auth Smoke Test", email, password }),
+  });
+  assert.equal(registration.status, 200, await registration.text().catch(() => ""));
+  const registrationResult = await registration.json();
+  assert.equal(registrationResult.user?.email, email);
+  assert.equal(registrationResult.user?.emailVerified, false);
+
+  const login = await fetch(new URL("/api/auth/sign-in/email", base), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  assert.equal(login.status, 200, await login.text().catch(() => ""));
+  const loginResult = await login.json();
+  assert.equal(loginResult.user?.email, email);
 });
 
 test("member and officer APIs reject unauthenticated requests", async () => {
