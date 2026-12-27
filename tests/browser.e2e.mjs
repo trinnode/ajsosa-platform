@@ -29,6 +29,7 @@ test("public journeys render and remain usable on mobile", async () => {
     await page.getByText("AJSOSA", { exact: true }).first().waitFor({ state: "visible" });
     assert.match(await page.locator("body").innerText(), /AJSOSA/i);
     assert.ok(await page.locator("a[href]").count() > 0, "homepage should expose navigable links");
+    assert.equal(await page.locator("canvas").count(), 0, "mobile homepage should not initialise the WebGL sculpture");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, "mobile homepage must not overflow horizontally");
 
@@ -47,6 +48,24 @@ test("public journeys render and remain usable on mobile", async () => {
     await page.locator('input[type="email"]').waitFor({ state: "visible" });
     await page.locator('input[type="password"]').waitFor({ state: "visible" });
 
+    // Failed auth network requests must show an error and always release the submit button.
+    await page.route("**/api/auth/sign-in/email", route => route.abort());
+    await page.locator('input[type="email"]').fill("member@example.org");
+    await page.locator('input[type="password"]').fill("invalid-test-password");
+    await page.getByRole("button", { name: /sign in to AJSOSA/i }).click();
+    await page.getByRole("alert").waitFor({ state: "visible", timeout: 5000 });
+    assert.equal(await page.getByRole("button", { name: /sign in to AJSOSA/i }).isEnabled(), true);
+
+    await page.goto(new URL("/register", base).toString(), { waitUntil: "domcontentloaded" });
+    await page.route("**/api/auth/sign-up/email", route => route.abort());
+    await page.locator('input[autocomplete="name"]').fill("Test Member");
+    await page.locator('input[type="email"]').fill("new-member@example.org");
+    await page.locator('input[type="password"]').fill("invalid-test-password");
+    await page.getByRole("button", { name: /create member account/i }).click();
+    await page.getByRole("alert").waitFor({ state: "visible", timeout: 5000 });
+    assert.equal(await page.getByRole("button", { name: /create member account/i }).isEnabled(), true);
+
+    await page.goto(new URL("/login", base).toString(), { waitUntil: "domcontentloaded" });
     await page.keyboard.press("Tab");
     assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), "BODY", "keyboard focus must enter the page");
     const portal = await page.goto(new URL("/portal", base).toString(), { waitUntil: "domcontentloaded" });

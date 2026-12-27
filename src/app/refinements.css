@@ -71,3 +71,11 @@
 .event-attendee-list small,.event-attendee-list time{font-size:8px;color:#8b808f}
 .event-selected-files button{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:7px;border:0;background:transparent;color:#8a6572;cursor:pointer}
 @media(max-width:650px){.event-row-actions{justify-content:flex-start;margin-top:10px}.event-attendee-list article{grid-template-columns:minmax(0,1fr) auto}.event-attendee-list time{grid-column:1/-1}}
+
+
+/* Keep the decorative WebGL scene out of the initial render and low-resource devices. */
+.ambient-sculpture-loader{position:absolute;width:390px;height:390px;right:-82px;top:-30px;z-index:1;pointer-events:none;opacity:.9;mix-blend-mode:screen}
+.ambient-sculpture-loader>.ambient-sculpture{position:absolute;inset:0;width:100%;height:100%;right:auto;top:auto}
+.ambient-sculpture-placeholder{position:absolute;inset:0;background:radial-gradient(circle at 45% 45%,#c4a5dc22,transparent 65%)}
+@media(max-width:800px){.ambient-sculpture-loader{display:none}}
+@media(prefers-reduced-motion:reduce){.ambient-sculpture-loader{display:none}}

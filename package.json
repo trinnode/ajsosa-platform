@@ -21,7 +21,8 @@
     "email:test-send": "tsx scripts/send-test-email.ts",
     "storage:contract": "tsx scripts/verify-s3-contract.ts",
     "email:requeue": "tsx scripts/requeue-dead-email.ts",
-    "email:dead": "tsx scripts/list-dead-email.ts"
+    "email:dead": "tsx scripts/list-dead-email.ts",
+    "vercel-build": "bash scripts/vercel-build.sh"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",

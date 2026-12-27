@@ -1,29 +1,53 @@
 "use client";
+
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, LockKeyhole, Mail } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
+const AUTH_REQUEST_TIMEOUT_MS = 20_000;
+
 export default function LoginPage() {
   const router = useRouter();
-  const [email,setEmail] = useState("");
-  const [password,setPassword] = useState("");
-  const [error,setError] = useState("");
-  const [busy,setBusy] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setError("");
     setBusy(true);
-    const result = await authClient.signIn.email({ email, password });
-    setBusy(false);
-    if (result.error) {
-      setError(result.error.message || "We could not sign you in. Check your details and try again.");
-      return;
+
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const result = await Promise.race([
+        authClient.signIn.email({ email: email.trim(), password }),
+        new Promise<never>((_, reject) => {
+          timeout = setTimeout(
+            () => reject(new Error("The sign-in request took too long. Check your connection and try again.")),
+            AUTH_REQUEST_TIMEOUT_MS,
+          );
+        }),
+      ]);
+
+      if (result.error) {
+        setError(result.error.message || "We could not sign you in. Check your details and try again.");
+        return;
+      }
+
+      router.replace("/portal");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error
+        ? cause.message
+        : "We could not reach the sign-in service. Please try again.");
+    } finally {
+      if (timeout) clearTimeout(timeout);
+      setBusy(false);
     }
-    router.push("/portal");
-    router.refresh();
   }
 
   return <main className="auth-shell">
@@ -37,7 +61,9 @@ export default function LoginPage() {
         <label>Email address<span className="auth-input"><Mail size={16}/><input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></span></label>
         <label>Password<span className="auth-input"><LockKeyhole size={16}/><input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/></span></label>
         {error && <p className="auth-error" role="alert">{error}</p>}
-        <button className="button button-dark auth-submit" disabled={busy}>{busy?"Signing you in…":"Sign in to AJSOSA"} <ArrowUpRight size={16}/></button>
+        <button className="button button-dark auth-submit" disabled={busy} aria-busy={busy}>
+          {busy ? "Signing you in…" : "Sign in to AJSOSA"} <ArrowUpRight size={16}/>
+        </button>
       </form>
       <div className="auth-divider"><span>NEW TO AJSOSA?</span></div>
       <Link href="/register" className="auth-secondary">Create your member account <ArrowUpRight size={15}/></Link>

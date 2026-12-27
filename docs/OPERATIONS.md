@@ -36,17 +36,13 @@ Start the stack with `docker compose up --build -d`. Compose runs the committed 
 
 For Docker deployments, configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the private environment file before starting the migration/bootstrap service. The password must be 12–128 characters. The bootstrap creates the account if needed, marks the configured email verified, creates its Better Auth credential, and assigns the System Administrator position and permissions.
 
-For Vercel, add these server-side environment variables for the Production environment:
+For Vercel, add these server-side environment variables to the project's Production environment:
 
 - `ADMIN_EMAIL`: administrator sign-in email.
 - `ADMIN_PASSWORD`: administrator password (12–128 characters).
 - `ADMIN_NAME` (optional): display name shown in the portal.
 
-Then set the Vercel **Build Command** to:
-
-```sh
-npm run db:generate && npm run db:deploy && npm run admin:bootstrap && npm run build
-```
+Set the Vercel Build Command to `npm run vercel-build`. The build script always generates Prisma Client, but runs migrations and administrator bootstrap only when `VERCEL_ENV=production`. Preview deployments therefore cannot migrate or bootstrap against the production database.
 
 The database migration step runs before the bootstrap. On every deployment, the bootstrap checks the configured password using Better Auth's password verifier. If it is unchanged, it leaves the credential and active sessions alone. If it has changed, it stores a fresh Better Auth password hash and revokes that administrator's existing sessions. If the email changes, it creates/updates the newly configured account and revokes the prior bootstrap administrator's system-admin assignment and sessions. Other manually assigned administrators are not changed.
 
@@ -54,7 +50,7 @@ Changing either credential in Vercel and redeploying therefore updates the login
 
 The seed creates the system administrator role and default withdrawal approval policy; it does not create sample members or financial transactions.
 
-The `NEXT_PUBLIC_APP_URL` value is compiled into browser assets at image build time. Set it to the final public HTTPS origin before running the production build. Changing only the container runtime variable does not rewrite already built browser assets.
+The `NEXT_PUBLIC_APP_URL` value is compiled into browser assets at build time. Set it to the final Vercel production origin before building. The Better Auth browser client uses the current page origin directly, avoiding a stale host baked into the bundle.
 
 ## Readiness and health
 
@@ -100,7 +96,7 @@ Preserve relevant logs and audit events. Revoke affected credentials and attenda
 
 ## Transactional email delivery
 
-Application notifications are persisted to the email outbox in the same database transaction as the in-app notification, for verified email addresses only. The worker claims deliveries atomically, retries transient failures with exponential backoff, and moves exhausted deliveries to the `DEAD` state for operator review. Run one bounded batch with `npm run email:deliver`. The repository builds a dedicated `email-worker` Docker target. When the app is deployed, run it as a private Railway cron service on a five-minute schedule, attached to the same private network as PostgreSQL and configured with the SMTP secrets. The `email-outbox.yml` GitHub workflow is manual-only and requires explicit YES confirmation for one bounded batch; it is an operator fallback, not the recommended production scheduler. The manually triggered `smtp-delivery-contract.yml` workflow first verifies SMTP authentication, then sends one test message only when the operator explicitly selects YES and supplies an inbox they control. The compiled `email-worker` Docker target is ready for a private Railway cron service; no production worker service is currently deployed. Monitor failed and dead-letter counts; do not log message bodies or recipient addresses. SMTP connection verification does not prove inbox delivery: send a controlled test to an address owned by the release operator and inspect provider delivery/bounce events before launch.
+Application notifications are persisted to the email outbox in the same database transaction as the in-app notification, for verified email addresses only. The worker claims deliveries atomically, retries transient failures with exponential backoff, and moves exhausted deliveries to the `DEAD` state for operator review. Run one bounded batch with `npm run email:deliver`. The repository builds a dedicated `email-worker` Docker target. The `email-outbox.yml` GitHub workflow is manual-only and requires explicit YES confirmation for one bounded batch; it is an operator fallback, not an automatic production scheduler. No Vercel Cron endpoint, scheduled GitHub Actions trigger, or production worker is currently configured. Until an authenticated scheduler is implemented and deployed, queued email notifications will not be delivered automatically. The manually triggered `smtp-delivery-contract.yml` workflow first verifies SMTP authentication, then sends one test message only when the operator explicitly selects YES and supplies an inbox they control. Monitor failed and dead-letter counts; do not log message bodies or recipient addresses. SMTP connection verification does not prove inbox delivery: send a controlled test to an address owned by the release operator and inspect provider delivery/bounce events before launch.
 
 The `email-outbox.yml` workflow requires explicit YES confirmation and skips execution when its required secrets are absent. Configure `DATABASE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` as GitHub Actions secrets only if using GitHub Actions as the scheduler. The SMTP delivery contract additionally requires those SMTP secrets but does not need database access. Add `SMTP_SECURE` and `NEXT_PUBLIC_APP_URL` where applicable. Monitor workflow failures and dead-letter counts.
 
