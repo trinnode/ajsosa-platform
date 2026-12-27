@@ -38,7 +38,8 @@ export default function LoginPage() {
         return;
       }
 
-      router.replace("/portal");
+      const accessResponse = await fetch("/api/admin/access", { cache: "no-store" });
+      router.replace(accessResponse.ok ? "/admin" : "/portal");
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error
