@@ -6,13 +6,14 @@ concurrency:
 
 on:
   push:
-    branches: ["build/**", "main"]
+    branches: ["build/**", "chore/node26-latest-dependencies", "main"]
   pull_request:
     branches: [main]
 
 jobs:
   quality:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     services:
       redis:
         image: redis:7-alpine
@@ -53,10 +54,16 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
-      - name: Set up Node
+      - name: Set up Node.js 24 LTS
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
+          cache: npm
+      - name: Verify runtime and npm
+        run: |
+          node --version
+          npm --version
+          test "$(node -p 'Number(process.versions.node.split(".")[0])')" -eq 24
       - name: Install dependencies
         run: npm ci
       - name: Enforce zero dependency advisories
@@ -88,6 +95,7 @@ jobs:
       - name: Build
         run: npm run build
       - name: Run built application smoke and access control tests
+        timeout-minutes: 15
         env:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
           SMTP_HOST: smtp.example.invalid
@@ -117,8 +125,8 @@ jobs:
             sleep 2
           done
           if [ "$READY" -ne 1 ]; then cat /tmp/ajsosa-next.log; exit 1; fi
-          node --test tests/smoke.test.mjs
-          node --test tests/browser.e2e.mjs
+          node --test --test-timeout=120000 tests/smoke.test.mjs
+          node --test --test-timeout=120000 tests/browser.e2e.mjs
       - name: Validate Docker Compose configuration
         env:
           POSTGRES_PASSWORD: local_test_password
@@ -147,4 +155,3 @@ jobs:
         run: docker build --target email-worker -t ajsosa-email-worker:ci .
       - name: Smoke run the compiled maintenance worker against the CI database
         run: docker run --rm --network host -e DATABASE_URL=postgresql://ajsosa:local_test_password@localhost:5432/ajsosa ajsosa-email-worker:ci
-
