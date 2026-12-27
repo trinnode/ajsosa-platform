@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, Award, Bell, CalendarDays, Check, CircleDollarSign, Fingerprint, GraduationCap, LayoutDashboard, LogOut, Inbox, ShieldCheck, Users, Vote, Wallet, Mail, X } from "lucide-react";
 import { CredentialQr } from "@/components/credentials/qr-code";
 import PaymentCentre from "@/components/member/payment-centre";
@@ -37,6 +38,7 @@ type MemberSummary = {
 type DashboardData = { member: MemberSummary; upcomingMeeting: { title: string; startsAt: string; venue: string | null } | null };
 
 export default function Portal() {
+  const router=useRouter();
   const [tab,setTab]=useState("Overview");
   const [navOpen,setNavOpen]=useState(false);
   const [data,setData]=useState<DashboardData|null>(null);
@@ -46,13 +48,27 @@ export default function Portal() {
 
   useEffect(()=>{
     let active=true;
-    fetch("/api/me",{cache:"no-store"}).then(async response=>{
-      const result=await response.json();
-      if(!response.ok) throw new Error(result.error||"Member information could not be loaded.");
-      return result as DashboardData;
-    }).then(result=>{if(active)setData(result);}).catch(error=>{if(active)setLoadError(error instanceof Error?error.message:"Unable to load member information.");}).finally(()=>{if(active)setLoading(false);});
+    async function loadWorkspace(){
+      try {
+        const accessResponse=await fetch("/api/admin/access",{cache:"no-store"});
+        if(accessResponse.ok){if(active)router.replace("/admin");return;}
+      } catch {
+        // A member can still use the portal if the officer access check is temporarily unavailable.
+      }
+      try {
+        const response=await fetch("/api/me",{cache:"no-store"});
+        const result=await response.json();
+        if(!response.ok) throw new Error(result.error||"Member information could not be loaded.");
+        if(active)setData(result as DashboardData);
+      } catch(error) {
+        if(active)setLoadError(error instanceof Error?error.message:"Unable to load member information.");
+      } finally {
+        if(active)setLoading(false);
+      }
+    }
+    void loadWorkspace();
     return ()=>{active=false;};
-  },[]);
+  },[router]);
 
   const member=data?.member;
   const formatDate=(value:string)=>new Date(value).toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
